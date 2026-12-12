@@ -170,3 +170,21 @@ variable "cloud_run_service_url" {
   type        = string
   default     = ""
 }
+
+variable "trello_api_key" {
+  description = <<-EOT
+    Trello API key (https://trello.com/power-ups/admin → your Power-Up →
+    API key). Leave as "unset" until ready — the dashboard tasks section just
+    shows a "Trello not connected" note.
+  EOT
+  type      = string
+  default   = "unset"
+  sensitive = true
+}
+
+variable "trello_token" {
+  description = "Trello API token generated for the key above (read access is enough)."
+  type        = string
+  default     = "unset"
+  sensitive   = true
+}

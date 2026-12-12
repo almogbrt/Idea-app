@@ -123,6 +123,26 @@ const els = {
   cashFlowFixedExpenses: document.getElementById("cash-flow-fixed-expenses"),
   cashFlowDues: document.getElementById("cash-flow-dues"),
   cashFlowProjected: document.getElementById("cash-flow-projected"),
+  forecastBlock: document.getElementById("forecast-block"),
+  forecastTitle: document.getElementById("forecast-title"),
+  forecastAlert: document.getElementById("forecast-alert"),
+  forecastHighlights: document.getElementById("forecast-highlights"),
+  forecastCurrentLabel: document.getElementById("forecast-current-label"),
+  forecastCurrent: document.getElementById("forecast-current"),
+  forecastTableBody: document.getElementById("forecast-table-body"),
+  cashStrip: document.getElementById("cash-strip"),
+  cashStripTitle: document.getElementById("cash-strip-title"),
+  cashStripMonth: document.getElementById("cash-strip-month"),
+  cashStripBalance: document.getElementById("cash-strip-balance"),
+  cashStripBreakeven: document.getElementById("cash-strip-breakeven"),
+  cashStripNegativeWrap: document.getElementById("cash-strip-negative-wrap"),
+  cashStripNegative: document.getElementById("cash-strip-negative"),
+  cashStripLowWrap: document.getElementById("cash-strip-low-wrap"),
+  cashStripLow: document.getElementById("cash-strip-low"),
+  trelloBoard: document.getElementById("trello-board"),
+  trelloEmpty: document.getElementById("trello-empty"),
+  trelloBoardLink: document.getElementById("trello-board-link"),
+  trelloRefreshBtn: document.getElementById("trello-refresh-btn"),
   newEventBtn: document.getElementById("new-event-btn"),
   newEventModal: document.getElementById("new-event-modal"),
   newEventSummary: document.getElementById("new-event-summary"),
@@ -549,7 +569,7 @@ document.querySelectorAll(".nav-item").forEach((item) => {
     const sectionMap = {
       chat: "chat-form",
       overview: "greeting",
-      tasks: "tasks-section",
+      tasks: "trello-section",
       clients: "clients-section",
       calendar: "calendar-section",
       finance: "finance-section",
@@ -565,6 +585,7 @@ document.querySelectorAll(".nav-item").forEach((item) => {
       if (target === "finance") {
         loadFinance();
         loadCashFlow();
+        loadCashFlowForecast();
       }
     } else {
       addBubble("assistant", "האזור הזה עוד לא זמין — בקרוב.");
@@ -1921,6 +1942,244 @@ async function loadCashFlow() {
   }
 }
 
+function formatShekel(amount) {
+  if (amount === null || amount === undefined) return "—";
+  return `${Math.round(amount).toLocaleString("he-IL")} ₪`;
+}
+
+function currentMonthKey() {
+  const now = new Date();
+  return `${String(now.getMonth() + 1).padStart(2, "0")}/${now.getFullYear()}`;
+}
+
+function monthSortKey(month) {
+  const [mm, yyyy] = month.split("/");
+  return Number(yyyy) * 100 + Number(mm);
+}
+
+function pickCurrentForecastMonth(months) {
+  const todayKey = monthSortKey(currentMonthKey());
+  const exact = months.find((m) => monthSortKey(m.month) === todayKey);
+  if (exact) return exact;
+  if (todayKey < monthSortKey(months[0].month)) return months[0];
+  return months[months.length - 1];
+}
+
+function forecastStat(label, value, tone) {
+  const stat = document.createElement("div");
+  stat.className = tone ? `finance-stat finance-stat--${tone}` : "finance-stat";
+  const labelEl = document.createElement("div");
+  labelEl.className = "finance-stat-label";
+  labelEl.textContent = label;
+  const valueEl = document.createElement("div");
+  valueEl.className = "finance-stat-value";
+  valueEl.textContent = value;
+  stat.append(labelEl, valueEl);
+  return stat;
+}
+
+function toneFor(amount) {
+  if (amount === null || amount === undefined) return "";
+  return amount < 0 ? "expense" : "income";
+}
+
+async function loadCashFlowForecast() {
+  try {
+    const forecast = await apiFetch("/finance/cash-flow/forecast");
+    if (!forecast || !forecast.months.length) {
+      els.forecastBlock.hidden = true;
+      return;
+    }
+    els.forecastTitle.textContent = forecast.title;
+    const current = pickCurrentForecastMonth(forecast.months);
+    const outlook = forecastOutlook(forecast.months, current);
+
+    const alerts = [];
+    if (outlook.firstNegative) {
+      alerts.push(`היתרה הצפויה יורדת מתחת לאפס ב־${outlook.firstNegative.month}`);
+    }
+    if (outlook.lowest && outlook.lowest.projected_balance < 0) {
+      alerts.push(`שפל: ${formatShekel(outlook.lowest.projected_balance)} ב־${outlook.lowest.month}`);
+    }
+    els.forecastAlert.textContent = alerts.join(" · ");
+    els.forecastAlert.hidden = alerts.length === 0;
+
+    els.forecastHighlights.replaceChildren(
+      ...forecast.highlights.map((h) => forecastStat(h.label, h.value)),
+    );
+    els.forecastHighlights.hidden = forecast.highlights.length === 0;
+
+    els.forecastCurrentLabel.textContent = `החודש בתחזית: ${current.month}`;
+    els.forecastCurrent.replaceChildren(
+      forecastStat("יתרת פתיחה", formatShekel(current.opening_balance), toneFor(current.opening_balance)),
+      forecastStat("תקבולים", formatShekel(current.total_receipts), "income"),
+      forecastStat("תשלומים", formatShekel(current.total_payments), "expense"),
+      forecastStat("יתרה צפויה בסוף החודש", formatShekel(current.projected_balance), toneFor(current.projected_balance)),
+      forecastStat("הכנסה נדרשת לאיזון", formatShekel(current.breakeven_income)),
+    );
+
+    els.forecastTableBody.replaceChildren(
+      ...forecast.months.map((m) => {
+        const row = document.createElement("tr");
+        if (m.month === current.month) row.classList.add("forecast-row--current");
+        const cells = [
+          [m.month, ""],
+          [formatShekel(m.total_receipts), ""],
+          [formatShekel(m.total_payments), ""],
+          [formatShekel(m.net_flow), m.net_flow < 0 ? "negative" : ""],
+          [formatShekel(m.projected_balance), m.projected_balance < 0 ? "negative" : ""],
+          [formatShekel(m.breakeven_income), ""],
+        ];
+        for (const [text, tone] of cells) {
+          const cell = document.createElement("td");
+          cell.textContent = text;
+          if (tone) cell.className = `forecast-cell--${tone}`;
+          row.append(cell);
+        }
+        return row;
+      }),
+    );
+    els.forecastBlock.hidden = false;
+    renderCashStrip(forecast, current, outlook);
+  } catch {
+    els.forecastBlock.hidden = true;
+    els.cashStrip.hidden = true;
+  }
+}
+
+// Warnings look only from the current month forward — a month that already
+// passed in the red isn't a warning anymore.
+function forecastOutlook(months, current) {
+  const ahead = months
+    .filter((m) => monthSortKey(m.month) >= monthSortKey(current.month))
+    .filter((m) => m.projected_balance !== null);
+  const firstNegative = ahead.find((m) => m.projected_balance < 0) || null;
+  const lowest = ahead.reduce((low, m) => (!low || m.projected_balance < low.projected_balance ? m : low), null);
+  return { firstNegative, lowest };
+}
+
+function renderCashStrip(forecast, current, outlook) {
+  els.cashStripTitle.textContent = forecast.title;
+  els.cashStripMonth.textContent = current.month;
+  els.cashStripBalance.textContent = formatShekel(current.projected_balance);
+  els.cashStripBalance.className = current.projected_balance < 0 ? "cash-strip-value--danger" : "cash-strip-value--good";
+  els.cashStripBreakeven.textContent = formatShekel(current.breakeven_income);
+  els.cashStripNegativeWrap.hidden = !outlook.firstNegative;
+  els.cashStripNegative.textContent = outlook.firstNegative ? outlook.firstNegative.month : "";
+  const showLow = Boolean(outlook.lowest && outlook.lowest.projected_balance < 0);
+  els.cashStripLowWrap.hidden = !showLow;
+  els.cashStripLow.textContent = showLow
+    ? `${formatShekel(outlook.lowest.projected_balance)} (${outlook.lowest.month})`
+    : "";
+  els.cashStrip.hidden = false;
+}
+
+els.cashStrip.addEventListener("click", () => {
+  document.getElementById("finance-section").scrollIntoView({ behavior: "smooth", block: "start" });
+  loadFinance();
+  loadCashFlow();
+});
+
+function formatTrelloDue(isoDate) {
+  const due = new Date(isoDate);
+  return due.toLocaleDateString("he-IL", { day: "numeric", month: "numeric" });
+}
+
+function buildTrelloCard(card) {
+  const cardEl = document.createElement("div");
+  cardEl.className = "trello-card";
+
+  const header = document.createElement("div");
+  header.className = "trello-card-header";
+  const title = document.createElement("a");
+  title.className = "trello-card-title";
+  title.href = card.url;
+  title.target = "_blank";
+  title.rel = "noopener";
+  title.textContent = card.name;
+  header.append(title);
+
+  if (card.due) {
+    const dueEl = document.createElement("span");
+    const overdue = !card.due_complete && new Date(card.due) < new Date();
+    dueEl.className = `trello-due${card.due_complete ? " trello-due--done" : overdue ? " trello-due--overdue" : ""}`;
+    dueEl.textContent = formatTrelloDue(card.due);
+    header.append(dueEl);
+  }
+  cardEl.append(header);
+
+  if (card.labels.length) {
+    const labels = document.createElement("div");
+    labels.className = "trello-labels";
+    for (const name of card.labels) {
+      const label = document.createElement("span");
+      label.className = "trello-label";
+      label.textContent = name;
+      labels.append(label);
+    }
+    cardEl.append(labels);
+  }
+
+  for (const checklist of card.checklists) {
+    if (!checklist.items.length) continue;
+    const done = checklist.items.filter((item) => item.complete).length;
+    const details = document.createElement("details");
+    details.className = "trello-checklist";
+    const summary = document.createElement("summary");
+    summary.textContent = `${checklist.name} · ${done}/${checklist.items.length}`;
+    details.append(summary);
+    const list = document.createElement("ul");
+    for (const item of checklist.items) {
+      const li = document.createElement("li");
+      li.className = item.complete ? "trello-check trello-check--done" : "trello-check";
+      li.textContent = item.name;
+      list.append(li);
+    }
+    details.append(list);
+    cardEl.append(details);
+  }
+  return cardEl;
+}
+
+async function loadTrelloBoard() {
+  try {
+    const board = await apiFetch("/trello/board");
+    if (!board) {
+      els.trelloBoard.replaceChildren();
+      els.trelloEmpty.hidden = false;
+      els.trelloBoardLink.hidden = true;
+      return;
+    }
+    els.trelloEmpty.hidden = true;
+    els.trelloBoardLink.href = board.url;
+    els.trelloBoardLink.hidden = !board.url;
+    els.trelloBoard.replaceChildren(
+      ...board.lists.map((lst) => {
+        const column = document.createElement("div");
+        column.className = "trello-list";
+        const heading = document.createElement("h3");
+        heading.className = "trello-list-title";
+        heading.textContent = `${lst.name} (${lst.cards.length})`;
+        column.append(heading);
+        if (!lst.cards.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state empty-state--small";
+          empty.textContent = "אין כרטיסים";
+          column.append(empty);
+        }
+        for (const card of lst.cards) column.append(buildTrelloCard(card));
+        return column;
+      }),
+    );
+  } catch {
+    els.trelloBoard.replaceChildren();
+    els.trelloEmpty.textContent = "לא הצלחתי לטעון את הלוח מטרלו כרגע.";
+    els.trelloEmpty.hidden = false;
+  }
+}
+
+els.trelloRefreshBtn.addEventListener("click", loadTrelloBoard);
+
 async function loadFinance() {
   try {
     const [overview, clients] = await Promise.all([
@@ -2836,6 +3095,8 @@ function renderMyDaySummary(summary) {
 function refreshWorkspace() {
   loadDashboardSummary();
   loadTasks();
+  loadTrelloBoard();
+  loadCashFlowForecast();
   loadClients();
   loadCalendar();
   loadEmails();

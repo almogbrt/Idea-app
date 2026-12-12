@@ -94,6 +94,18 @@ class Settings(BaseSettings):
     # this is configured.
     cash_flow_spreadsheet_id: str = ""
 
+    # Almog's annual cash-flow plan sheet (e.g. "תזרים IDEA 2027") — read-only
+    # monthly projection in the same finance section. Empty = card hidden.
+    cash_flow_forecast_spreadsheet_id: str = ""
+    cash_flow_forecast_title: str = "תזרים IDEA 2027"
+
+    # Trello — the single source of truth for tasks, shown read-only in the
+    # dashboard. Key + token from https://trello.com/power-ups/admin.
+    # Empty (or "unset") = tasks section shows a "not connected" note.
+    trello_api_key: str = ""
+    trello_token: str = ""
+    trello_board_id: str = ""
+
     @field_validator("google_oauth_scopes")
     @classmethod
     def _normalize_scopes(cls, v: str) -> str:

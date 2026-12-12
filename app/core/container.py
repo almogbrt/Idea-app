@@ -9,6 +9,7 @@ request-scoped `AsyncSession`) via `Container.build_orchestrator` /
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from redis.asyncio import Redis
@@ -24,6 +25,9 @@ from app.agents.google_drive.client import DriveClient
 from app.agents.google_drive.drive_port_adapter import GoogleDrivePortAdapter
 from app.agents.google_drive.logo_storage_adapter import GoogleDriveLogoStorageAdapter
 from app.agents.google_sheets.cash_flow_adapter import GoogleSheetsCashFlowAdapter
+from app.agents.google_sheets.cash_flow_forecast_adapter import (
+    GoogleSheetsCashFlowForecastAdapter,
+)
 from app.agents.google_sheets.client import SheetsClient
 from app.agents.project_management.service import WorkspaceService
 from app.agents.whatsapp.service import WhatsAppService
@@ -104,12 +108,31 @@ from app.infrastructure.llm.anthropic_gateway import AnthropicLLMGateway
 from app.infrastructure.llm.openai_embeddings import OpenAIEmbeddingGateway
 from app.infrastructure.secrets.env_secret_manager import EnvSecretManager
 from app.infrastructure.secrets.gcp_secret_manager import GcpSecretManager
+from app.infrastructure.trello.client import TrelloClient
 from app.infrastructure.whatsapp.client import WhatsAppClient
 from app.orchestrator.agent_registry import AgentRegistry
 from app.orchestrator.intent_router import IntentRouter
 from app.orchestrator.orchestrator import Orchestrator
 
 logger = get_logger(__name__)
+
+
+def _trello_credentials_from_gcp(project_id: str) -> Callable[[], tuple[str, str] | None]:
+    """Reads the Trello key/token straight from Secret Manager at runtime,
+    so deploying never depends on those secrets already existing."""
+
+    def resolve() -> tuple[str, str] | None:
+        try:
+            secrets = GcpSecretManager(project_id)
+            return (
+                secrets.get_secret("idea-os-trello-api-key"),
+                secrets.get_secret("idea-os-trello-token"),
+            )
+        except Exception:  # noqa: BLE001 - not created yet / no access → "not connected"
+            logger.info("trello.credentials_unavailable")
+            return None
+
+    return resolve
 
 
 @dataclass(slots=True)
@@ -191,6 +214,16 @@ class Container:
             access_token=settings.whatsapp_access_token,
             phone_number_id=settings.whatsapp_phone_number_id,
         )
+        self.trello_client = TrelloClient(
+            api_key=settings.trello_api_key,
+            token=settings.trello_token,
+            board_id=settings.trello_board_id,
+            credentials_resolver=(
+                _trello_credentials_from_gcp(settings.gcp_project_id)
+                if settings.gcp_project_id
+                else None
+            ),
+        )
         self.green_invoice_client = GreenInvoiceClient(
             api_id=settings.green_invoice_api_id,
             api_secret=settings.green_invoice_api_secret,
@@ -221,6 +254,11 @@ class Container:
         self.client_logo_storage = GoogleDriveLogoStorageAdapter(drive_client)
         self.cash_flow_port = GoogleSheetsCashFlowAdapter(
             sheets_client, settings.cash_flow_spreadsheet_id
+        )
+        self.cash_flow_forecast_port = GoogleSheetsCashFlowForecastAdapter(
+            sheets_client,
+            settings.cash_flow_forecast_spreadsheet_id,
+            settings.cash_flow_forecast_title,
         )
 
     def build_request_scope(self, session: AsyncSession) -> RequestScopedServices:
@@ -314,7 +352,7 @@ class Container:
                 self.cache,
                 SqlAlchemyIncomeClientLinkRepository(session),
             ),
-            cash_flow=CashFlowUseCase(self.cash_flow_port),
+            cash_flow=CashFlowUseCase(self.cash_flow_port, self.cash_flow_forecast_port),
         )
 
     def build_user_repository(self, session: AsyncSession) -> SqlAlchemyUserRepository:

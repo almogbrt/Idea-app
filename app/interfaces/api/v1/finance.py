@@ -12,9 +12,19 @@ from datetime import UTC, date, datetime
 from fastapi import APIRouter, Depends
 
 from app.core.container import RequestScopedServices
-from app.domain.entities import CashFlowSnapshot, ExpenseRecord, FinanceOverview, IncomeRecord, User
+from app.domain.entities import (
+    CashFlowForecast,
+    CashFlowSnapshot,
+    ExpenseRecord,
+    FinanceOverview,
+    IncomeRecord,
+    User,
+)
 from app.interfaces.api.dependencies import get_current_user, get_request_scope
 from app.interfaces.api.schemas.finance import (
+    CashFlowForecastMonthView,
+    CashFlowForecastView,
+    CashFlowHighlightView,
     CashFlowSnapshotView,
     ExpenseRecordView,
     FinanceOverviewView,
@@ -111,3 +121,41 @@ async def get_cash_flow(
 ) -> CashFlowSnapshotView | None:
     snapshot = await scope.cash_flow.get_snapshot(user.id)
     return _cash_flow_view(snapshot) if snapshot else None
+
+
+def _forecast_view(forecast: CashFlowForecast) -> CashFlowForecastView:
+    lowest = forecast.lowest_balance_month()
+    return CashFlowForecastView(
+        title=forecast.title,
+        months=[
+            CashFlowForecastMonthView(
+                month=m.month,
+                opening_balance=m.opening_balance,
+                total_receipts=m.total_receipts,
+                total_payments=m.total_payments,
+                net_flow=m.net_flow,
+                projected_balance=m.projected_balance,
+                breakeven_income=m.breakeven_income,
+                credit_margin=m.credit_margin,
+                collections=m.collections,
+            )
+            for m in forecast.months
+        ],
+        highlights=[
+            CashFlowHighlightView(label=h.label, value=h.value) for h in forecast.highlights
+        ],
+        first_negative_month=forecast.first_negative_month(),
+        lowest_balance_month=lowest.month if lowest else None,
+        lowest_balance=lowest.projected_balance if lowest else None,
+        fetched_at=forecast.fetched_at,
+    )
+
+
+@router.get("/cash-flow/forecast", response_model=CashFlowForecastView | None)
+async def get_cash_flow_forecast(
+    user: User = Depends(get_current_user),
+    scope: RequestScopedServices = Depends(get_request_scope),
+) -> CashFlowForecastView | None:
+    """Monthly projection from the annual cash-flow plan sheet."""
+    forecast = await scope.cash_flow.get_forecast(user.id)
+    return _forecast_view(forecast) if forecast else None

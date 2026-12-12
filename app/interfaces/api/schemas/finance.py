@@ -45,6 +45,33 @@ class CashFlowSnapshotView(BaseModel):
     fetched_at: datetime
 
 
+class CashFlowForecastMonthView(BaseModel):
+    month: str
+    opening_balance: float | None
+    total_receipts: float | None
+    total_payments: float | None
+    net_flow: float | None
+    projected_balance: float | None
+    breakeven_income: float | None
+    credit_margin: float | None
+    collections: float | None
+
+
+class CashFlowHighlightView(BaseModel):
+    label: str
+    value: str
+
+
+class CashFlowForecastView(BaseModel):
+    title: str
+    months: list[CashFlowForecastMonthView]
+    highlights: list[CashFlowHighlightView]
+    first_negative_month: str | None
+    lowest_balance_month: str | None
+    lowest_balance: float | None
+    fetched_at: datetime
+
+
 class LinkIncomeClientRequest(BaseModel):
     green_invoice_client_id: str = Field(..., min_length=1)
     green_invoice_client_name: str = Field(..., min_length=1)

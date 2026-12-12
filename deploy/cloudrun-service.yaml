@@ -145,6 +145,18 @@ spec:
                 secretKeyRef:
                   name: idea-os-cash-flow-spreadsheet-id
                   key: latest
+            # "תזרים IDEA 2027" — not a secret: the ID alone grants nothing,
+            # reading it still needs the owner's own Google OAuth token.
+            - name: CASH_FLOW_FORECAST_SPREADSHEET_ID
+              value: "1BSqX7KMSoRju0GyR-D6HPDZRjj4yhAo2u5fgft24TyY"
+            # Trello board "הלוח שלי" — the board ID isn't secret. The key
+            # and token are deliberately NOT secretKeyRefs: a missing secret
+            # would fail the whole deploy. The app reads
+            # idea-os-trello-api-key / idea-os-trello-token from Secret
+            # Manager at runtime instead, and shows "not connected" until
+            # they exist.
+            - name: TRELLO_BOARD_ID
+              value: "6af5e5a56abecc088d32f671"
   traffic:
     - latestRevision: true
       percent: 100

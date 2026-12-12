@@ -51,6 +51,8 @@ locals {
     "idea-os-green-invoice-api-id"        = var.green_invoice_api_id
     "idea-os-green-invoice-api-secret"    = var.green_invoice_api_secret
     "idea-os-cash-flow-spreadsheet-id"    = var.cash_flow_spreadsheet_id
+    "idea-os-trello-api-key"              = var.trello_api_key
+    "idea-os-trello-token"                = var.trello_token
   }
 }
 

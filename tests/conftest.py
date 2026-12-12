@@ -17,6 +17,7 @@ import pytest
 from app.application.ports.agent_execution_repository import AgentExecutionRepositoryPort
 from app.application.ports.cache import CachePort
 from app.application.ports.calendar_port import CalendarPort
+from app.application.ports.cash_flow_forecast_port import CashFlowForecastPort
 from app.application.ports.cash_flow_port import CashFlowPort
 from app.application.ports.client_attachment_repository import ClientAttachmentRepositoryPort
 from app.application.ports.client_logo_storage import ClientLogoStoragePort
@@ -42,6 +43,7 @@ from app.core.exceptions import AppError, NotFoundError
 from app.domain.entities import (
     AgentExecution,
     CalendarEvent,
+    CashFlowForecast,
     CashFlowSnapshot,
     Client,
     ClientAttachment,
@@ -891,6 +893,14 @@ class FakeIncomeClientLinkRepository(IncomeClientLinkRepositoryPort):
         client_id: uuid.UUID,
     ) -> None:
         self.links[(user_id, green_invoice_client_id)] = client_id
+
+
+class FakeCashFlowForecastPort(CashFlowForecastPort):
+    def __init__(self) -> None:
+        self.forecast: CashFlowForecast | None = None
+
+    async def get_forecast(self, user_id: uuid.UUID) -> CashFlowForecast | None:
+        return self.forecast
 
 
 class FakeCashFlowPort(CashFlowPort):
