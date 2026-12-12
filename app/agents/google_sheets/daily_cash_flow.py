@@ -5,7 +5,8 @@
   until MM/YYYY | notes. A day-of-month repeats every month in range; a full
   date is a one-off. An amount of "מהתזרים החודשי" takes that month's value
   from the monthly plan tab (row matched by the same description), so the
-  daily view can't drift from the monthly plan.
+  daily view can't drift from the monthly plan. An amount starting with "+"
+  (e.g. "+מהתזרים החודשי" or "+14219") is money coming in, not a charge.
 * `מעקב הכנסות` — client payment requests. Unpaid rows land on their due
   date ("מועד לתשלום"); paid rows on their actual payment date. Unpaid rows
   already past due are listed as overdue and counted on today (labelled
@@ -122,12 +123,18 @@ class MonthlyPlan:
 
 
 def _charge(
-    description: str, amount: float | None, plan: MonthlyPlan | None, on: date
+    description: str,
+    amount: float | None,
+    plan: MonthlyPlan | None,
+    on: date,
+    income: bool = False,
 ) -> float | None:
-    """Signed (negative) charge for a date: the fixed amount, or the monthly
-    plan's value for that month when the row is linked to it."""
+    """Signed amount for a date (negative charge, positive income): the fixed
+    amount, or the monthly plan's value for that month when linked to it."""
     value = plan.amount(description, on.year, on.month) if plan is not None else amount
-    return -abs(value) if value else None
+    if not value:
+        return None
+    return abs(value) if income else -abs(value)
 
 
 def expand_charges(
@@ -137,18 +144,26 @@ def expand_charges(
     events: list[DailyCashFlowEvent] = []
     for row in rows[_FIRST_CHARGE_ROW:]:
         description = _text(_cell(row, 0))
-        raw_amount = _cell(row, 1)
-        from_plan = _text(raw_amount) == FROM_MONTHLY
+        raw_amount = _text(_cell(row, 1))
+        income = raw_amount.startswith("+")
+        raw_amount = raw_amount.lstrip("+").strip()
+        kind = "income" if income else "expense"
+        from_plan = raw_amount == FROM_MONTHLY
         amount = None if from_plan else to_float(raw_amount)
         when = _cell(row, 2)
         if not description or (not from_plan and not amount):
             continue
 
         one_off = parse_date(when)
+        if one_off is not None and one_off.year < 1901:
+            # Sheets auto-formatted a day-of-month as a date: 15 shows as
+            # "14/1/1900" (serial day 15). Read it back as the day number.
+            when = (one_off - date(1899, 12, 30)).days
+            one_off = None
         if one_off is not None:
-            value = _charge(description, amount, plan if from_plan else None, one_off)
+            value = _charge(description, amount, plan if from_plan else None, one_off, income)
             if value and start <= one_off <= end:
-                events.append(DailyCashFlowEvent(one_off, description, value, "expense"))
+                events.append(DailyCashFlowEvent(one_off, description, value, kind))
             continue
 
         day_of_month = to_float(when)
@@ -164,9 +179,11 @@ def expand_charges(
             occurrence = date(year, month, day)
             if not start <= occurrence <= end:
                 continue
-            value = _charge(description, amount, plan if from_plan else None, occurrence)
+            value = _charge(
+                description, amount, plan if from_plan else None, occurrence, income
+            )
             if value:
-                events.append(DailyCashFlowEvent(occurrence, description, value, "expense"))
+                events.append(DailyCashFlowEvent(occurrence, description, value, kind))
     return events
 
 
