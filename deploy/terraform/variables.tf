@@ -177,9 +177,9 @@ variable "trello_api_key" {
     API key). Leave as "unset" until ready — the dashboard tasks section just
     shows a "Trello not connected" note.
   EOT
-  type      = string
-  default   = "unset"
-  sensitive = true
+  type        = string
+  default     = "unset"
+  sensitive   = true
 }
 
 variable "trello_token" {
