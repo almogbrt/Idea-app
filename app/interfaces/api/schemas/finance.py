@@ -70,6 +70,7 @@ class CashFlowForecastView(BaseModel):
     lowest_balance_month: str | None
     lowest_balance: float | None
     fetched_at: datetime
+    sheet_url: str = ""
 
 
 class LinkIncomeClientRequest(BaseModel):

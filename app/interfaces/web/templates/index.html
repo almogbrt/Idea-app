@@ -130,27 +130,18 @@
         </div>
       </header>
 
-      <button type="button" id="cash-strip" class="cash-strip" title="לפירוט התזרים" hidden>
-        <span class="cash-strip-title" id="cash-strip-title">תזרים</span>
-        <span class="cash-strip-item">
-          <span class="cash-strip-label">יתרה צפויה <span id="cash-strip-month"></span></span>
-          <strong id="cash-strip-balance"></strong>
-        </span>
-        <span class="cash-strip-item">
-          <span class="cash-strip-label">הכנסה נדרשת לאיזון</span>
-          <strong id="cash-strip-breakeven"></strong>
-        </span>
-        <span class="cash-strip-item" id="cash-strip-negative-wrap" hidden>
-          <span class="cash-strip-label">יורד למינוס</span>
-          <strong id="cash-strip-negative" class="cash-strip-value--danger"></strong>
-        </span>
-        <span class="cash-strip-item" id="cash-strip-low-wrap" hidden>
-          <span class="cash-strip-label">שפל</span>
-          <strong id="cash-strip-low" class="cash-strip-value--danger"></strong>
-        </span>
-      </button>
 
       <div id="dashboard-view">
+      <section id="cash-panel" class="cash-panel" aria-live="polite">
+        <div class="cash-panel-header">
+          <h2 id="cash-panel-title">תזרים</h2>
+          <span id="cash-panel-updated" class="cash-panel-updated"></span>
+          <a id="cash-panel-sheet" class="cash-panel-link" target="_blank" rel="noopener" hidden>לגיליון</a>
+          <button type="button" id="cash-panel-details" class="cash-panel-link">לפירוט</button>
+        </div>
+        <div id="cash-panel-points" class="cash-panel-points"></div>
+        <div id="cash-panel-message" class="cash-panel-message">טוען נתוני תזרים…</div>
+      </section>
       <section id="greeting">
         <h1 id="greeting-text"><span id="greeting-phrase">בוקר טוב</span>, <span id="greeting-name">אורח</span></h1>
         <p class="greeting-sub" id="greeting-sub">אני כאן כדי להוציא דברים מהכוח אל הפועל.</p>
@@ -344,9 +335,7 @@
             <div class="finance-stat-value" id="cash-flow-projected"></div>
           </div>
         </div>
-        <div id="cash-flow-empty" class="empty-state empty-state--small" hidden>
-          לא הוגדר גיליון תזרים, או שהטאב IDEA_OS לא נמצא בו.
-        </div>
+        <div id="cash-flow-empty" hidden></div>
 
         <div id="forecast-block" class="forecast-block" hidden>
           <div class="section-heading">

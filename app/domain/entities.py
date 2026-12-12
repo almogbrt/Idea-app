@@ -503,6 +503,7 @@ class CashFlowForecast:
     months: list[CashFlowForecastMonth]
     highlights: list[CashFlowHighlight]
     fetched_at: datetime
+    sheet_url: str = ""
 
     def first_negative_month(self) -> str | None:
         for month in self.months:
