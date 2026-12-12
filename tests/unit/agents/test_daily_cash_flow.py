@@ -135,3 +135,24 @@ def test_day_of_month_auto_formatted_as_1900_date_still_works() -> None:
     assert daily is not None
     charges = [(e.day, e.amount) for d in daily.days for e in d.events]
     assert charges == [(date(2026, 12, 15), -951)]
+
+
+def test_plus_rows_are_income_linked_to_monthly_plan() -> None:
+    monthly: list[list[Any]] = [
+        [],
+        ["סעיף", "12/2026", "01/2027"],
+        ["הכנסות חד-פעמי", "₪14,219", "₪0"],
+    ]
+    rows: list[list[Any]] = [
+        ["יתרה", "-21,435", "", "01/12/2026"],
+        [],
+        ["תיאור"],
+        ["הכנסות חד-פעמי", "+מהתזרים החודשי", "10/12/2026"],
+        ["החזר", "+500", "20/12/2026"],
+    ]
+    daily = build_daily_cash_flow(rows, [], TODAY, 14, NOW, monthly_rows=monthly)
+    assert daily is not None
+    # Received on 10/12 — before today, so it's in today's opening balance.
+    assert daily.opening_balance == -21435 + 14219
+    by_day = {d.day: d for d in daily.days}
+    assert [(e.amount, e.kind) for e in by_day[date(2026, 12, 20)].events] == [(500, "income")]
