@@ -2006,6 +2006,7 @@ async function fetchAndRenderCashFlowForecast() {
     els.forecastTitle.textContent = forecast.title;
     const current = pickCurrentForecastMonth(forecast.months);
     const outlook = forecastOutlook(forecast.months, current);
+    const next = forecast.months.find((m) => monthSortKey(m.month) > monthSortKey(current.month)) || null;
 
     const alerts = [];
     if (outlook.firstNegative) {
@@ -2029,10 +2030,15 @@ async function fetchAndRenderCashFlowForecast() {
       forecastStat("תשלומים", formatShekel(current.total_payments), "expense"),
       forecastStat("יתרה צפויה בסוף החודש", formatShekel(current.projected_balance), toneFor(current.projected_balance)),
       forecastStat("הכנסה נדרשת לאיזון", formatShekel(current.breakeven_income)),
+      ...(next
+        ? [forecastStat(`יתרה צפויה בסוף ${next.month}`, formatShekel(next.projected_balance), toneFor(next.projected_balance))]
+        : []),
     );
 
+    // Past months are history, not forecast: the table starts at this month.
+    const ahead = forecast.months.filter((m) => monthSortKey(m.month) >= monthSortKey(current.month));
     els.forecastTableBody.replaceChildren(
-      ...forecast.months.map((m) => {
+      ...ahead.map((m) => {
         const row = document.createElement("tr");
         if (m.month === current.month) row.classList.add("forecast-row--current");
         const cells = [
