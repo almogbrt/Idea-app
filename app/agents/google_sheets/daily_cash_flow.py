@@ -145,6 +145,11 @@ def expand_charges(
             continue
 
         one_off = parse_date(when)
+        if one_off is not None and one_off.year < 1901:
+            # Sheets auto-formatted a day-of-month as a date: 15 shows as
+            # "14/1/1900" (serial day 15). Read it back as the day number.
+            when = (one_off - date(1899, 12, 30)).days
+            one_off = None
         if one_off is not None:
             value = _charge(description, amount, plan if from_plan else None, one_off)
             if value and start <= one_off <= end:
