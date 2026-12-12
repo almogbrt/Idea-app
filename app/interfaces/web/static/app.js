@@ -108,15 +108,6 @@ const els = {
   notificationsWrap: document.querySelector(".notifications-wrap"),
   calendarList: document.getElementById("calendar-list"),
   calendarEmpty: document.getElementById("calendar-empty"),
-  financeContent: document.getElementById("finance-content"),
-  financeSummary: document.getElementById("finance-summary"),
-  financeIncomeList: document.getElementById("finance-income-list"),
-  financeIncomeEmpty: document.getElementById("finance-income-empty"),
-  financeIncomeShowAllBtn: document.getElementById("finance-income-show-all-btn"),
-  financeExpensesList: document.getElementById("finance-expenses-list"),
-  financeExpensesEmpty: document.getElementById("finance-expenses-empty"),
-  financeExpensesShowAllBtn: document.getElementById("finance-expenses-show-all-btn"),
-  financeEmpty: document.getElementById("finance-empty"),
   cashFlowCard: document.getElementById("cash-flow-card"),
   cashFlowEmpty: document.getElementById("cash-flow-empty"),
   cashFlowBalance: document.getElementById("cash-flow-balance"),
@@ -587,7 +578,6 @@ document.querySelectorAll(".nav-item").forEach((item) => {
       document.getElementById(sectionMap[target]).scrollIntoView({ behavior: "smooth", block: "start" });
       if (target === "chat") els.chatInput.focus();
       if (target === "finance") {
-        loadFinance();
         loadCashFlow();
         loadCashFlowForecast();
         loadDailyCashFlow();
@@ -2286,7 +2276,6 @@ function renderCashPanel(forecast, current, outlook) {
 
 els.cashPanelDetails.addEventListener("click", () => {
   document.getElementById("finance-section").scrollIntoView({ behavior: "smooth", block: "start" });
-  loadFinance();
   loadCashFlow();
 });
 
@@ -2410,124 +2399,6 @@ async function loadTrelloBoard() {
 }
 
 els.trelloRefreshBtn.addEventListener("click", loadTrelloBoard);
-
-async function loadFinance() {
-  try {
-    const [overview, clients] = await Promise.all([
-      apiFetch("/finance/overview"),
-      apiFetch("/clients"),
-    ]);
-    els.financeEmpty.hidden = true;
-    els.financeContent.hidden = false;
-
-    els.financeSummary.innerHTML = "";
-    const summaryRows = [
-      { label: "הכנסות", value: overview.total_income, cls: "finance-stat--income" },
-      { label: "הוצאות", value: overview.total_expenses, cls: "finance-stat--expense" },
-      { label: "נטו", value: overview.net, cls: overview.net >= 0 ? "finance-stat--income" : "finance-stat--expense" },
-    ];
-    for (const stat of summaryRows) {
-      const box = document.createElement("div");
-      box.className = `finance-stat ${stat.cls}`;
-      const label = document.createElement("div");
-      label.className = "finance-stat-label";
-      label.textContent = stat.label;
-      const value = document.createElement("div");
-      value.className = "finance-stat-value";
-      value.textContent = formatCurrency(stat.value, "₪");
-      box.appendChild(label);
-      box.appendChild(value);
-      els.financeSummary.appendChild(box);
-    }
-
-    els.financeIncomeEmpty.hidden = overview.income.length > 0;
-    renderWithShowAll(
-      els.financeIncomeList,
-      overview.income,
-      (record) => buildFinanceRecordRow(record, "income", clients),
-      {
-        showAllBtn: els.financeIncomeShowAllBtn,
-        title: "כל ההכנסות",
-        emptyText: "אין הכנסות בטווח התאריכים הזה.",
-      }
-    );
-
-    els.financeExpensesEmpty.hidden = overview.expenses.length > 0;
-    renderWithShowAll(
-      els.financeExpensesList,
-      overview.expenses,
-      (record) => buildFinanceRecordRow(record, "expense"),
-      {
-        showAllBtn: els.financeExpensesShowAllBtn,
-        title: "כל ההוצאות",
-        emptyText: "אין הוצאות בטווח התאריכים הזה.",
-      }
-    );
-  } catch {
-    els.financeContent.hidden = true;
-    els.financeEmpty.hidden = false;
-  }
-}
-
-function buildFinanceRecordRow(record, kind, clients) {
-  const row = document.createElement("div");
-  row.className = "finance-item";
-
-  const date = document.createElement("span");
-  date.className = "finance-item-date";
-  date.textContent = record.date;
-  row.appendChild(date);
-
-  const desc = document.createElement("span");
-  desc.className = "finance-item-desc";
-  if (kind === "income") {
-    const parts = [record.client_name, record.description].filter(Boolean);
-    desc.textContent = parts.length > 0 ? parts.join(" — ") : "—";
-  } else {
-    desc.textContent = record.description || record.category || "—";
-  }
-  row.appendChild(desc);
-
-  if (kind === "income" && record.client_name && !record.matched_client_id) {
-    if (record.green_invoice_client_id && clients && clients.length > 0) {
-      const select = document.createElement("select");
-      select.className = "finance-item-link-select";
-      select.innerHTML =
-        '<option value="" selected disabled>לא משויך — שייך ללקוח</option>' +
-        clients.map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
-      select.addEventListener("change", () => linkIncomeClientAndReload(record, select.value));
-      row.appendChild(select);
-    } else {
-      const badge = document.createElement("span");
-      badge.className = "finance-item-badge";
-      badge.textContent = "לא משויך ללקוח קיים";
-      row.appendChild(badge);
-    }
-  }
-
-  const amount = document.createElement("span");
-  amount.className = "finance-item-amount";
-  amount.textContent = formatCurrency(record.amount, record.currency);
-  row.appendChild(amount);
-
-  return row;
-}
-
-async function linkIncomeClientAndReload(record, clientId) {
-  try {
-    await apiFetch("/finance/link-client", {
-      method: "POST",
-      body: JSON.stringify({
-        green_invoice_client_id: record.green_invoice_client_id,
-        green_invoice_client_name: record.client_name,
-        client_id: clientId,
-      }),
-    });
-    await loadFinance();
-  } catch (err) {
-    alert(err.message);
-  }
-}
 
 function formatEventTime(startIso, endIso) {
   const start = new Date(startIso);
