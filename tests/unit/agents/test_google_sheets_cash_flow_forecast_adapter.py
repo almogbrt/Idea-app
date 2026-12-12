@@ -58,6 +58,7 @@ class _FakeSheets:
         self.summary_error = summary_error
         self.formatted = _FORMATTED if formatted is None else formatted
         self.calls: list[tuple[str, str]] = []
+        self.fail = False
 
     async def read_range(
         self,
@@ -67,11 +68,26 @@ class _FakeSheets:
         value_render_option: str = "FORMATTED_VALUE",
     ) -> list[list[Any]]:
         self.calls.append((cell_range, value_render_option))
+        if self.fail:
+            raise ExternalServiceError("Google API error during 'sheets.values.get': quota")
         if "תמונת מצב" in cell_range:
             if self.summary_error:
                 raise ExternalServiceError("no such tab")
             return _SUMMARY
         return _RAW if value_render_option == "UNFORMATTED_VALUE" else self.formatted
+
+    async def read_ranges(
+        self,
+        user_id: uuid.UUID,
+        spreadsheet_id: str,
+        cell_ranges: list[str],
+        value_render_option: str = "FORMATTED_VALUE",
+    ) -> list[list[list[Any]]]:
+        # Like batchGet: any failing range fails the whole request.
+        return [
+            await self.read_range(user_id, spreadsheet_id, r, value_render_option)
+            for r in cell_ranges
+        ]
 
 
 async def test_parses_months_by_header_and_rows_by_label() -> None:
@@ -131,3 +147,51 @@ async def test_no_month_header_returns_none() -> None:
     adapter = GoogleSheetsCashFlowForecastAdapter(sheets, SHEET)  # type: ignore[arg-type]
 
     assert await adapter.get_forecast(USER_ID) is None
+
+
+async def test_concurrent_reads_share_one_fetch() -> None:
+    import asyncio
+
+    sheets = _FakeSheets()
+    adapter = GoogleSheetsCashFlowForecastAdapter(sheets, SHEET)  # type: ignore[arg-type]
+
+    first, second = await asyncio.gather(
+        adapter.get_forecast(USER_ID), adapter.get_forecast(USER_ID)
+    )
+
+    assert first is second
+    calls_after_one_fetch = len(sheets.calls)
+    await adapter.get_forecast(USER_ID)
+    assert len(sheets.calls) == calls_after_one_fetch
+
+
+async def test_serves_last_good_read_as_stale_when_google_fails() -> None:
+    from app.agents.google_sheets import cash_flow_forecast_adapter as module
+
+    sheets = _FakeSheets()
+    adapter = GoogleSheetsCashFlowForecastAdapter(sheets, SHEET)  # type: ignore[arg-type]
+    good = await adapter.get_forecast(USER_ID)
+    assert good is not None and good.stale is False
+
+    sheets.fail = True
+    original = module._FRESH_SECONDS
+    module._FRESH_SECONDS = 0.0
+    try:
+        stale = await adapter.get_forecast(USER_ID)
+    finally:
+        module._FRESH_SECONDS = original
+
+    assert stale is not None
+    assert stale.stale is True
+    assert stale.months == good.months
+
+
+async def test_failure_without_previous_read_raises() -> None:
+    import pytest
+
+    sheets = _FakeSheets()
+    sheets.fail = True
+    adapter = GoogleSheetsCashFlowForecastAdapter(sheets, SHEET)  # type: ignore[arg-type]
+
+    with pytest.raises(ExternalServiceError):
+        await adapter.get_forecast(USER_ID)

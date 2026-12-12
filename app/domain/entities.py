@@ -504,6 +504,9 @@ class CashFlowForecast:
     highlights: list[CashFlowHighlight]
     fetched_at: datetime
     sheet_url: str = ""
+    # True when the sheet couldn't be read just now and this is the last
+    # successful read (see fetched_at for its age).
+    stale: bool = False
 
     def first_negative_month(self) -> str | None:
         for month in self.months:

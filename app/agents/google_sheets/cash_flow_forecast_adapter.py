@@ -10,8 +10,11 @@ break it. The `תמונת מצב` summary tab is passed through as label/value t
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
+import dataclasses
 import re
+import time
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -27,6 +30,14 @@ logger = get_logger(__name__)
 _MONTHLY_RANGE = "'תזרים חודשי'!A1:Z150"
 _SUMMARY_RANGE = "'תמונת מצב'!A1:B40"
 _DEFAULT_TITLE = "תחזית תזרים"
+
+# The dashboard asks for the forecast several times at once (top panel,
+# finance section, focus/visibility refreshes, a minute poll). Reads within
+# this window share one Sheets fetch, so sheet edits still show within ~20s.
+_FRESH_SECONDS = 20.0
+# If Google can't be reached (quota, network blip), keep serving the last good
+# read, flagged as stale, rather than wiping the numbers off the screen.
+_STALE_MAX_SECONDS = 6 * 60 * 60.0
 
 _MONTH_HEADER = re.compile(r"^\s*(\d{1,2})/(\d{4})\s*$")
 
@@ -74,17 +85,39 @@ class GoogleSheetsCashFlowForecastAdapter(CashFlowForecastPort):
         self._client = client
         self._spreadsheet_id = spreadsheet_id
         self._title = title or _DEFAULT_TITLE
+        # Singleton adapter: per-user cache of the last good read, and a lock
+        # so concurrent requests wait for one fetch instead of each hitting Sheets.
+        self._cache: dict[uuid.UUID, tuple[CashFlowForecast | None, float]] = {}
+        self._locks: dict[uuid.UUID, asyncio.Lock] = {}
 
     async def get_forecast(self, user_id: uuid.UUID) -> CashFlowForecast | None:
         if not self._spreadsheet_id:
             return None
 
+        async with self._locks.setdefault(user_id, asyncio.Lock()):
+            cached = self._cache.get(user_id)
+            now = time.monotonic()
+            if cached is not None and now - cached[1] < _FRESH_SECONDS:
+                return cached[0]
+            try:
+                forecast = await self._fetch(user_id)
+            except ExternalServiceError:
+                if (
+                    cached is not None
+                    and cached[0] is not None
+                    and (now - cached[1] < _STALE_MAX_SECONDS)
+                ):
+                    logger.warning("cash_flow_forecast.serving_stale")
+                    return dataclasses.replace(cached[0], stale=True)
+                raise
+            self._cache[user_id] = (forecast, time.monotonic())
+            return forecast
+
+    async def _fetch(self, user_id: uuid.UUID) -> CashFlowForecast | None:
         # Formatted pass for the month headers (they may be real dates in the
-        # sheet, which UNFORMATTED_VALUE would turn into serial numbers);
-        # unformatted pass for exact numeric values.
-        formatted = await self._client.read_range(
-            user_id, self._spreadsheet_id, _MONTHLY_RANGE, value_render_option="FORMATTED_VALUE"
-        )
+        # sheet, which UNFORMATTED_VALUE would turn into serial numbers) and the
+        # summary tab; unformatted pass for exact numeric values. 2 requests.
+        formatted, summary = await self._read_formatted(user_id)
         raw = await self._client.read_range(
             user_id, self._spreadsheet_id, _MONTHLY_RANGE, value_render_option="UNFORMATTED_VALUE"
         )
@@ -111,7 +144,7 @@ class GoogleSheetsCashFlowForecastAdapter(CashFlowForecastPort):
         return CashFlowForecast(
             title=self._title,
             months=months,
-            highlights=await self._read_highlights(user_id),
+            highlights=self._parse_highlights(summary),
             fetched_at=datetime.now(UTC),
             sheet_url=f"https://docs.google.com/spreadsheets/d/{self._spreadsheet_id}/edit",
         )
@@ -140,17 +173,27 @@ class GoogleSheetsCashFlowForecastAdapter(CashFlowForecastPort):
                     found[field] = index
         return found
 
-    async def _read_highlights(self, user_id: uuid.UUID) -> list[CashFlowHighlight]:
-        """Best-effort: a missing or renamed summary tab shouldn't hide the
-        monthly forecast."""
+    async def _read_formatted(self, user_id: uuid.UUID) -> tuple[list[list[Any]], list[list[Any]]]:
+        """Monthly tab + summary tab in one request. The summary is
+        best-effort: if that tab is missing or renamed (which fails the batch),
+        fall back to the monthly tab alone."""
         try:
-            rows = await self._client.read_range(
-                user_id, self._spreadsheet_id, _SUMMARY_RANGE, value_render_option="FORMATTED_VALUE"
+            monthly, summary = await self._client.read_ranges(
+                user_id,
+                self._spreadsheet_id,
+                [_MONTHLY_RANGE, _SUMMARY_RANGE],
+                value_render_option="FORMATTED_VALUE",
             )
+            return monthly, summary
         except ExternalServiceError:
             logger.warning("cash_flow_forecast.summary_tab_unreadable")
-            return []
+            monthly = await self._client.read_range(
+                user_id, self._spreadsheet_id, _MONTHLY_RANGE, value_render_option="FORMATTED_VALUE"
+            )
+            return monthly, []
 
+    @staticmethod
+    def _parse_highlights(rows: list[list[Any]]) -> list[CashFlowHighlight]:
         highlights: list[CashFlowHighlight] = []
         for row in rows[1:]:  # first row is the tab's own header
             label = str(_cell(row, 0)).strip()
