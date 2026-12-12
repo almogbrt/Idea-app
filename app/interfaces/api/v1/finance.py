@@ -143,6 +143,7 @@ def _forecast_view(forecast: CashFlowForecast) -> CashFlowForecastView:
                 breakeven_income=m.breakeven_income,
                 credit_margin=m.credit_margin,
                 collections=m.collections,
+                owner_draw=m.owner_draw,
             )
             for m in forecast.months
         ],

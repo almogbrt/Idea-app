@@ -98,6 +98,9 @@ class Settings(BaseSettings):
     # monthly projection in the same finance section. Empty = card hidden.
     cash_flow_forecast_spreadsheet_id: str = ""
     cash_flow_forecast_title: str = "תזרים IDEA 2027"
+    # The monthly tab the system mirrors. The variable-withdrawal version is
+    # the one Almog plans with.
+    cash_flow_forecast_tab: str = "תזרים חודשי - משיכה משתנה"
 
     # Trello — the single source of truth for tasks, shown read-only in the
     # dashboard. Key + token from https://trello.com/power-ups/admin.

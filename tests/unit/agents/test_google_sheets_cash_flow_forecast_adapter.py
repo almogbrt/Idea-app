@@ -217,3 +217,38 @@ async def test_hung_sheets_call_times_out_instead_of_blocking() -> None:
             await adapter.get_forecast(USER_ID)
     finally:
         module._LOAD_TIMEOUT_SECONDS = original
+
+
+async def test_variable_draw_tab_uses_balance_after_withdrawal() -> None:
+    formatted = [
+        [],
+        ["סעיף", "12/2026", "01/2027"],
+        ["יתרת עו״ש צפויה ", "₪12,019", "₪24,291"],
+        ["משיכת בעלים לפי שכר יעד ורזרבה", "₪7,000", "₪7,000"],
+        ["יתרה  לאחר משיכה", "₪5,019", "₪17,291"],
+    ]
+
+    class _Sheets(_FakeSheets):
+        async def read_range(
+            self,
+            user_id: uuid.UUID,
+            spreadsheet_id: str,
+            cell_range: str,
+            value_render_option: str = "FORMATTED_VALUE",
+        ) -> list[list[Any]]:
+            self.calls.append((cell_range, value_render_option))
+            if "תמונת מצב" in cell_range:
+                return _SUMMARY
+            return formatted
+
+    sheets = _Sheets()
+    adapter = GoogleSheetsCashFlowForecastAdapter(sheets, SHEET)  # type: ignore[arg-type]
+
+    forecast = await adapter.get_forecast(USER_ID)
+
+    assert forecast is not None
+    assert [(m.projected_balance, m.owner_draw) for m in forecast.months] == [
+        (5019, 7000),
+        (17291, 7000),
+    ]
+    assert all("משיכה משתנה" in r for r, _ in sheets.calls if "תמונת" not in r)

@@ -261,6 +261,7 @@ class Container:
             sheets_client,
             settings.cash_flow_forecast_spreadsheet_id,
             settings.cash_flow_forecast_title,
+            monthly_tab=settings.cash_flow_forecast_tab,
         )
 
     def build_request_scope(self, session: AsyncSession) -> RequestScopedServices:

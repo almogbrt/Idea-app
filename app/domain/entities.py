@@ -483,6 +483,9 @@ class CashFlowForecastMonth:
     breakeven_income: float | None
     credit_margin: float | None
     collections: float | None
+    # Owner withdrawal taken after the month closes (the "משיכה משתנה" tab);
+    # projected_balance is then the balance after it.
+    owner_draw: float | None = None
 
 
 @dataclass(slots=True)

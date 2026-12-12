@@ -55,6 +55,7 @@ class CashFlowForecastMonthView(BaseModel):
     breakeven_income: float | None
     credit_margin: float | None
     collections: float | None
+    owner_draw: float | None = None
 
 
 class CashFlowHighlightView(BaseModel):
