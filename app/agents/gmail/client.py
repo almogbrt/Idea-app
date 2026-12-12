@@ -22,32 +22,52 @@ class GmailClient:
     ) -> list[dict[str, Any]]:
         service = await self._google_clients.gmail(user_id)
         list_response = await call_google_api(
-            lambda: service.users()
-            .messages()
-            .list(userId="me", q=query, maxResults=max_results)
-            .execute(),
+            lambda: (
+                service.users()
+                .messages()
+                .list(userId="me", q=query, maxResults=max_results)
+                .execute()
+            ),
             action="gmail.messages.list",
         )
-        async def fetch_metadata(message_id: str) -> dict[str, Any]:
-            return await call_google_api(
-                lambda: service.users()
-                .messages()
-                .get(
-                    userId="me",
-                    id=message_id,
-                    format="metadata",
-                    metadataHeaders=_METADATA_HEADERS,
+        message_ids = [item["id"] for item in list_response.get("messages", [])]
+        if not message_ids:
+            return []
+
+        # One batched HTTP round trip for all the metadata lookups, instead of
+        # one sequential request per message (31 calls for the dashboard's
+        # 30-message list). A message that fails on its own is skipped rather
+        # than failing the whole list.
+        messages: dict[str, dict[str, Any]] = {}
+
+        def collect(request_id: str, response: dict[str, Any], exception: Exception | None) -> None:
+            if exception is None and response:
+                messages[request_id] = response
+
+        def run_batch() -> None:
+            batch = service.new_batch_http_request(callback=collect)
+            for message_id in message_ids:
+                batch.add(
+                    service.users()
+                    .messages()
+                    .get(
+                        userId="me",
+                        id=message_id,
+                        format="metadata",
+                        metadataHeaders=_METADATA_HEADERS,
+                    ),
+                    request_id=message_id,
                 )
-                .execute(),
-                action="gmail.messages.get",
-            )
+            batch.execute()
+
+        await call_google_api(run_batch, action="gmail.messages.batch_get")
 
         summaries: list[dict[str, Any]] = []
-        for item in list_response.get("messages", []):
-            message = await fetch_metadata(item["id"])
-            headers = {
-                h["name"]: h["value"] for h in message.get("payload", {}).get("headers", [])
-            }
+        for message_id in message_ids:
+            message = messages.get(message_id)
+            if message is None:
+                continue
+            headers = {h["name"]: h["value"] for h in message.get("payload", {}).get("headers", [])}
             summaries.append(
                 {
                     "id": message["id"],
@@ -64,10 +84,9 @@ class GmailClient:
         this makes exactly one API call regardless of how many messages match."""
         service = await self._google_clients.gmail(user_id)
         response = await call_google_api(
-            lambda: service.users()
-            .messages()
-            .list(userId="me", q="is:unread", maxResults=1)
-            .execute(),
+            lambda: (
+                service.users().messages().list(userId="me", q="is:unread", maxResults=1).execute()
+            ),
             action="gmail.messages.list",
         )
         return int(response.get("resultSizeEstimate", 0))
@@ -75,10 +94,9 @@ class GmailClient:
     async def get_message(self, user_id: uuid.UUID, message_id: str) -> dict[str, Any]:
         service = await self._google_clients.gmail(user_id)
         message = await call_google_api(
-            lambda: service.users()
-            .messages()
-            .get(userId="me", id=message_id, format="full")
-            .execute(),
+            lambda: (
+                service.users().messages().get(userId="me", id=message_id, format="full").execute()
+            ),
             action="gmail.messages.get",
         )
         headers = {h["name"]: h["value"] for h in message.get("payload", {}).get("headers", [])}
