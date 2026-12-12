@@ -16,16 +16,29 @@ import dataclasses
 import re
 import time
 import uuid
-from datetime import UTC, datetime
-from typing import Any
+from collections.abc import Awaitable, Callable
+from datetime import UTC, date, datetime
+from typing import Any, TypeVar
 
 from app.agents.google_sheets.client import SheetsClient
+from app.agents.google_sheets.daily_cash_flow import (
+    DAILY_RANGE,
+    INCOME_RANGE,
+    build_daily_cash_flow,
+)
 from app.application.ports.cash_flow_forecast_port import CashFlowForecastPort
 from app.core.exceptions import ExternalServiceError
 from app.core.logging import get_logger
-from app.domain.entities import CashFlowForecast, CashFlowForecastMonth, CashFlowHighlight
+from app.domain.entities import (
+    CashFlowForecast,
+    CashFlowForecastMonth,
+    CashFlowHighlight,
+    DailyCashFlow,
+)
 
 logger = get_logger(__name__)
+
+_T = TypeVar("_T", CashFlowForecast, DailyCashFlow)
 
 _MONTHLY_RANGE = "'תזרים חודשי'!A1:Z150"
 _SUMMARY_RANGE = "'תמונת מצב'!A1:B40"
@@ -87,31 +100,67 @@ class GoogleSheetsCashFlowForecastAdapter(CashFlowForecastPort):
         self._title = title or _DEFAULT_TITLE
         # Singleton adapter: per-user cache of the last good read, and a lock
         # so concurrent requests wait for one fetch instead of each hitting Sheets.
-        self._cache: dict[uuid.UUID, tuple[CashFlowForecast | None, float]] = {}
-        self._locks: dict[uuid.UUID, asyncio.Lock] = {}
+        self._cache: dict[tuple[uuid.UUID, str], tuple[Any, float]] = {}
+        self._locks: dict[tuple[uuid.UUID, str], asyncio.Lock] = {}
 
     async def get_forecast(self, user_id: uuid.UUID) -> CashFlowForecast | None:
         if not self._spreadsheet_id:
             return None
+        return await self._cached((user_id, "monthly"), lambda: self._fetch(user_id))
 
-        async with self._locks.setdefault(user_id, asyncio.Lock()):
-            cached = self._cache.get(user_id)
+    async def get_daily(
+        self, user_id: uuid.UUID, today: date, horizon_days: int = 14
+    ) -> DailyCashFlow | None:
+        if not self._spreadsheet_id:
+            return None
+        key = (user_id, f"daily:{today.isoformat()}:{horizon_days}")
+        return await self._cached(key, lambda: self._fetch_daily(user_id, today, horizon_days))
+
+    async def _cached(
+        self,
+        key: tuple[uuid.UUID, str],
+        load: Callable[[], Awaitable[_T | None]],
+    ) -> _T | None:
+        async with self._locks.setdefault(key, asyncio.Lock()):
+            cached = self._cache.get(key)
             now = time.monotonic()
             if cached is not None and now - cached[1] < _FRESH_SECONDS:
-                return cached[0]
+                return cached[0]  # type: ignore[no-any-return]
             try:
-                forecast = await self._fetch(user_id)
+                value = await load()
             except ExternalServiceError:
-                if (
-                    cached is not None
-                    and cached[0] is not None
-                    and (now - cached[1] < _STALE_MAX_SECONDS)
+                if cached is not None and cached[0] is not None and (
+                    now - cached[1] < _STALE_MAX_SECONDS
                 ):
-                    logger.warning("cash_flow_forecast.serving_stale")
-                    return dataclasses.replace(cached[0], stale=True)
+                    logger.warning("cash_flow_forecast.serving_stale", kind=key[1])
+                    return dataclasses.replace(cached[0], stale=True)  # type: ignore[no-any-return]
                 raise
-            self._cache[user_id] = (forecast, time.monotonic())
-            return forecast
+            self._cache[key] = (value, time.monotonic())
+            return value
+
+    async def _fetch_daily(
+        self, user_id: uuid.UUID, today: date, horizon_days: int
+    ) -> DailyCashFlow | None:
+        try:
+            daily, income = await self._client.read_ranges(
+                user_id,
+                self._spreadsheet_id,
+                [DAILY_RANGE, INCOME_RANGE],
+                value_render_option="FORMATTED_VALUE",
+            )
+        except ExternalServiceError:
+            # One of the tabs is missing (that fails the whole batch): the
+            # daily tab is required, income tracking is optional.
+            daily = await self._client.read_range(user_id, self._spreadsheet_id, DAILY_RANGE)
+            income = []
+        return build_daily_cash_flow(
+            daily,
+            income,
+            today=today,
+            horizon_days=horizon_days,
+            fetched_at=datetime.now(UTC),
+            sheet_url=f"https://docs.google.com/spreadsheets/d/{self._spreadsheet_id}/edit",
+        )
 
     async def _fetch(self, user_id: uuid.UUID) -> CashFlowForecast | None:
         # Formatted pass for the month headers (they may be real dates in the

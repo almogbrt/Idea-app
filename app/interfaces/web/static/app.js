@@ -137,6 +137,12 @@ const els = {
   cashPanelDetails: document.getElementById("cash-panel-details"),
   cashPanelPoints: document.getElementById("cash-panel-points"),
   cashPanelMessage: document.getElementById("cash-panel-message"),
+  dailyCash: document.getElementById("daily-cash"),
+  dailyCashUpdated: document.getElementById("daily-cash-updated"),
+  dailyCashSummary: document.getElementById("daily-cash-summary"),
+  dailyCashOverdue: document.getElementById("daily-cash-overdue"),
+  dailyCashBody: document.getElementById("daily-cash-body"),
+  dailyCashMessage: document.getElementById("daily-cash-message"),
   trelloBoard: document.getElementById("trello-board"),
   trelloEmpty: document.getElementById("trello-empty"),
   trelloBoardLink: document.getElementById("trello-board-link"),
@@ -584,6 +590,7 @@ document.querySelectorAll(".nav-item").forEach((item) => {
         loadFinance();
         loadCashFlow();
         loadCashFlowForecast();
+        loadDailyCashFlow();
       }
     } else {
       addBubble("assistant", "האזור הזה עוד לא זמין — בקרוב.");
@@ -2073,6 +2080,127 @@ async function fetchAndRenderCashFlowForecast() {
   }
 }
 
+// ---- Daily cash flow: today + 14 days, from the "תזרים יומי" tab
+// (charges) and "מעקב הכנסות" (client payments). Rides on the same refresh
+// cadence as the monthly forecast.
+let dailyCashInFlight = null;
+let dailyCashShown = false;
+
+function localIsoDate(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function formatDayLabel(isoDate) {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  const weekday = date.toLocaleDateString("he-IL", { weekday: "short" });
+  return `${weekday} ${d}.${m}`;
+}
+
+function signedShekel(amount) {
+  const sign = amount > 0 ? "+" : "−";
+  return `${sign}${Math.round(Math.abs(amount)).toLocaleString("he-IL")} ₪`;
+}
+
+function loadDailyCashFlow() {
+  if (!dailyCashInFlight) {
+    dailyCashInFlight = fetchAndRenderDailyCashFlow().finally(() => {
+      dailyCashInFlight = null;
+    });
+  }
+  return dailyCashInFlight;
+}
+
+async function fetchAndRenderDailyCashFlow() {
+  try {
+    const daily = await apiFetch(`/finance/cash-flow/daily?today=${localIsoDate()}`);
+    if (!daily) {
+      els.dailyCash.hidden = true;
+      return;
+    }
+    renderDailyCashFlow(daily);
+    dailyCashShown = true;
+  } catch (err) {
+    if (dailyCashShown) {
+      els.dailyCashUpdated.textContent = "לא הצלחתי לרענן כרגע — מוצגים הנתונים האחרונים";
+      return;
+    }
+    els.dailyCash.hidden = false;
+    els.dailyCashMessage.textContent = `לא הצלחתי לקרוא את התזרים היומי: ${err.message}`;
+    els.dailyCashMessage.hidden = false;
+  }
+}
+
+function renderDailyCashFlow(daily) {
+  els.dailyCash.hidden = false;
+  els.dailyCashMessage.hidden = true;
+  const fetchedAt = new Date(daily.fetched_at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
+  els.dailyCashUpdated.textContent = daily.stale
+    ? `נתונים מ־${fetchedAt} (הגיליון לא זמין כרגע)`
+    : `עודכן מהגיליון ${fetchedAt}`;
+
+  const [by, bm, bd] = daily.balance_date.split("-").map(Number);
+  const summary = [
+    cashPoint(
+      "יתרה בתחילת היום",
+      formatShekel(daily.opening_balance),
+      daily.balance_entered
+        ? `לפי יתרת הבנק מ־${bd}.${bm}.${by} + תנועות מאז`
+        : "לא הוזנה יתרת בנק בטאב 'תזרים יומי'",
+      daily.opening_balance < 0 ? "danger" : "good",
+    ),
+    daily.first_negative_day
+      ? cashPoint("יורדים למינוס", formatDayLabel(daily.first_negative_day), "בתוך 14 הימים הקרובים", "danger")
+      : cashPoint("יורדים למינוס", "לא ב־14 הימים", "", "good"),
+    cashPoint(
+      "השפל בתקופה",
+      formatShekel(daily.lowest_balance),
+      daily.lowest_balance_day ? formatDayLabel(daily.lowest_balance_day) : "",
+      daily.lowest_balance < 0 ? "danger" : "",
+    ),
+  ];
+  els.dailyCashSummary.replaceChildren(...summary);
+
+  if (daily.overdue.length) {
+    const names = daily.overdue.map((e) => `${e.description} (${formatShekel(e.amount)})`).join(" · ");
+    els.dailyCashOverdue.textContent = `באיחור ולא נכלל ביתרה: ${formatShekel(daily.overdue_total)} — ${names}`;
+    els.dailyCashOverdue.hidden = false;
+  } else {
+    els.dailyCashOverdue.hidden = true;
+  }
+
+  els.dailyCashBody.replaceChildren(
+    ...daily.days.map((d, index) => {
+      const row = document.createElement("tr");
+      if (index === 0) row.classList.add("forecast-row--current");
+      if (!d.events.length) row.classList.add("daily-cash-row--quiet");
+
+      const dayCell = document.createElement("td");
+      dayCell.textContent = index === 0 ? `היום · ${formatDayLabel(d.day)}` : formatDayLabel(d.day);
+
+      const eventsCell = document.createElement("td");
+      eventsCell.className = "daily-cash-events";
+      if (!d.events.length) {
+        eventsCell.textContent = "—";
+      } else {
+        for (const e of d.events) {
+          const line = document.createElement("div");
+          line.className = e.amount > 0 ? "daily-cash-in" : "daily-cash-out";
+          line.textContent = `${signedShekel(e.amount)} ${e.description}`;
+          eventsCell.append(line);
+        }
+      }
+
+      const balanceCell = document.createElement("td");
+      balanceCell.textContent = formatShekel(d.closing_balance);
+      if (d.closing_balance < 0) balanceCell.className = "forecast-cell--negative";
+
+      row.append(dayCell, eventsCell, balanceCell);
+      return row;
+    }),
+  );
+}
+
 // Warnings look only from the current month forward — a month that already
 // passed in the red isn't a warning anymore.
 function forecastOutlook(months, current) {
@@ -2158,10 +2286,16 @@ els.cashPanelDetails.addEventListener("click", () => {
 // in step with edits to the sheet.
 const CASH_FLOW_REFRESH_MS = 60_000;
 setInterval(() => {
-  if (document.visibilityState === "visible") loadCashFlowForecast();
+  if (document.visibilityState === "visible") {
+    loadCashFlowForecast();
+    loadDailyCashFlow();
+  }
 }, CASH_FLOW_REFRESH_MS);
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") loadCashFlowForecast();
+  if (document.visibilityState === "visible") {
+    loadCashFlowForecast();
+    loadDailyCashFlow();
+  }
 });
 
 function formatTrelloDue(isoDate) {
@@ -3234,6 +3368,7 @@ function refreshWorkspace() {
   loadTasks();
   loadTrelloBoard();
   loadCashFlowForecast();
+  loadDailyCashFlow();
   loadClients();
   loadCalendar();
   loadEmails();
