@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
 
 from app.application.ports.cash_flow_forecast_port import CashFlowForecastPort
 from app.application.ports.cash_flow_port import CashFlowPort
-from app.domain.entities import CashFlowForecast, CashFlowSnapshot
+from app.domain.entities import CashFlowForecast, CashFlowSnapshot, DailyCashFlow
 
 
 class CashFlowUseCase:
@@ -23,3 +24,10 @@ class CashFlowUseCase:
         if self._forecast_port is None:
             return None
         return await self._forecast_port.get_forecast(user_id)
+
+    async def get_daily(
+        self, user_id: uuid.UUID, today: date, horizon_days: int = 14
+    ) -> DailyCashFlow | None:
+        if self._forecast_port is None:
+            return None
+        return await self._forecast_port.get_daily(user_id, today, horizon_days)

@@ -49,6 +49,7 @@ from app.domain.entities import (
     Client,
     ClientAttachment,
     Conversation,
+    DailyCashFlow,
     DailyPlan,
     DailyPlanSwap,
     ExpenseRecord,
@@ -921,9 +922,17 @@ class FakeIncomeClientLinkRepository(IncomeClientLinkRepositoryPort):
 class FakeCashFlowForecastPort(CashFlowForecastPort):
     def __init__(self) -> None:
         self.forecast: CashFlowForecast | None = None
+        self.daily: DailyCashFlow | None = None
+        self.daily_requested_for: date | None = None
 
     async def get_forecast(self, user_id: uuid.UUID) -> CashFlowForecast | None:
         return self.forecast
+
+    async def get_daily(
+        self, user_id: uuid.UUID, today: date, horizon_days: int = 14
+    ) -> DailyCashFlow | None:
+        self.daily_requested_for = today
+        return self.daily
 
 
 class FakeCashFlowPort(CashFlowPort):

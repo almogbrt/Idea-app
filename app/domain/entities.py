@@ -495,6 +495,47 @@ class CashFlowHighlight:
 
 
 @dataclass(slots=True)
+class DailyCashFlowEvent:
+    """One dated money movement: a charge from the plan's `תזרים יומי` tab or
+    a client payment from `מעקב הכנסות`. `amount` is signed (+in / -out)."""
+
+    day: date
+    description: str
+    amount: float
+    kind: str  # "income" | "expense"
+
+
+@dataclass(slots=True)
+class DailyCashFlowDay:
+    day: date
+    inflow: float
+    outflow: float
+    closing_balance: float
+    events: list[DailyCashFlowEvent]
+
+
+@dataclass(slots=True)
+class DailyCashFlow:
+    """Day-by-day projection from today forward. `opening_balance` is the
+    bank balance the user entered, rolled forward to the start of today."""
+
+    opening_balance: float
+    balance_date: date
+    balance_entered: bool
+    days: list[DailyCashFlowDay]
+    overdue: list[DailyCashFlowEvent]
+    fetched_at: datetime
+    sheet_url: str = ""
+    stale: bool = False
+
+    def first_negative_day(self) -> date | None:
+        for d in self.days:
+            if d.closing_balance < 0:
+                return d.day
+        return None
+
+
+@dataclass(slots=True)
 class CashFlowForecast:
     """The monthly projection from the annual cash-flow plan Google Sheet
     (e.g. "תזרים IDEA 2027"). Read-only, not persisted locally."""

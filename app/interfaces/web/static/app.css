@@ -2439,3 +2439,44 @@ body[data-app-mode="focus"] #side-panel {
   text-decoration: line-through;
   color: var(--text-muted);
 }
+
+.daily-cash-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.daily-cash-overdue:not([hidden]) {
+  background: var(--gold-bg);
+  border-inline-start: 3px solid var(--danger);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+
+.daily-cash-table {
+  white-space: normal;
+}
+
+.daily-cash-table td:first-child,
+.daily-cash-table td:last-child {
+  white-space: nowrap;
+}
+
+.daily-cash-row--quiet td {
+  color: var(--text-muted);
+}
+
+.daily-cash-events div + div {
+  margin-top: 2px;
+}
+
+.daily-cash-in {
+  color: var(--green);
+}
+
+.daily-cash-out {
+  color: var(--danger);
+}

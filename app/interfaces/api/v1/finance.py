@@ -9,12 +9,14 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from app.core.container import RequestScopedServices
 from app.domain.entities import (
     CashFlowForecast,
     CashFlowSnapshot,
+    DailyCashFlow,
+    DailyCashFlowEvent,
     ExpenseRecord,
     FinanceOverview,
     IncomeRecord,
@@ -26,6 +28,9 @@ from app.interfaces.api.schemas.finance import (
     CashFlowForecastView,
     CashFlowHighlightView,
     CashFlowSnapshotView,
+    DailyCashFlowDayView,
+    DailyCashFlowEventView,
+    DailyCashFlowView,
     ExpenseRecordView,
     FinanceOverviewView,
     IncomeRecordView,
@@ -161,3 +166,50 @@ async def get_cash_flow_forecast(
     """Monthly projection from the annual cash-flow plan sheet."""
     forecast = await scope.cash_flow.get_forecast(user.id)
     return _forecast_view(forecast) if forecast else None
+
+
+def _event_view(event: DailyCashFlowEvent) -> DailyCashFlowEventView:
+    return DailyCashFlowEventView(
+        day=event.day, description=event.description, amount=event.amount, kind=event.kind
+    )
+
+
+def _daily_view(daily: DailyCashFlow) -> DailyCashFlowView:
+    lowest = min(daily.days, key=lambda d: d.closing_balance) if daily.days else None
+    return DailyCashFlowView(
+        opening_balance=daily.opening_balance,
+        balance_date=daily.balance_date,
+        balance_entered=daily.balance_entered,
+        days=[
+            DailyCashFlowDayView(
+                day=d.day,
+                inflow=d.inflow,
+                outflow=d.outflow,
+                closing_balance=d.closing_balance,
+                events=[_event_view(e) for e in d.events],
+            )
+            for d in daily.days
+        ],
+        overdue=[_event_view(e) for e in daily.overdue],
+        overdue_total=sum(e.amount for e in daily.overdue),
+        first_negative_day=daily.first_negative_day(),
+        lowest_balance=lowest.closing_balance if lowest else None,
+        lowest_balance_day=lowest.day if lowest else None,
+        fetched_at=daily.fetched_at,
+        sheet_url=daily.sheet_url,
+        stale=daily.stale,
+    )
+
+
+@router.get("/cash-flow/daily", response_model=DailyCashFlowView | None)
+async def get_daily_cash_flow(
+    today: date | None = Query(
+        default=None, description="The user's local date; the browser sends it."
+    ),
+    user: User = Depends(get_current_user),
+    scope: RequestScopedServices = Depends(get_request_scope),
+) -> DailyCashFlowView | None:
+    """Today + 14 days, day by day: charges from the `תזרים יומי` tab and
+    client payments from `מעקב הכנסות`."""
+    daily = await scope.cash_flow.get_daily(user.id, today or datetime.now(UTC).date())
+    return _daily_view(daily) if daily else None

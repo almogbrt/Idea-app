@@ -142,6 +142,21 @@
         <div id="cash-panel-points" class="cash-panel-points"></div>
         <div id="cash-panel-message" class="cash-panel-message">טוען נתוני תזרים…</div>
       </section>
+      <section id="daily-cash" class="cash-panel daily-cash" aria-live="polite" hidden>
+        <div class="cash-panel-header">
+          <h2>14 הימים הקרובים</h2>
+          <span id="daily-cash-updated" class="cash-panel-updated"></span>
+        </div>
+        <div id="daily-cash-summary" class="daily-cash-summary"></div>
+        <div id="daily-cash-overdue" class="daily-cash-overdue" hidden></div>
+        <div class="forecast-table-wrap">
+          <table class="forecast-table daily-cash-table">
+            <thead><tr><th>יום</th><th>תנועות</th><th>יתרה בסוף היום</th></tr></thead>
+            <tbody id="daily-cash-body"></tbody>
+          </table>
+        </div>
+        <div id="daily-cash-message" class="cash-panel-message" hidden></div>
+      </section>
       <section id="greeting">
         <h1 id="greeting-text"><span id="greeting-phrase">בוקר טוב</span>, <span id="greeting-name">אורח</span></h1>
         <p class="greeting-sub" id="greeting-sub">אני כאן כדי להוציא דברים מהכוח אל הפועל.</p>

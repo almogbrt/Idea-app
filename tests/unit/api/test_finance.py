@@ -242,3 +242,40 @@ def test_forecast_returns_months_highlights_and_warnings(client: TestClient) -> 
     assert body["lowest_balance_month"] == "12/2027"
     assert body["lowest_balance"] == -147815
     assert body["highlights"] == [{"label": "חודש חזרה אפשרי", "value": "11/2028"}]
+
+
+def test_daily_cash_flow_null_when_not_set_up(client: TestClient) -> None:
+    _install_scope(client)
+    response = client.get("/api/v1/finance/cash-flow/daily?today=2026-12-12")
+    assert response.status_code == 200
+    assert response.json() is None
+
+
+def test_daily_cash_flow_uses_browser_date_and_summarizes(client: TestClient) -> None:
+    from datetime import date as _date
+
+    from app.domain.entities import DailyCashFlow, DailyCashFlowDay, DailyCashFlowEvent
+
+    resources = _install_scope(client)
+    forecast_port: FakeCashFlowForecastPort = resources["forecast_port"]  # type: ignore[assignment]
+    late = DailyCashFlowEvent(_date(2026, 12, 10), "עבד · ליווי", 15340, "income")
+    charge = DailyCashFlowEvent(_date(2026, 12, 13), "פרסום", -3000, "expense")
+    forecast_port.daily = DailyCashFlow(
+        opening_balance=1000,
+        balance_date=_date(2026, 12, 10),
+        balance_entered=True,
+        days=[
+            DailyCashFlowDay(_date(2026, 12, 12), 0, 0, 1000, []),
+            DailyCashFlowDay(_date(2026, 12, 13), 0, 3000, -2000, [charge]),
+        ],
+        overdue=[late],
+        fetched_at=datetime(2026, 12, 12, tzinfo=UTC),
+    )
+
+    body = client.get("/api/v1/finance/cash-flow/daily?today=2026-12-12").json()
+
+    assert forecast_port.daily_requested_for == _date(2026, 12, 12)
+    assert body["first_negative_day"] == "2026-12-13"
+    assert body["lowest_balance"] == -2000
+    assert body["overdue_total"] == 15340
+    assert body["days"][1]["events"][0]["description"] == "פרסום"

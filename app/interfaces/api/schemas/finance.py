@@ -74,6 +74,36 @@ class CashFlowForecastView(BaseModel):
     stale: bool = False
 
 
+class DailyCashFlowEventView(BaseModel):
+    day: date
+    description: str
+    amount: float
+    kind: str
+
+
+class DailyCashFlowDayView(BaseModel):
+    day: date
+    inflow: float
+    outflow: float
+    closing_balance: float
+    events: list[DailyCashFlowEventView]
+
+
+class DailyCashFlowView(BaseModel):
+    opening_balance: float
+    balance_date: date
+    balance_entered: bool
+    days: list[DailyCashFlowDayView]
+    overdue: list[DailyCashFlowEventView]
+    overdue_total: float
+    first_negative_day: date | None
+    lowest_balance: float | None
+    lowest_balance_day: date | None
+    fetched_at: datetime
+    sheet_url: str = ""
+    stale: bool = False
+
+
 class LinkIncomeClientRequest(BaseModel):
     green_invoice_client_id: str = Field(..., min_length=1)
     green_invoice_client_name: str = Field(..., min_length=1)
