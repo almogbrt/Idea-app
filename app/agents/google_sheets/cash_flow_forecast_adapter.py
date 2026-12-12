@@ -113,6 +113,7 @@ class GoogleSheetsCashFlowForecastAdapter(CashFlowForecastPort):
             months=months,
             highlights=await self._read_highlights(user_id),
             fetched_at=datetime.now(UTC),
+            sheet_url=f"https://docs.google.com/spreadsheets/d/{self._spreadsheet_id}/edit",
         )
 
     @staticmethod

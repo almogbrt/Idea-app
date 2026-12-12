@@ -2242,44 +2242,104 @@ body[data-app-mode="focus"] #side-panel {
   color: var(--danger);
 }
 
-.cash-strip:not([hidden]) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 22px;
-  width: 100%;
-  margin: 0 0 16px;
-  padding: 10px 16px;
+.cash-panel {
   background: var(--panel-bg);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 16px;
   box-shadow: var(--shadow);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
+  padding: 14px 16px 16px;
+  margin-bottom: 20px;
 }
 
-.cash-strip-title {
-  font-weight: 700;
-}
-
-.cash-strip-item {
-  display: inline-flex;
+.cash-panel-header {
+  display: flex;
   align-items: baseline;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 12px;
 }
 
-.cash-strip-label {
+.cash-panel-header h2 {
+  font-size: 17px;
+  margin: 0;
+}
+
+.cash-panel-updated {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.cash-panel-link {
+  margin-inline-start: auto;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.cash-panel-link + .cash-panel-link {
+  margin-inline-start: 0;
+}
+
+.cash-panel-points {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 720px) {
+  .cash-panel-points {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cash-point {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  border-inline-start: 4px solid var(--border);
+}
+
+.cash-point--danger {
+  border-inline-start-color: var(--danger);
+}
+
+.cash-point--good {
+  border-inline-start-color: var(--green);
+}
+
+.cash-point-label {
   color: var(--text-muted);
   font-size: 12.5px;
 }
 
-.cash-strip-value--danger {
+.cash-point-value {
+  font-size: 24px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.cash-point--danger .cash-point-value {
   color: var(--danger);
 }
 
-.cash-strip-value--good {
+.cash-point--good .cash-point-value {
   color: var(--green);
+}
+
+.cash-point-note {
+  color: var(--text-muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.cash-panel-message:not([hidden]) {
+  color: var(--text-muted);
+  font-size: 13.5px;
 }
 
 .trello-board {
@@ -2292,8 +2352,7 @@ body[data-app-mode="focus"] #side-panel {
 }
 
 .trello-list {
-  background: var(--green-bg);
-  background: var(--bg, #f6f3fa);
+  background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 10px;

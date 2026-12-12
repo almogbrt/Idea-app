@@ -148,6 +148,7 @@ def _forecast_view(forecast: CashFlowForecast) -> CashFlowForecastView:
         lowest_balance_month=lowest.month if lowest else None,
         lowest_balance=lowest.projected_balance if lowest else None,
         fetched_at=forecast.fetched_at,
+        sheet_url=forecast.sheet_url,
     )
 
 

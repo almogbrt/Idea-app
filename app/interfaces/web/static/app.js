@@ -130,15 +130,13 @@ const els = {
   forecastCurrentLabel: document.getElementById("forecast-current-label"),
   forecastCurrent: document.getElementById("forecast-current"),
   forecastTableBody: document.getElementById("forecast-table-body"),
-  cashStrip: document.getElementById("cash-strip"),
-  cashStripTitle: document.getElementById("cash-strip-title"),
-  cashStripMonth: document.getElementById("cash-strip-month"),
-  cashStripBalance: document.getElementById("cash-strip-balance"),
-  cashStripBreakeven: document.getElementById("cash-strip-breakeven"),
-  cashStripNegativeWrap: document.getElementById("cash-strip-negative-wrap"),
-  cashStripNegative: document.getElementById("cash-strip-negative"),
-  cashStripLowWrap: document.getElementById("cash-strip-low-wrap"),
-  cashStripLow: document.getElementById("cash-strip-low"),
+  cashPanel: document.getElementById("cash-panel"),
+  cashPanelTitle: document.getElementById("cash-panel-title"),
+  cashPanelUpdated: document.getElementById("cash-panel-updated"),
+  cashPanelSheet: document.getElementById("cash-panel-sheet"),
+  cashPanelDetails: document.getElementById("cash-panel-details"),
+  cashPanelPoints: document.getElementById("cash-panel-points"),
+  cashPanelMessage: document.getElementById("cash-panel-message"),
   trelloBoard: document.getElementById("trello-board"),
   trelloEmpty: document.getElementById("trello-empty"),
   trelloBoardLink: document.getElementById("trello-board-link"),
@@ -1988,6 +1986,7 @@ async function loadCashFlowForecast() {
     const forecast = await apiFetch("/finance/cash-flow/forecast");
     if (!forecast || !forecast.months.length) {
       els.forecastBlock.hidden = true;
+      showCashPanelMessage("גיליון התזרים לא מוגדר, או שהטאב \"תזרים חודשי\" לא נמצא בו.");
       return;
     }
     els.forecastTitle.textContent = forecast.title;
@@ -2040,10 +2039,10 @@ async function loadCashFlowForecast() {
       }),
     );
     els.forecastBlock.hidden = false;
-    renderCashStrip(forecast, current, outlook);
-  } catch {
+    renderCashPanel(forecast, current, outlook);
+  } catch (err) {
     els.forecastBlock.hidden = true;
-    els.cashStrip.hidden = true;
+    showCashPanelMessage(`לא הצלחתי לקרוא את גיליון התזרים: ${err.message}`);
   }
 }
 
@@ -2058,26 +2057,81 @@ function forecastOutlook(months, current) {
   return { firstNegative, lowest };
 }
 
-function renderCashStrip(forecast, current, outlook) {
-  els.cashStripTitle.textContent = forecast.title;
-  els.cashStripMonth.textContent = current.month;
-  els.cashStripBalance.textContent = formatShekel(current.projected_balance);
-  els.cashStripBalance.className = current.projected_balance < 0 ? "cash-strip-value--danger" : "cash-strip-value--good";
-  els.cashStripBreakeven.textContent = formatShekel(current.breakeven_income);
-  els.cashStripNegativeWrap.hidden = !outlook.firstNegative;
-  els.cashStripNegative.textContent = outlook.firstNegative ? outlook.firstNegative.month : "";
-  const showLow = Boolean(outlook.lowest && outlook.lowest.projected_balance < 0);
-  els.cashStripLowWrap.hidden = !showLow;
-  els.cashStripLow.textContent = showLow
-    ? `${formatShekel(outlook.lowest.projected_balance)} (${outlook.lowest.month})`
-    : "";
-  els.cashStrip.hidden = false;
+function showCashPanelMessage(text) {
+  els.cashPanelPoints.replaceChildren();
+  els.cashPanelMessage.textContent = text;
+  els.cashPanelMessage.hidden = false;
 }
 
-els.cashStrip.addEventListener("click", () => {
+function cashPoint(label, value, note, tone) {
+  const card = document.createElement("div");
+  card.className = `cash-point${tone ? ` cash-point--${tone}` : ""}`;
+  const labelEl = document.createElement("div");
+  labelEl.className = "cash-point-label";
+  labelEl.textContent = label;
+  const valueEl = document.createElement("div");
+  valueEl.className = "cash-point-value";
+  valueEl.textContent = value;
+  card.append(labelEl, valueEl);
+  if (note) {
+    const noteEl = document.createElement("div");
+    noteEl.className = "cash-point-note";
+    noteEl.textContent = note;
+    card.append(noteEl);
+  }
+  return card;
+}
+
+// The 3 numbers that matter at a glance: where this month ends, when the
+// account first goes negative, and how much must come in to break even.
+function renderCashPanel(forecast, current, outlook) {
+  els.cashPanelTitle.textContent = forecast.title;
+  els.cashPanelUpdated.textContent = `עודכן מהגיליון ${new Date(forecast.fetched_at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}`;
+  els.cashPanelSheet.href = forecast.sheet_url || "#";
+  els.cashPanelSheet.hidden = !forecast.sheet_url;
+
+  const balance = current.projected_balance;
+  const negative = outlook.firstNegative;
+  els.cashPanelPoints.replaceChildren(
+    cashPoint(
+      `יתרה צפויה בסוף ${current.month}`,
+      formatShekel(balance),
+      balance !== null && balance < 0 ? "החודש נגמר במינוס" : "",
+      balance !== null && balance < 0 ? "danger" : "good",
+    ),
+    negative
+      ? cashPoint(
+          "יורדים למינוס",
+          negative.month,
+          `יתרה צפויה ${formatShekel(negative.projected_balance)}`,
+          "danger",
+        )
+      : cashPoint("יורדים למינוס", "לא בתחזית", "היתרה נשארת חיובית עד סוף התחזית", "good"),
+    cashPoint(
+      "הכנסה נדרשת לאיזון החודש",
+      formatShekel(current.breakeven_income),
+      "לפני מע״מ",
+      "",
+    ),
+  );
+  els.cashPanelMessage.hidden = true;
+}
+
+els.cashPanelDetails.addEventListener("click", () => {
   document.getElementById("finance-section").scrollIntoView({ behavior: "smooth", block: "start" });
   loadFinance();
   loadCashFlow();
+});
+
+// Live data: the sheet is read fresh on every request (no server cache), so
+// re-reading every minute and whenever the app regains focus keeps the panel
+// in step with edits to the sheet.
+const CASH_FLOW_REFRESH_MS = 60_000;
+setInterval(() => {
+  if (document.visibilityState === "visible") loadCashFlowForecast();
+}, CASH_FLOW_REFRESH_MS);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") loadCashFlowForecast();
 });
 
 function formatTrelloDue(isoDate) {

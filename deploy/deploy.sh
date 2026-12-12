@@ -43,10 +43,10 @@ SERVICE_URL=$(gcloud run services describe "${SERVICE_NAME}" \
 
 RENDERED_MANIFEST="$(mktemp)"
 sed \
-  -e "s#PROJECT_ID#${PROJECT_ID}#g" \
-  -e "s#REGION#${REGION}#g" \
-  -e "s#IMAGE_TAG#${IMAGE_TAG}#g" \
-  -e "s#SERVICE_URL#${SERVICE_URL}#g" \
+  -e "s#\bPROJECT_ID\b#${PROJECT_ID}#g" \
+  -e "s#\bREGION\b#${REGION}#g" \
+  -e "s#\bIMAGE_TAG\b#${IMAGE_TAG}#g" \
+  -e "s#\bSERVICE_URL\b#${SERVICE_URL}#g" \
   deploy/cloudrun-service.yaml > "${RENDERED_MANIFEST}"
 
 echo "==> Deploying to Cloud Run"

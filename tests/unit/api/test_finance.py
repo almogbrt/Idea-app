@@ -230,9 +230,11 @@ def test_forecast_returns_months_highlights_and_warnings(client: TestClient) -> 
         months=[_month("01/2027", 29130), _month("03/2027", -2749), _month("12/2027", -147815)],
         highlights=[CashFlowHighlight(label="חודש חזרה אפשרי", value="11/2028")],
         fetched_at=datetime.now(UTC),
+        sheet_url="https://docs.google.com/spreadsheets/d/x/edit",
     )
 
     body = client.get("/api/v1/finance/cash-flow/forecast").json()
+    assert body["sheet_url"] == "https://docs.google.com/spreadsheets/d/x/edit"
 
     assert body["title"] == "תזרים IDEA 2027"
     assert [m["month"] for m in body["months"]] == ["01/2027", "03/2027", "12/2027"]
