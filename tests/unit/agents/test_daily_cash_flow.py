@@ -94,3 +94,31 @@ def test_missing_balance_is_flagged() -> None:
     assert daily.balance_entered is False
     assert daily.balance_date == TODAY
     assert daily.first_negative_day() is None
+
+
+def test_charges_linked_to_monthly_plan_follow_its_monthly_values() -> None:
+    monthly: list[list[Any]] = [
+        [],
+        ["סעיף", "12/2026", "01/2027", "02/2027"],
+        ["פרסום", "₪0", "₪4,000", "₪4,000"],
+        ["משיכת בעלים לפי שכר יעד ורזרבה", "₪7,000", "₪7,000", "₪3,652"],
+    ]
+    daily_rows: list[list[Any]] = [
+        ["יתרה", "1000", "", "31/12/2026"],
+        [],
+        ["תיאור"],
+        ["פרסום", "מהתזרים החודשי", "1"],
+        ["משיכת בעלים", "מהתזרים החודשי", "5"],
+        ["לא בתוכנית", "מהתזרים החודשי", "3"],
+    ]
+    daily = build_daily_cash_flow(
+        daily_rows, [], date(2027, 1, 1), 40, NOW, monthly_rows=monthly
+    )
+    assert daily is not None
+    charges = sorted((e.day, e.description, e.amount) for d in daily.days for e in d.events)
+    assert charges == [
+        (date(2027, 1, 1), "פרסום", -4000),
+        (date(2027, 1, 5), "משיכת בעלים", -7000),
+        (date(2027, 2, 1), "פרסום", -4000),
+        (date(2027, 2, 5), "משיכת בעלים", -3652),
+    ]

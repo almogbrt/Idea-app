@@ -2053,6 +2053,7 @@ async function fetchAndRenderCashFlowForecast() {
           [formatShekel(m.total_receipts), ""],
           [formatShekel(m.total_payments), ""],
           [formatShekel(m.net_flow), m.net_flow < 0 ? "negative" : ""],
+          [formatShekel(m.owner_draw), ""],
           [formatShekel(m.projected_balance), m.projected_balance < 0 ? "negative" : ""],
           [formatShekel(m.breakeven_income), ""],
         ];

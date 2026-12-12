@@ -40,7 +40,7 @@ logger = get_logger(__name__)
 
 _T = TypeVar("_T", CashFlowForecast, DailyCashFlow)
 
-_MONTHLY_RANGE = "'תזרים חודשי'!A1:Z150"
+_DEFAULT_MONTHLY_TAB = "תזרים חודשי - משיכה משתנה"
 _SUMMARY_RANGE = "'תמונת מצב'!A1:B40"
 _DEFAULT_TITLE = "תחזית תזרים"
 
@@ -69,6 +69,8 @@ _ROW_FIELDS = (
     ("הכנסה לאיזון", "breakeven_income"),
     ("מרווח מהמסגרת", "credit_margin"),
     ('סה"כ גבייה', "collections"),
+    ("משיכת בעלים לפי שכר", "owner_draw"),
+    ("יתרה לאחר משיכה", "balance_after_draw"),
 )
 
 
@@ -98,10 +100,17 @@ def _cell(row: list[Any], index: int) -> Any:
 
 
 class GoogleSheetsCashFlowForecastAdapter(CashFlowForecastPort):
-    def __init__(self, client: SheetsClient, spreadsheet_id: str, title: str = "") -> None:
+    def __init__(
+        self,
+        client: SheetsClient,
+        spreadsheet_id: str,
+        title: str = "",
+        monthly_tab: str = _DEFAULT_MONTHLY_TAB,
+    ) -> None:
         self._client = client
         self._spreadsheet_id = spreadsheet_id
         self._title = title or _DEFAULT_TITLE
+        self._monthly_range = f"'{monthly_tab or _DEFAULT_MONTHLY_TAB}'!A1:Z150"
         # Singleton adapter: per-user cache of the last good read, and a lock
         # so concurrent requests wait for one fetch instead of each hitting Sheets.
         self._cache: dict[tuple[uuid.UUID, str], tuple[Any, float]] = {}
@@ -152,17 +161,17 @@ class GoogleSheetsCashFlowForecastAdapter(CashFlowForecastPort):
         self, user_id: uuid.UUID, today: date, horizon_days: int
     ) -> DailyCashFlow | None:
         try:
-            daily, income = await self._client.read_ranges(
+            daily, income, monthly = await self._client.read_ranges(
                 user_id,
                 self._spreadsheet_id,
-                [DAILY_RANGE, INCOME_RANGE],
+                [DAILY_RANGE, INCOME_RANGE, self._monthly_range],
                 value_render_option="FORMATTED_VALUE",
             )
         except ExternalServiceError:
             # One of the tabs is missing (that fails the whole batch): the
-            # daily tab is required, income tracking is optional.
+            # daily tab is required, the other two are optional.
             daily = await self._client.read_range(user_id, self._spreadsheet_id, DAILY_RANGE)
-            income = []
+            income, monthly = [], []
         return build_daily_cash_flow(
             daily,
             income,
@@ -170,6 +179,7 @@ class GoogleSheetsCashFlowForecastAdapter(CashFlowForecastPort):
             horizon_days=horizon_days,
             fetched_at=datetime.now(UTC),
             sheet_url=f"https://docs.google.com/spreadsheets/d/{self._spreadsheet_id}/edit",
+            monthly_rows=monthly,
         )
 
     async def _fetch(self, user_id: uuid.UUID) -> CashFlowForecast | None:
@@ -178,7 +188,10 @@ class GoogleSheetsCashFlowForecastAdapter(CashFlowForecastPort):
         # summary tab; unformatted pass for exact numeric values. 2 requests.
         formatted, summary = await self._read_formatted(user_id)
         raw = await self._client.read_range(
-            user_id, self._spreadsheet_id, _MONTHLY_RANGE, value_render_option="UNFORMATTED_VALUE"
+            user_id,
+            self._spreadsheet_id,
+            self._monthly_range,
+            value_render_option="UNFORMATTED_VALUE",
         )
 
         month_columns = self._find_month_columns(formatted)
@@ -198,6 +211,11 @@ class GoogleSheetsCashFlowForecastAdapter(CashFlowForecastPort):
                     values[field] = None
                     continue
                 values[field] = _to_float(_cell(raw[row_index], column))
+            # On the variable-withdrawal tab the month really ends after the
+            # owner draw: that's the balance that carries into next month.
+            after_draw = values.pop("balance_after_draw")
+            if after_draw is not None:
+                values["projected_balance"] = after_draw
             months.append(CashFlowForecastMonth(month=month_label, **values))
 
         return CashFlowForecast(
@@ -240,14 +258,17 @@ class GoogleSheetsCashFlowForecastAdapter(CashFlowForecastPort):
             monthly, summary = await self._client.read_ranges(
                 user_id,
                 self._spreadsheet_id,
-                [_MONTHLY_RANGE, _SUMMARY_RANGE],
+                [self._monthly_range, _SUMMARY_RANGE],
                 value_render_option="FORMATTED_VALUE",
             )
             return monthly, summary
         except ExternalServiceError:
             logger.warning("cash_flow_forecast.summary_tab_unreadable")
             monthly = await self._client.read_range(
-                user_id, self._spreadsheet_id, _MONTHLY_RANGE, value_render_option="FORMATTED_VALUE"
+                user_id,
+                self._spreadsheet_id,
+                self._monthly_range,
+                value_render_option="FORMATTED_VALUE",
             )
             return monthly, []
 

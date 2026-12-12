@@ -3,7 +3,9 @@
 * `תזרים יומי` — the bank balance (B1) as of a date (D1), then one row per
   charge: description | amount | day-of-month or full date | from MM/YYYY |
   until MM/YYYY | notes. A day-of-month repeats every month in range; a full
-  date is a one-off.
+  date is a one-off. An amount of "מהתזרים החודשי" takes that month's value
+  from the monthly plan tab (row matched by the same description), so the
+  daily view can't drift from the monthly plan.
 * `מעקב הכנסות` — client payment requests. Unpaid rows land on their due
   date ("מועד לתשלום"); paid rows on their actual payment date. Unpaid rows
   already past due are listed as overdue and counted on today (labelled
@@ -27,6 +29,8 @@ from app.domain.entities import DailyCashFlow, DailyCashFlowDay, DailyCashFlowEv
 
 DAILY_RANGE = "'תזרים יומי'!A1:F200"
 INCOME_RANGE = "'מעקב הכנסות'!A1:P300"
+
+FROM_MONTHLY = "מהתזרים החודשי"
 
 _FIRST_CHARGE_ROW = 3  # 0-based: row 4 in the sheet, under the header row
 _PAID_STATUS = "שולם"
@@ -88,21 +92,63 @@ def _months_between(start: date, end: date) -> list[tuple[int, int]]:
     return months
 
 
-def expand_charges(rows: list[list[Any]], start: date, end: date) -> list[DailyCashFlowEvent]:
+class MonthlyPlan:
+    """Lookup into the monthly plan tab: (row label, month) → amount."""
+
+    def __init__(self, rows: list[list[Any]]) -> None:
+        self._months: dict[tuple[int, int], int] = {}
+        self._rows: list[tuple[str, list[Any]]] = []
+        for row in rows:
+            columns = {
+                parsed: index
+                for index, cell in enumerate(row)
+                if (parsed := _parse_month(cell)) is not None
+            }
+            if len(columns) >= 2:
+                self._months = columns
+                break
+        for row in rows:
+            if row and _text(row[0]):
+                self._rows.append((_text(row[0]), row))
+
+    def amount(self, description: str, year: int, month: int) -> float | None:
+        column = self._months.get((year, month))
+        if column is None:
+            return None
+        row = next((r for label, r in self._rows if label == description), None)
+        if row is None:
+            row = next((r for label, r in self._rows if label.startswith(description)), None)
+        return None if row is None else to_float(_cell(row, column))
+
+
+def _charge(
+    description: str, amount: float | None, plan: MonthlyPlan | None, on: date
+) -> float | None:
+    """Signed (negative) charge for a date: the fixed amount, or the monthly
+    plan's value for that month when the row is linked to it."""
+    value = plan.amount(description, on.year, on.month) if plan is not None else amount
+    return -abs(value) if value else None
+
+
+def expand_charges(
+    rows: list[list[Any]], start: date, end: date, plan: MonthlyPlan | None = None
+) -> list[DailyCashFlowEvent]:
     """Charge rows → dated expense events within [start, end]."""
     events: list[DailyCashFlowEvent] = []
     for row in rows[_FIRST_CHARGE_ROW:]:
         description = _text(_cell(row, 0))
-        amount = to_float(_cell(row, 1))
+        raw_amount = _cell(row, 1)
+        from_plan = _text(raw_amount) == FROM_MONTHLY
+        amount = None if from_plan else to_float(raw_amount)
         when = _cell(row, 2)
-        if not description or amount is None or amount == 0:
+        if not description or (not from_plan and not amount):
             continue
-        amount = -abs(amount)
 
         one_off = parse_date(when)
         if one_off is not None:
-            if start <= one_off <= end:
-                events.append(DailyCashFlowEvent(one_off, description, amount, "expense"))
+            value = _charge(description, amount, plan if from_plan else None, one_off)
+            if value and start <= one_off <= end:
+                events.append(DailyCashFlowEvent(one_off, description, value, "expense"))
             continue
 
         day_of_month = to_float(when)
@@ -116,8 +162,11 @@ def expand_charges(rows: list[list[Any]], start: date, end: date) -> list[DailyC
             # Day 31 in a 30-day month charges on the month's last day.
             day = min(int(day_of_month), calendar.monthrange(year, month)[1])
             occurrence = date(year, month, day)
-            if start <= occurrence <= end:
-                events.append(DailyCashFlowEvent(occurrence, description, amount, "expense"))
+            if not start <= occurrence <= end:
+                continue
+            value = _charge(description, amount, plan if from_plan else None, occurrence)
+            if value:
+                events.append(DailyCashFlowEvent(occurrence, description, value, "expense"))
     return events
 
 
@@ -189,6 +238,7 @@ def build_daily_cash_flow(
     horizon_days: int,
     fetched_at: datetime,
     sheet_url: str = "",
+    monthly_rows: list[list[Any]] | None = None,
 ) -> DailyCashFlow | None:
     if not daily_rows:
         return None
@@ -201,7 +251,8 @@ def build_daily_cash_flow(
 
     # Movements strictly after the balance date are not in the entered balance.
     first_counted = balance_date + timedelta(days=1)
-    expenses = expand_charges(daily_rows, first_counted, end)
+    plan = MonthlyPlan(monthly_rows) if monthly_rows else None
+    expenses = expand_charges(daily_rows, first_counted, end, plan)
     incomes, overdue = income_events(income_rows, balance_date, end, today)
 
     opening = entered_balance or 0.0
