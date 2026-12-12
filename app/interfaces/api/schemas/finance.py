@@ -71,6 +71,7 @@ class CashFlowForecastView(BaseModel):
     lowest_balance: float | None
     fetched_at: datetime
     sheet_url: str = ""
+    stale: bool = False
 
 
 class LinkIncomeClientRequest(BaseModel):

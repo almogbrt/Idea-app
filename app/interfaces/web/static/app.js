@@ -1981,7 +1981,21 @@ function toneFor(amount) {
   return amount < 0 ? "expense" : "income";
 }
 
-async function loadCashFlowForecast() {
+// Several triggers (startup, workspace refresh, minute poll, tab focus) can
+// fire together; they share one request instead of racing each other.
+let cashFlowForecastInFlight = null;
+let cashFlowForecastShown = false;
+
+function loadCashFlowForecast() {
+  if (!cashFlowForecastInFlight) {
+    cashFlowForecastInFlight = fetchAndRenderCashFlowForecast().finally(() => {
+      cashFlowForecastInFlight = null;
+    });
+  }
+  return cashFlowForecastInFlight;
+}
+
+async function fetchAndRenderCashFlowForecast() {
   try {
     const forecast = await apiFetch("/finance/cash-flow/forecast");
     if (!forecast || !forecast.months.length) {
@@ -2040,9 +2054,16 @@ async function loadCashFlowForecast() {
     );
     els.forecastBlock.hidden = false;
     renderCashPanel(forecast, current, outlook);
+    cashFlowForecastShown = true;
   } catch (err) {
+    // A momentary failure shouldn't wipe numbers that are already on screen:
+    // keep them, say they may be out of date, and the next poll retries.
+    if (cashFlowForecastShown) {
+      els.cashPanelUpdated.textContent = "לא הצלחתי לרענן כרגע — מוצגים הנתונים האחרונים, ניסיון נוסף בעוד דקה";
+      return;
+    }
     els.forecastBlock.hidden = true;
-    showCashPanelMessage(`לא הצלחתי לקרוא את גיליון התזרים: ${err.message}`);
+    showCashPanelMessage(`לא הצלחתי לקרוא את גיליון התזרים: ${err.message}. אנסה שוב בעוד דקה.`);
   }
 }
 
@@ -2086,7 +2107,10 @@ function cashPoint(label, value, note, tone) {
 // account first goes negative, and how much must come in to break even.
 function renderCashPanel(forecast, current, outlook) {
   els.cashPanelTitle.textContent = forecast.title;
-  els.cashPanelUpdated.textContent = `עודכן מהגיליון ${new Date(forecast.fetched_at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}`;
+  const fetchedAt = new Date(forecast.fetched_at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
+  els.cashPanelUpdated.textContent = forecast.stale
+    ? `נתונים מ־${fetchedAt} (הגיליון לא זמין כרגע, מנסה שוב)`
+    : `עודכן מהגיליון ${fetchedAt}`;
   els.cashPanelSheet.href = forecast.sheet_url || "#";
   els.cashPanelSheet.hidden = !forecast.sheet_url;
 
