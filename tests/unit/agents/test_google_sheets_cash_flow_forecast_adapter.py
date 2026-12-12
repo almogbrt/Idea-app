@@ -195,3 +195,25 @@ async def test_failure_without_previous_read_raises() -> None:
 
     with pytest.raises(ExternalServiceError):
         await adapter.get_forecast(USER_ID)
+
+
+async def test_hung_sheets_call_times_out_instead_of_blocking() -> None:
+    import asyncio
+
+    import pytest
+
+    from app.agents.google_sheets import cash_flow_forecast_adapter as module
+
+    class _Hanging(_FakeSheets):
+        async def read_ranges(self, *args: Any, **kwargs: Any) -> list[list[list[Any]]]:
+            await asyncio.sleep(10)
+            return []
+
+    adapter = GoogleSheetsCashFlowForecastAdapter(_Hanging(), SHEET)  # type: ignore[arg-type]
+    original = module._LOAD_TIMEOUT_SECONDS
+    module._LOAD_TIMEOUT_SECONDS = 0.05
+    try:
+        with pytest.raises(ExternalServiceError):
+            await adapter.get_forecast(USER_ID)
+    finally:
+        module._LOAD_TIMEOUT_SECONDS = original

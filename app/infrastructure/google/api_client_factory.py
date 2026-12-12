@@ -18,6 +18,8 @@ import asyncio
 import uuid
 from datetime import UTC, datetime
 
+import google_auth_httplib2  # type: ignore[import-untyped]
+import httplib2  # type: ignore[import-untyped]
 from googleapiclient.discovery import Resource, build
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -29,6 +31,9 @@ from google.auth.transport.requests import Request as GoogleAuthRequest
 from google.oauth2.credentials import Credentials
 
 _TOKEN_URI = "https://oauth2.googleapis.com/token"  # noqa: S105 - public well-known endpoint
+# Without a socket timeout a stalled Google call hangs its worker thread (and
+# whatever awaits it) until Cloud Run kills the request after 300s.
+_HTTP_TIMEOUT_SECONDS = 30
 
 
 class GoogleApiClientFactory:
@@ -99,8 +104,11 @@ class GoogleApiClientFactory:
 
     async def _build(self, service_name: str, version: str, user_id: uuid.UUID) -> Resource:
         credentials = await self._get_credentials(user_id)
+        http = google_auth_httplib2.AuthorizedHttp(
+            credentials, http=httplib2.Http(timeout=_HTTP_TIMEOUT_SECONDS)
+        )
         return await asyncio.to_thread(
-            build, service_name, version, credentials=credentials, cache_discovery=False
+            build, service_name, version, http=http, cache_discovery=False
         )
 
     async def drive(self, user_id: uuid.UUID) -> Resource:

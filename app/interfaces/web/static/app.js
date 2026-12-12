@@ -256,7 +256,7 @@ async function apiFetch(path, options = {}) {
   });
   if (!response.ok) {
     const error = await response.json().catch(() => ({ message: response.statusText }));
-    throw new Error(error.message || "בקשה נכשלה");
+    throw new Error(error.message || `בקשה נכשלה (שגיאת שרת ${response.status})`);
   }
   if (response.status === 204) return null;
   return response.json();
@@ -2149,6 +2149,14 @@ function renderDailyCashFlow(daily) {
         : "לא הוזנה יתרת בנק בטאב 'תזרים יומי'",
       daily.opening_balance < 0 ? "danger" : "good",
     ),
+    cashPoint(
+      "הכנסות צפויות מלקוחות",
+      formatShekel(daily.expected_income),
+      daily.overdue.length
+        ? `כולל ${formatShekel(daily.overdue_total)} באיחור, שנספרו להיום`
+        : "ב־14 הימים הקרובים, לפי 'מעקב הכנסות'",
+      "good",
+    ),
     daily.first_negative_day
       ? cashPoint("יורדים למינוס", formatDayLabel(daily.first_negative_day), "בתוך 14 הימים הקרובים", "danger")
       : cashPoint("יורדים למינוס", "לא ב־14 הימים", "", "good"),
@@ -2163,7 +2171,7 @@ function renderDailyCashFlow(daily) {
 
   if (daily.overdue.length) {
     const names = daily.overdue.map((e) => `${e.description} (${formatShekel(e.amount)})`).join(" · ");
-    els.dailyCashOverdue.textContent = `באיחור ולא נכלל ביתרה: ${formatShekel(daily.overdue_total)} — ${names}`;
+    els.dailyCashOverdue.textContent = `באיחור — נספר ביתרה של היום, כדאי לגבות: ${formatShekel(daily.overdue_total)} — ${names}`;
     els.dailyCashOverdue.hidden = false;
   } else {
     els.dailyCashOverdue.hidden = true;

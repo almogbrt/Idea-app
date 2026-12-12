@@ -6,8 +6,8 @@
   date is a one-off.
 * `מעקב הכנסות` — client payment requests. Unpaid rows land on their due
   date ("מועד לתשלום"); paid rows on their actual payment date. Unpaid rows
-  already past due are listed as overdue and NOT counted in the balance —
-  money that's late isn't money you can plan on.
+  already past due are listed as overdue and counted on today (labelled
+  "באיחור") — Almog chases them, so they're expected now, not lost.
 
 Everything between the balance date and today is rolled into today's opening
 balance, so a balance entered a few days ago still projects correctly.
@@ -206,6 +206,10 @@ def build_daily_cash_flow(
 
     opening = entered_balance or 0.0
     by_day: dict[date, list[DailyCashFlowEvent]] = {}
+    for late in overdue:
+        by_day.setdefault(today, []).append(
+            DailyCashFlowEvent(today, f"{late.description} (באיחור)", late.amount, "income")
+        )
     for event in expenses + incomes:
         if event.day < today:
             opening += event.amount  # already happened since the balance date

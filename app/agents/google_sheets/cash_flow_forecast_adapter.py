@@ -51,6 +51,10 @@ _FRESH_SECONDS = 20.0
 # If Google can't be reached (quota, network blip), keep serving the last good
 # read, flagged as stale, rather than wiping the numbers off the screen.
 _STALE_MAX_SECONDS = 6 * 60 * 60.0
+# Upper bound for one load (several Sheets calls with retries). Past it the
+# request fails fast (or serves the last good read) instead of holding the
+# per-user lock — and every request queued behind it — hostage.
+_LOAD_TIMEOUT_SECONDS = 45.0
 
 _MONTH_HEADER = re.compile(r"^\s*(\d{1,2})/(\d{4})\s*$")
 
@@ -127,7 +131,13 @@ class GoogleSheetsCashFlowForecastAdapter(CashFlowForecastPort):
             if cached is not None and now - cached[1] < _FRESH_SECONDS:
                 return cached[0]  # type: ignore[no-any-return]
             try:
-                value = await load()
+                try:
+                    value = await asyncio.wait_for(load(), timeout=_LOAD_TIMEOUT_SECONDS)
+                except TimeoutError as exc:
+                    logger.error("cash_flow_forecast.load_timeout", kind=key[1])
+                    raise ExternalServiceError(
+                        "Google Sheets לא ענה בזמן. ננסה שוב בעוד דקה."
+                    ) from exc
             except ExternalServiceError:
                 if cached is not None and cached[0] is not None and (
                     now - cached[1] < _STALE_MAX_SECONDS
