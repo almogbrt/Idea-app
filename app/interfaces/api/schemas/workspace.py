@@ -86,6 +86,7 @@ class TaskView(BaseModel):
     next_step: str | None = None
     category: TaskCategory | None = None
     urgency: TaskUrgency | None = None
+    trello_card_id: str | None = None
 
 
 class CreateTaskRequest(BaseModel):

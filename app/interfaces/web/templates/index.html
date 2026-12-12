@@ -130,6 +130,26 @@
         </div>
       </header>
 
+      <button type="button" id="cash-strip" class="cash-strip" title="לפירוט התזרים" hidden>
+        <span class="cash-strip-title" id="cash-strip-title">תזרים</span>
+        <span class="cash-strip-item">
+          <span class="cash-strip-label">יתרה צפויה <span id="cash-strip-month"></span></span>
+          <strong id="cash-strip-balance"></strong>
+        </span>
+        <span class="cash-strip-item">
+          <span class="cash-strip-label">הכנסה נדרשת לאיזון</span>
+          <strong id="cash-strip-breakeven"></strong>
+        </span>
+        <span class="cash-strip-item" id="cash-strip-negative-wrap" hidden>
+          <span class="cash-strip-label">יורד למינוס</span>
+          <strong id="cash-strip-negative" class="cash-strip-value--danger"></strong>
+        </span>
+        <span class="cash-strip-item" id="cash-strip-low-wrap" hidden>
+          <span class="cash-strip-label">שפל</span>
+          <strong id="cash-strip-low" class="cash-strip-value--danger"></strong>
+        </span>
+      </button>
+
       <div id="dashboard-view">
       <section id="greeting">
         <h1 id="greeting-text"><span id="greeting-phrase">בוקר טוב</span>, <span id="greeting-name">אורח</span></h1>
@@ -191,6 +211,24 @@
         <div id="thoughts-empty" class="empty-state" hidden>עדיין אין מחשבות שמורות.</div>
       </section>
 
+      <section id="trello-section" class="dashboard-window">
+        <div class="section-heading">
+          <h2>משימות מטרלו</h2>
+          <div class="section-heading-actions">
+            <a id="trello-board-link" class="btn btn--ghost btn--small" target="_blank" rel="noopener" hidden>פתח בטרלו</a>
+            <button id="trello-refresh-btn" class="btn btn--ghost btn--small">רענון</button>
+          </div>
+        </div>
+        <div id="trello-board" class="trello-board"></div>
+        <div id="trello-empty" class="empty-state" hidden>
+          טרלו עדיין לא מחובר. יש להגדיר TRELLO_API_KEY ו־TRELLO_TOKEN.
+        </div>
+      </section>
+
+      <!-- Old in-app task categories — replaced by Trello (the single source
+           of truth for tasks). Kept in the DOM, hidden, because My Day and
+           the client-card health indicator still read the internal tasks. -->
+      <div id="legacy-tasks" hidden>
       <div id="tasks-progress-card" class="dashboard-window">
         <div class="section-heading">
           <h2>עמידה ביעדים החודש</h2>
@@ -263,6 +301,7 @@
         </div>
       </div>
 
+      </div>
       <section id="calendar-section">
         <div class="section-heading">
           <h2>5 השעות הקרובות</h2>
@@ -307,6 +346,31 @@
         </div>
         <div id="cash-flow-empty" class="empty-state empty-state--small" hidden>
           לא הוגדר גיליון תזרים, או שהטאב IDEA_OS לא נמצא בו.
+        </div>
+
+        <div id="forecast-block" class="forecast-block" hidden>
+          <div class="section-heading">
+            <h3 id="forecast-title">תזרים IDEA 2027</h3>
+          </div>
+          <div id="forecast-alert" class="forecast-alert" hidden></div>
+          <div id="forecast-highlights" class="finance-summary"></div>
+          <div id="forecast-current-label" class="forecast-subheading"></div>
+          <div id="forecast-current" class="finance-summary"></div>
+          <div class="forecast-table-wrap">
+            <table class="forecast-table">
+              <thead>
+                <tr>
+                  <th>חודש</th>
+                  <th>תקבולים</th>
+                  <th>תשלומים</th>
+                  <th>תזרים נטו</th>
+                  <th>יתרה צפויה</th>
+                  <th>הכנסה לאיזון</th>
+                </tr>
+              </thead>
+              <tbody id="forecast-table-body"></tbody>
+            </table>
+          </div>
         </div>
 
         <div class="section-heading">

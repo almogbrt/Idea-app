@@ -256,6 +256,10 @@ class Task:
     """Optional, independent of `category` — unlike category this is never
     required, so existing tasks simply show no urgency badge until one is
     set."""
+    trello_card_id: str | None = None
+    """Set when the task mirrors a Trello card (picked in My Day). Trello
+    stays the source of truth; this local row only carries My Day's own
+    fields (deliverable, next step, focus sessions) for that card."""
 
 
 @dataclass(slots=True)
@@ -463,6 +467,96 @@ class CashFlowSnapshot:
     fixed_expenses_this_month: float
     dues_this_month: float
     projected_end_of_month_balance: float
+    fetched_at: datetime
+
+
+@dataclass(slots=True)
+class CashFlowForecastMonth:
+    """One month column of the annual cash-flow plan sheet."""
+
+    month: str  # "MM/YYYY", exactly as the sheet's header shows it
+    opening_balance: float | None
+    total_receipts: float | None
+    total_payments: float | None
+    net_flow: float | None
+    projected_balance: float | None
+    breakeven_income: float | None
+    credit_margin: float | None
+    collections: float | None
+
+
+@dataclass(slots=True)
+class CashFlowHighlight:
+    """A label/value pair from the plan's summary tab, kept as display text —
+    the sheet already formats it (dates, ₪, parentheses for negatives)."""
+
+    label: str
+    value: str
+
+
+@dataclass(slots=True)
+class CashFlowForecast:
+    """The monthly projection from the annual cash-flow plan Google Sheet
+    (e.g. "תזרים IDEA 2027"). Read-only, not persisted locally."""
+
+    title: str
+    months: list[CashFlowForecastMonth]
+    highlights: list[CashFlowHighlight]
+    fetched_at: datetime
+
+    def first_negative_month(self) -> str | None:
+        for month in self.months:
+            if month.projected_balance is not None and month.projected_balance < 0:
+                return month.month
+        return None
+
+    def lowest_balance_month(self) -> CashFlowForecastMonth | None:
+        with_balance = [m for m in self.months if m.projected_balance is not None]
+        if not with_balance:
+            return None
+        return min(with_balance, key=lambda m: m.projected_balance or 0.0)
+
+
+@dataclass(slots=True)
+class TrelloChecklistItem:
+    name: str
+    complete: bool
+
+
+@dataclass(slots=True)
+class TrelloChecklist:
+    name: str
+    items: list[TrelloChecklistItem]
+
+
+@dataclass(slots=True)
+class TrelloCard:
+    id: str
+    name: str
+    url: str
+    due: datetime | None
+    due_complete: bool
+    labels: list[str]
+    checklists: list[TrelloChecklist]
+    last_activity: datetime | None
+
+
+@dataclass(slots=True)
+class TrelloList:
+    id: str
+    name: str
+    cards: list[TrelloCard]
+
+
+@dataclass(slots=True)
+class TrelloBoard:
+    """Read-only view of the owner's Trello board — Trello is the source of
+    truth for tasks; nothing is persisted locally."""
+
+    id: str
+    name: str
+    url: str
+    lists: list[TrelloList]
     fetched_at: datetime
 
 

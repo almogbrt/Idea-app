@@ -2181,3 +2181,202 @@ body[data-app-mode="focus"] #topbar,
 body[data-app-mode="focus"] #side-panel {
   display: none;
 }
+
+.forecast-block {
+  margin-bottom: 24px;
+}
+
+.forecast-alert {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid var(--danger-border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+.forecast-subheading {
+  color: var(--text-muted);
+  font-size: 13px;
+  margin: 4px 0 8px;
+}
+
+.forecast-table-wrap {
+  overflow-x: auto;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+.forecast-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+.forecast-table th,
+.forecast-table td {
+  padding: 8px 12px;
+  text-align: start;
+  border-bottom: 1px solid var(--border);
+}
+
+.forecast-table th {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.forecast-table tr:last-child td {
+  border-bottom: none;
+}
+
+.forecast-row--current td {
+  font-weight: 700;
+  background: var(--green-bg);
+}
+
+.forecast-cell--negative {
+  color: var(--danger);
+}
+
+.cash-strip:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 10px 16px;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.cash-strip-title {
+  font-weight: 700;
+}
+
+.cash-strip-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.cash-strip-label {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.cash-strip-value--danger {
+  color: var(--danger);
+}
+
+.cash-strip-value--good {
+  color: var(--green);
+}
+
+.trello-board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(240px, 1fr);
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.trello-list {
+  background: var(--green-bg);
+  background: var(--bg, #f6f3fa);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.trello-list-title {
+  font-size: 14px;
+  margin: 2px 4px 10px;
+}
+
+.trello-card {
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  box-shadow: var(--shadow);
+}
+
+.trello-card-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.trello-card-title {
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+}
+
+.trello-card-title:hover {
+  text-decoration: underline;
+}
+
+.trello-due {
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.trello-due--overdue {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.trello-due--done {
+  color: var(--green);
+}
+
+.trello-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.trello-label {
+  font-size: 11.5px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--green-bg);
+}
+
+.trello-checklist {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.trello-checklist summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.trello-checklist ul {
+  margin: 6px 0 0;
+  padding-inline-start: 18px;
+}
+
+.trello-check--done {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}

@@ -42,3 +42,8 @@ green_invoice_api_secret = "unset"
 # between /d/ and /edit) — requires a dedicated "IDEA_OS" tab with 4 labeled
 # cells. Leave at "unset" until that tab exists.
 cash_flow_spreadsheet_id = "unset"
+
+# Trello — key from https://trello.com/power-ups/admin, then generate a token
+# for it (read access is enough). Leave "unset" to keep Trello disconnected.
+trello_api_key = "unset"
+trello_token   = "unset"

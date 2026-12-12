@@ -193,6 +193,7 @@ class TaskModel(Base):
         Index("ix_tasks_user_id", "user_id"),
         Index("ix_tasks_project_id", "project_id"),
         Index("ix_tasks_client_id", "client_id"),
+        Index("uq_tasks_user_trello_card", "user_id", "trello_card_id", unique=True),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -222,6 +223,7 @@ class TaskModel(Base):
     category: Mapped[str | None] = mapped_column(String(20), nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(_TIMESTAMPTZ, nullable=True)
     urgency: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    trello_card_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
 
 class ThoughtModel(Base):

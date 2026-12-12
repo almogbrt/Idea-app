@@ -26,6 +26,7 @@ class SqlAlchemyTaskRepository(TaskRepositoryPort):
         start_at: datetime | None = None,
         category: TaskCategory | None = None,
         urgency: TaskUrgency | None = None,
+        trello_card_id: str | None = None,
     ) -> Task:
         row = TaskModel(
             user_id=user_id,
@@ -37,8 +38,28 @@ class SqlAlchemyTaskRepository(TaskRepositoryPort):
             start_at=start_at,
             category=category.value if category else None,
             urgency=urgency.value if urgency else None,
+            trello_card_id=trello_card_id,
         )
         self._session.add(row)
+        await self._session.flush()
+        await self._session.refresh(row)
+        return self._to_entity(row)
+
+    async def get_by_trello_card_id(self, user_id: uuid.UUID, card_id: str) -> Task | None:
+        stmt = select(TaskModel).where(
+            TaskModel.user_id == user_id, TaskModel.trello_card_id == card_id
+        )
+        row = (await self._session.execute(stmt)).scalar_one_or_none()
+        return self._to_entity(row) if row else None
+
+    async def sync_from_trello(
+        self, task_id: uuid.UUID, title: str, due_at: datetime | None
+    ) -> Task:
+        row = await self._session.get(TaskModel, task_id)
+        if row is None:
+            raise NotFoundError("Task not found", details={"task_id": str(task_id)})
+        row.title = title
+        row.due_at = due_at
         await self._session.flush()
         await self._session.refresh(row)
         return self._to_entity(row)
@@ -194,4 +215,5 @@ class SqlAlchemyTaskRepository(TaskRepositoryPort):
             category=TaskCategory(row.category) if row.category else None,
             completed_at=row.completed_at,
             urgency=TaskUrgency(row.urgency) if row.urgency else None,
+            trello_card_id=row.trello_card_id,
         )

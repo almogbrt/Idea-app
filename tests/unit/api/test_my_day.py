@@ -12,6 +12,7 @@ from app.application.use_cases.manage_daily_plan import (
     ManageGoalsUseCase,
 )
 from app.application.use_cases.manage_workspace import ManageTasksUseCase
+from app.application.use_cases.trello_tasks import TrelloTasksUseCase
 from app.core.container import RequestScopedServices
 from app.domain.entities import User
 from app.interfaces.api.dependencies import get_current_user, get_request_scope
@@ -21,6 +22,8 @@ from tests.conftest import (
     FakeFocusSessionRepository,
     FakeGoalRepository,
     FakeTaskRepository,
+    FakeTrelloPort,
+    make_trello_card,
 )
 
 _USER = User(
@@ -38,6 +41,8 @@ def _install_scope(client: TestClient) -> dict[str, object]:
     swaps_repo = FakeDailyPlanSwapRepository()
     sessions_repo = FakeFocusSessionRepository()
     tasks_repo = FakeTaskRepository()
+    trello = FakeTrelloPort()
+    trello.cards["card1"] = make_trello_card()
 
     scope = RequestScopedServices(
         orchestrator=None,  # type: ignore[arg-type]
@@ -64,6 +69,7 @@ def _install_scope(client: TestClient) -> dict[str, object]:
         ),
         finance_overview=None,  # type: ignore[arg-type]
         cash_flow=None,  # type: ignore[arg-type]
+        trello_tasks=TrelloTasksUseCase(tasks_repo, trello),
     )
     client.app.dependency_overrides[get_current_user] = lambda: _USER
     client.app.dependency_overrides[get_request_scope] = lambda: scope
@@ -73,6 +79,7 @@ def _install_scope(client: TestClient) -> dict[str, object]:
         "swaps_repo": swaps_repo,
         "sessions_repo": sessions_repo,
         "tasks_repo": tasks_repo,
+        "trello": trello,
     }
 
 
@@ -358,3 +365,69 @@ def test_set_task_next_step_rejects_other_users_task(client: TestClient) -> None
 def test_my_day_endpoints_require_authentication(client: TestClient) -> None:
     response = client.get("/api/v1/my-day/plan/today")
     assert response.status_code == 401
+
+
+def test_trello_card_pick_creates_linked_task_once_and_done_completes_card(
+    client: TestClient,
+) -> None:
+    resources = _install_scope(client)
+    trello: FakeTrelloPort = resources["trello"]  # type: ignore[assignment]
+
+    first = client.post("/api/v1/my-day/trello-cards/card1/task")
+    second = client.post("/api/v1/my-day/trello-cards/card1/task")
+    assert first.status_code == 200
+    task = first.json()
+    assert task["trello_card_id"] == "card1"
+    assert task["title"] == "BARON'S — הדרכת צוות"
+    assert second.json()["id"] == task["id"]  # same mirrored task, not a duplicate
+
+    client.post(
+        "/api/v1/my-day/plan/today/select",
+        json={"main": _pick_payload(task["id"]), "secondary": []},
+    )
+    client.post("/api/v1/my-day/plan/today/lock")
+    session = client.post("/api/v1/my-day/focus/start", json={"task_id": task["id"]}).json()
+    client.post(f"/api/v1/my-day/focus/{session['id']}/end", json={"exit_reason": "done"})
+
+    assert trello.completed == ["card1"]
+
+
+def test_trello_card_title_change_refreshes_mirrored_task(client: TestClient) -> None:
+    resources = _install_scope(client)
+    trello: FakeTrelloPort = resources["trello"]  # type: ignore[assignment]
+    task_id = client.post("/api/v1/my-day/trello-cards/card1/task").json()["id"]
+
+    trello.cards["card1"] = make_trello_card(name="שם חדש בטרלו")
+    refreshed = client.post("/api/v1/my-day/trello-cards/card1/task").json()
+
+    assert refreshed["id"] == task_id
+    assert refreshed["title"] == "שם חדש בטרלו"
+
+
+def test_unknown_trello_card_is_404(client: TestClient) -> None:
+    _install_scope(client)
+
+    response = client.post("/api/v1/my-day/trello-cards/missing/task")
+
+    assert response.status_code == 404
+
+
+def test_trello_failure_does_not_fail_focus_done(client: TestClient) -> None:
+    resources = _install_scope(client)
+    trello: FakeTrelloPort = resources["trello"]  # type: ignore[assignment]
+    trello.fail_complete = True
+    task = client.post("/api/v1/my-day/trello-cards/card1/task").json()
+    client.post(
+        "/api/v1/my-day/plan/today/select",
+        json={"main": _pick_payload(task["id"]), "secondary": []},
+    )
+    client.post("/api/v1/my-day/plan/today/lock")
+    session = client.post("/api/v1/my-day/focus/start", json={"task_id": task["id"]}).json()
+
+    end = client.post(
+        f"/api/v1/my-day/focus/{session['id']}/end", json={"exit_reason": "done"}
+    )
+
+    assert end.status_code == 200
+    tasks = client.get("/api/v1/tasks").json()
+    assert next(t for t in tasks if t["id"] == task["id"])["status"] == "done"

@@ -17,6 +17,7 @@ import pytest
 from app.application.ports.agent_execution_repository import AgentExecutionRepositoryPort
 from app.application.ports.cache import CachePort
 from app.application.ports.calendar_port import CalendarPort
+from app.application.ports.cash_flow_forecast_port import CashFlowForecastPort
 from app.application.ports.cash_flow_port import CashFlowPort
 from app.application.ports.client_attachment_repository import ClientAttachmentRepositoryPort
 from app.application.ports.client_logo_storage import ClientLogoStoragePort
@@ -36,12 +37,14 @@ from app.application.ports.oauth_token_repository import OAuthTokenRepositoryPor
 from app.application.ports.project_repository import ProjectRepositoryPort
 from app.application.ports.task_repository import TaskRepositoryPort
 from app.application.ports.thought_repository import ThoughtRepositoryPort
+from app.application.ports.trello_port import TrelloPort
 from app.application.ports.user_repository import UserRepositoryPort
 from app.application.ports.whatsapp_message_repository import WhatsAppMessageRepositoryPort
 from app.core.exceptions import AppError, NotFoundError
 from app.domain.entities import (
     AgentExecution,
     CalendarEvent,
+    CashFlowForecast,
     CashFlowSnapshot,
     Client,
     ClientAttachment,
@@ -68,6 +71,8 @@ from app.domain.entities import (
     TaskUrgency,
     Thought,
     ToolDefinition,
+    TrelloBoard,
+    TrelloCard,
     User,
     WhatsAppDirection,
     WhatsAppMessage,
@@ -354,6 +359,7 @@ class FakeTaskRepository(TaskRepositoryPort):
         start_at: datetime | None = None,
         category: TaskCategory | None = None,
         urgency: TaskUrgency | None = None,
+        trello_card_id: str | None = None,
     ) -> Task:
         now = datetime.now(UTC)
         task = Task(
@@ -369,8 +375,27 @@ class FakeTaskRepository(TaskRepositoryPort):
             start_at=start_at,
             category=category,
             urgency=urgency,
+            trello_card_id=trello_card_id,
         )
         self.tasks[task.id] = task
+        return task
+
+    async def get_by_trello_card_id(self, user_id: uuid.UUID, card_id: str) -> Task | None:
+        return next(
+            (
+                t
+                for t in self.tasks.values()
+                if t.user_id == user_id and t.trello_card_id == card_id
+            ),
+            None,
+        )
+
+    async def sync_from_trello(
+        self, task_id: uuid.UUID, title: str, due_at: datetime | None
+    ) -> Task:
+        task = self.tasks[task_id]
+        task.title = title
+        task.due_at = due_at
         return task
 
     async def list_by_user(self, user_id: uuid.UUID) -> list[Task]:
@@ -893,6 +918,14 @@ class FakeIncomeClientLinkRepository(IncomeClientLinkRepositoryPort):
         self.links[(user_id, green_invoice_client_id)] = client_id
 
 
+class FakeCashFlowForecastPort(CashFlowForecastPort):
+    def __init__(self) -> None:
+        self.forecast: CashFlowForecast | None = None
+
+    async def get_forecast(self, user_id: uuid.UUID) -> CashFlowForecast | None:
+        return self.forecast
+
+
 class FakeCashFlowPort(CashFlowPort):
     def __init__(self) -> None:
         self.snapshot: CashFlowSnapshot | None = None
@@ -1038,3 +1071,37 @@ def fake_focus_session_repository() -> FakeFocusSessionRepository:
 @pytest.fixture
 def fake_daily_plan_swap_repository() -> FakeDailyPlanSwapRepository:
     return FakeDailyPlanSwapRepository()
+
+
+class FakeTrelloPort(TrelloPort):
+    def __init__(self) -> None:
+        self.cards: dict[str, TrelloCard] = {}
+        self.completed: list[str] = []
+        self.fail_complete = False
+
+    async def get_board(self) -> TrelloBoard | None:
+        return None
+
+    async def get_card(self, card_id: str) -> TrelloCard | None:
+        return self.cards.get(card_id)
+
+    async def complete_card(self, card_id: str) -> bool:
+        if self.fail_complete:
+            from app.core.exceptions import ExternalServiceError
+
+            raise ExternalServiceError("Trello API error (401)")
+        self.completed.append(card_id)
+        return True
+
+
+def make_trello_card(card_id: str = "card1", name: str = "BARON'S — הדרכת צוות") -> TrelloCard:
+    return TrelloCard(
+        id=card_id,
+        name=name,
+        url=f"https://trello.com/c/{card_id}",
+        due=None,
+        due_complete=False,
+        labels=[],
+        checklists=[],
+        last_activity=None,
+    )

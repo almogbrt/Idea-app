@@ -9,10 +9,19 @@ from fastapi.testclient import TestClient
 from app.application.use_cases.cash_flow import CashFlowUseCase
 from app.application.use_cases.finance_overview import FinanceOverviewUseCase
 from app.core.container import RequestScopedServices
-from app.domain.entities import CashFlowSnapshot, ExpenseRecord, IncomeRecord, User
+from app.domain.entities import (
+    CashFlowForecast,
+    CashFlowForecastMonth,
+    CashFlowHighlight,
+    CashFlowSnapshot,
+    ExpenseRecord,
+    IncomeRecord,
+    User,
+)
 from app.interfaces.api.dependencies import get_current_user, get_request_scope
 from tests.conftest import (
     FakeCache,
+    FakeCashFlowForecastPort,
     FakeCashFlowPort,
     FakeClientRepository,
     FakeGreenInvoicePort,
@@ -33,6 +42,7 @@ def _install_scope(client: TestClient) -> dict[str, object]:
     clients_repo = FakeClientRepository()
     cache = FakeCache()
     cash_flow_port = FakeCashFlowPort()
+    forecast_port = FakeCashFlowForecastPort()
     income_client_links = FakeIncomeClientLinkRepository()
 
     scope = RequestScopedServices(
@@ -59,7 +69,7 @@ def _install_scope(client: TestClient) -> dict[str, object]:
         finance_overview=FinanceOverviewUseCase(
             green_invoice, clients_repo, cache, income_client_links
         ),
-        cash_flow=CashFlowUseCase(cash_flow_port),
+        cash_flow=CashFlowUseCase(cash_flow_port, forecast_port),
     )
     client.app.dependency_overrides[get_current_user] = lambda: _USER
     client.app.dependency_overrides[get_request_scope] = lambda: scope
@@ -68,6 +78,7 @@ def _install_scope(client: TestClient) -> dict[str, object]:
         "clients_repo": clients_repo,
         "cache": cache,
         "cash_flow_port": cash_flow_port,
+        "forecast_port": forecast_port,
         "income_client_links": income_client_links,
     }
 
@@ -192,3 +203,40 @@ def test_cash_flow_returns_snapshot_when_available(client: TestClient) -> None:
     body = response.json()
     assert body["current_balance"] == -23622.0
     assert body["dues_this_month"] == -4617.46
+
+
+def _month(month: str, balance: float) -> CashFlowForecastMonth:
+    return CashFlowForecastMonth(
+        month=month, opening_balance=0.0, total_receipts=100.0, total_payments=50.0,
+        net_flow=50.0, projected_balance=balance, breakeven_income=10.0,
+        credit_margin=None, collections=None,
+    )
+
+
+def test_forecast_returns_null_when_not_configured(client: TestClient) -> None:
+    _install_scope(client)
+
+    response = client.get("/api/v1/finance/cash-flow/forecast")
+
+    assert response.status_code == 200
+    assert response.json() is None
+
+
+def test_forecast_returns_months_highlights_and_warnings(client: TestClient) -> None:
+    resources = _install_scope(client)
+    forecast_port: FakeCashFlowForecastPort = resources["forecast_port"]  # type: ignore[assignment]
+    forecast_port.forecast = CashFlowForecast(
+        title="תזרים IDEA 2027",
+        months=[_month("01/2027", 29130), _month("03/2027", -2749), _month("12/2027", -147815)],
+        highlights=[CashFlowHighlight(label="חודש חזרה אפשרי", value="11/2028")],
+        fetched_at=datetime.now(UTC),
+    )
+
+    body = client.get("/api/v1/finance/cash-flow/forecast").json()
+
+    assert body["title"] == "תזרים IDEA 2027"
+    assert [m["month"] for m in body["months"]] == ["01/2027", "03/2027", "12/2027"]
+    assert body["first_negative_month"] == "03/2027"
+    assert body["lowest_balance_month"] == "12/2027"
+    assert body["lowest_balance"] == -147815
+    assert body["highlights"] == [{"label": "חודש חזרה אפשרי", "value": "11/2028"}]
