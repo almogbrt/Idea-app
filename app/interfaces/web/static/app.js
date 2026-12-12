@@ -2141,9 +2141,12 @@ function buildTrelloCard(card) {
   return cardEl;
 }
 
+let trelloBoardCache = null;
+
 async function loadTrelloBoard() {
   try {
     const board = await apiFetch("/trello/board");
+    trelloBoardCache = board;
     if (!board) {
       els.trelloBoard.replaceChildren();
       els.trelloEmpty.hidden = false;
@@ -2172,6 +2175,7 @@ async function loadTrelloBoard() {
       }),
     );
   } catch {
+    trelloBoardCache = null;
     els.trelloBoard.replaceChildren();
     els.trelloEmpty.textContent = "לא הצלחתי לטעון את הלוח מטרלו כרגע.";
     els.trelloEmpty.hidden = false;
@@ -2631,6 +2635,58 @@ els.myDayGoalAdd.addEventListener("click", async () => {
   }
 });
 
+const TRELLO_PICK_PREFIX = "trello:";
+
+// My Day picks come from the Trello board (the single source of truth for
+// tasks), grouped by list. Picking a card creates/refreshes its mirrored
+// local task on save. Falls back to the internal task list only when the
+// board can't be loaded, so My Day never becomes unusable.
+function fillTaskPickOptions(select, selectedTaskId) {
+  const placeholder = new Option("בחר משימה...", "");
+  select.replaceChildren(placeholder);
+  const selectedTask = currentTasks.find((t) => t.id === selectedTaskId);
+
+  if (trelloBoardCache && trelloBoardCache.lists.length) {
+    for (const lst of trelloBoardCache.lists) {
+      if (!lst.cards.length) continue;
+      const group = document.createElement("optgroup");
+      group.label = lst.name;
+      for (const card of lst.cards) {
+        const option = new Option(card.name, `${TRELLO_PICK_PREFIX}${card.id}`);
+        option.selected = Boolean(selectedTask && selectedTask.trello_card_id === card.id);
+        group.append(option);
+      }
+      select.append(group);
+    }
+    // Keep an already-chosen task selectable even if it isn't a card on the
+    // board (an older internal task, or a card archived since).
+    const stillOnBoard = trelloBoardCache.lists.some((lst) =>
+      lst.cards.some((card) => selectedTask && card.id === selectedTask.trello_card_id),
+    );
+    if (selectedTask && !stillOnBoard) {
+      const option = new Option(selectedTask.title, selectedTask.id);
+      option.selected = true;
+      select.append(option);
+    }
+    return;
+  }
+
+  for (const task of currentTasks.filter((t) => t.status !== "done")) {
+    const option = new Option(task.title, task.id);
+    option.selected = task.id === selectedTaskId;
+    select.append(option);
+  }
+}
+
+async function resolvePickTaskId(value) {
+  if (!value.startsWith(TRELLO_PICK_PREFIX)) return value;
+  const cardId = value.slice(TRELLO_PICK_PREFIX.length);
+  const task = await apiFetch(`/my-day/trello-cards/${encodeURIComponent(cardId)}/task`, {
+    method: "POST",
+  });
+  return task.id;
+}
+
 function buildTaskPickSlot(label, selectedTaskId) {
   const wrapper = document.createElement("div");
   wrapper.className = "my-day-slot-card";
@@ -2642,17 +2698,9 @@ function buildTaskPickSlot(label, selectedTaskId) {
     wrapper.appendChild(heading);
   }
 
-  const openTasks = currentTasks.filter((t) => t.status !== "done");
   const taskSelect = document.createElement("select");
   taskSelect.className = "my-day-slot-field";
-  taskSelect.innerHTML =
-    '<option value="">בחר משימה...</option>' +
-    openTasks
-      .map(
-        (t) =>
-          `<option value="${t.id}" ${t.id === selectedTaskId ? "selected" : ""}>${escapeHtml(t.title)}</option>`
-      )
-      .join("");
+  fillTaskPickOptions(taskSelect, selectedTaskId);
   wrapper.appendChild(taskSelect);
 
   const deliverable = document.createElement("textarea");
@@ -2705,9 +2753,9 @@ function renderDailyTaskPicker(plan) {
   myDayPickerSlots = { main, secondary: [secondary1, secondary2] };
 }
 
-function buildDailyPickPayload(slot) {
+async function buildDailyPickPayload(slot) {
   return {
-    task_id: slot.taskSelect.value,
+    task_id: await resolvePickTaskId(slot.taskSelect.value),
     deliverable: slot.deliverable.value.trim() || "בוצע",
     estimated_minutes: Number(slot.minutes.value) || 30,
     importance: slot.importance.value,
@@ -2732,8 +2780,8 @@ async function saveDailyTaskSelection() {
   const usedSecondary = secondary.filter((s) => s.taskSelect.value);
   usedSecondary.forEach((s) => assertSlotHasNextStep(s, "משימה נוספת"));
 
-  const mainPick = buildDailyPickPayload(main);
-  const secondaryPicks = usedSecondary.map(buildDailyPickPayload);
+  const mainPick = await buildDailyPickPayload(main);
+  const secondaryPicks = await Promise.all(usedSecondary.map(buildDailyPickPayload));
   return apiFetch("/my-day/plan/today/select", {
     method: "POST",
     body: JSON.stringify({ main: mainPick, secondary: secondaryPicks }),
@@ -2891,7 +2939,7 @@ els.urgentSwapSave.addEventListener("click", async () => {
 });
 
 async function refreshMyDay() {
-  await loadTasks();
+  await Promise.all([loadTasks(), loadTrelloBoard()]);
   await loadGoals();
   try {
     const plan = await apiFetch("/my-day/plan/today");
@@ -3083,7 +3131,7 @@ function renderMyDaySummary(summary) {
     try {
       await apiFetch("/my-day/plan/tomorrow/first-task", {
         method: "POST",
-        body: JSON.stringify(buildDailyPickPayload(slot)),
+        body: JSON.stringify(await buildDailyPickPayload(slot)),
       });
       alert("המשימה הראשונה למחר ננעלה. כשתפתח את האפליקציה מחר, היא תיפתח ישר אליה.");
     } catch (err) {

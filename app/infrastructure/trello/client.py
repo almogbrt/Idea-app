@@ -1,7 +1,8 @@
-"""Thin read-only wrapper around the Trello REST API.
+"""Thin wrapper around the Trello REST API.
 
 One Trello account for the whole app (Almog's own board), configured via an
-API key + token in `Settings`. Only GET endpoints are ever called.
+API key + token in `Settings`. Reads the board and cards; the only write is
+marking a card complete when its My Day task is finished.
 """
 
 from __future__ import annotations
@@ -158,15 +159,47 @@ class TrelloClient(TrelloPort):
             cast(list[dict[str, Any]], cards),
         )
 
+    async def get_card(self, card_id: str) -> TrelloCard | None:
+        await self._ensure_credentials()
+        if not self.configured:
+            return None
+        async with httpx.AsyncClient(base_url=self._base_url, timeout=_TIMEOUT_SECONDS) as http:
+            try:
+                raw = await self._get(
+                    http,
+                    f"/cards/{card_id}",
+                    {"fields": _CARD_FIELDS, "checklists": "all", "checklist_fields": "name,pos"},
+                )
+            except ExternalServiceError as exc:
+                if "(404)" in str(exc) or "(400)" in str(exc):
+                    return None
+                raise
+        return _parse_card(cast(dict[str, Any], raw))
+
+    async def complete_card(self, card_id: str) -> bool:
+        await self._ensure_credentials()
+        if not self.configured:
+            return False
+        async with httpx.AsyncClient(base_url=self._base_url, timeout=_TIMEOUT_SECONDS) as http:
+            await self._request(http, "PUT", f"/cards/{card_id}", {"dueComplete": "true"})
+        return True
+
     async def _get(self, http: httpx.AsyncClient, path: str, params: dict[str, str]) -> Any:
+        return await self._request(http, "GET", path, params)
+
+    async def _request(
+        self, http: httpx.AsyncClient, method: str, path: str, params: dict[str, str]
+    ) -> Any:
         try:
-            response = await http.get(
-                path, params={**params, "key": self._api_key, "token": self._token}
+            response = await http.request(
+                method, path, params={**params, "key": self._api_key, "token": self._token}
             )
         except httpx.HTTPError as exc:
             raise ExternalServiceError(f"Trello request failed: {type(exc).__name__}") from exc
         if response.status_code >= 400:
             # Never log the URL — it carries the key and token as query params.
-            logger.warning("trello.request_failed", path=path, status=response.status_code)
+            logger.warning(
+                "trello.request_failed", method=method, path=path, status=response.status_code
+            )
             raise ExternalServiceError(f"Trello API error ({response.status_code})")
         return response.json()

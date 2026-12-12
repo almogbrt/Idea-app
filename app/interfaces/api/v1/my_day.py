@@ -1,4 +1,4 @@
-""""היום שלי" (My Day) REST endpoints: goals, the daily 3-task plan, Focus
+""" "היום שלי" (My Day) REST endpoints: goals, the daily 3-task plan, Focus
 sessions, and the end-of-day summary/metrics. Goes straight to the use
 cases, bypassing the LLM tool-call loop — same reasoning as `workspace.py`.
 """
@@ -8,11 +8,11 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, date, datetime
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Path
 
 from app.application.use_cases.manage_daily_plan import DailyTaskPick
 from app.core.container import RequestScopedServices
-from app.core.exceptions import ForbiddenError
+from app.core.exceptions import ExternalServiceError, ForbiddenError
 from app.domain.entities import (
     DailyPlan,
     FocusExitReason,
@@ -257,8 +257,24 @@ async def end_focus(
         session_id, body.exit_reason, body.stuck_reason
     )
     if body.exit_reason == FocusExitReason.DONE:
-        await scope.manage_tasks.update_status(session.task_id, TaskStatus.DONE)
+        task = await scope.manage_tasks.update_status(session.task_id, TaskStatus.DONE)
+        if scope.trello_tasks is not None:
+            await scope.trello_tasks.complete_linked_card(task)
     return _focus_session_view(session)
+
+
+@router.post("/trello-cards/{card_id}/task", response_model=TaskView)
+async def task_for_trello_card(
+    card_id: str = Path(..., pattern=r"^[A-Za-z0-9]{1,64}$"),
+    user: User = Depends(get_current_user),
+    scope: RequestScopedServices = Depends(get_request_scope),
+) -> TaskView:
+    """Returns the My Day task mirroring this Trello card, creating it on
+    first pick (and refreshing its title/due date from Trello after)."""
+    if scope.trello_tasks is None:
+        raise ExternalServiceError("Trello isn't available.")
+    task = await scope.trello_tasks.ensure_task_for_card(user.id, card_id)
+    return _task_view(task)
 
 
 @router.get("/focus/active", response_model=FocusSessionView | None)

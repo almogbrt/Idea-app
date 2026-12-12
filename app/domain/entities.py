@@ -256,6 +256,10 @@ class Task:
     """Optional, independent of `category` — unlike category this is never
     required, so existing tasks simply show no urgency badge until one is
     set."""
+    trello_card_id: str | None = None
+    """Set when the task mirrors a Trello card (picked in My Day). Trello
+    stays the source of truth; this local row only carries My Day's own
+    fields (deliverable, next step, focus sessions) for that card."""
 
 
 @dataclass(slots=True)

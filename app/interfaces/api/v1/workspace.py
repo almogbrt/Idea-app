@@ -399,6 +399,7 @@ def _task_view(task: Task) -> TaskView:
         next_step=task.next_step,
         category=task.category,
         urgency=task.urgency,
+        trello_card_id=task.trello_card_id,
     )
 
 

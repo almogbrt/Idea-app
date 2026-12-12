@@ -19,7 +19,19 @@ class TaskRepositoryPort(ABC):
         start_at: datetime | None = None,
         category: TaskCategory | None = None,
         urgency: TaskUrgency | None = None,
+        trello_card_id: str | None = None,
     ) -> Task:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def get_by_trello_card_id(self, user_id: uuid.UUID, card_id: str) -> Task | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def sync_from_trello(
+        self, task_id: uuid.UUID, title: str, due_at: datetime | None
+    ) -> Task:
+        """Refreshes the mirrored card's title and due date."""
         raise NotImplementedError
 
     @abstractmethod

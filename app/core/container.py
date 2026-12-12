@@ -58,6 +58,7 @@ from app.application.use_cases.manage_workspace import (
 )
 from app.application.use_cases.memory_use_cases import RetrieveMemoryUseCase, StoreMemoryUseCase
 from app.application.use_cases.send_daily_review import SendDailyReviewUseCase
+from app.application.use_cases.trello_tasks import TrelloTasksUseCase
 from app.core.config import SecretManagerBackend, Settings
 from app.core.logging import get_logger
 from app.core.security import SessionTokenService, TokenCipher
@@ -159,6 +160,7 @@ class RequestScopedServices:
     daily_plan_metrics: DailyPlanMetricsUseCase
     finance_overview: FinanceOverviewUseCase
     cash_flow: CashFlowUseCase
+    trello_tasks: TrelloTasksUseCase | None = None
 
 
 class Container:
@@ -353,6 +355,7 @@ class Container:
                 SqlAlchemyIncomeClientLinkRepository(session),
             ),
             cash_flow=CashFlowUseCase(self.cash_flow_port, self.cash_flow_forecast_port),
+            trello_tasks=TrelloTasksUseCase(tasks_repo, self.trello_client),
         )
 
     def build_user_repository(self, session: AsyncSession) -> SqlAlchemyUserRepository:
