@@ -63,15 +63,18 @@ def test_fifteen_days_from_today_with_dated_events() -> None:
     by_day = {d.day: d for d in daily.days}
     assert by_day[date(2026, 12, 15)].outflow == 3000
     assert by_day[date(2026, 12, 20)].inflow == 2124
-    assert by_day[date(2026, 12, 26)].closing_balance == daily.opening_balance - 3000 + 2124
+    assert by_day[date(2026, 12, 26)].closing_balance == daily.opening_balance + 15340 - 3000 + 2124
     # 31/12 is outside the 14-day window.
     assert all(e.description != "עבד · ליווי" for d in daily.days for e in d.events)
 
 
-def test_overdue_unpaid_requests_listed_but_not_counted() -> None:
+def test_overdue_unpaid_requests_listed_and_counted_today() -> None:
     daily = _build()
     assert [(e.description, e.amount) for e in daily.overdue] == [("עבד · ליווי", 15340)]
-    assert daily.days[-1].closing_balance == daily.opening_balance - 3000 + 2124
+    today = daily.days[0]
+    assert [(e.description, e.amount) for e in today.events] == [("עבד · ליווי (באיחור)", 15340)]
+    assert today.closing_balance == daily.opening_balance + 15340
+    assert daily.days[-1].closing_balance == daily.opening_balance + 15340 - 3000 + 2124
 
 
 def test_recurring_charges_respect_month_range_and_short_months() -> None:

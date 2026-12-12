@@ -96,6 +96,7 @@ class DailyCashFlowView(BaseModel):
     days: list[DailyCashFlowDayView]
     overdue: list[DailyCashFlowEventView]
     overdue_total: float
+    expected_income: float
     first_negative_day: date | None
     lowest_balance: float | None
     lowest_balance_day: date | None

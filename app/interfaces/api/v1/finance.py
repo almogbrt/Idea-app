@@ -192,6 +192,7 @@ def _daily_view(daily: DailyCashFlow) -> DailyCashFlowView:
         ],
         overdue=[_event_view(e) for e in daily.overdue],
         overdue_total=sum(e.amount for e in daily.overdue),
+        expected_income=sum(e.amount for d in daily.days for e in d.events if e.amount > 0),
         first_negative_day=daily.first_negative_day(),
         lowest_balance=lowest.closing_balance if lowest else None,
         lowest_balance_day=lowest.day if lowest else None,
