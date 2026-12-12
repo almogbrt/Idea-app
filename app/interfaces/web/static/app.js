@@ -2517,15 +2517,20 @@ function buildEmailRow(email) {
 
 async function loadEmails() {
   try {
-    const emails = await apiFetch("/emails?max_results=30");
+    const emails = await apiFetch("/emails?max_results=20");
+    els.gmailEmpty.textContent = "אין מיילים להצגה.";
     els.gmailEmpty.hidden = emails.length > 0;
     renderWithShowAll(els.gmailList, emails, buildEmailRow, {
+      limit: 5,
       showAllBtn: els.gmailShowAllBtn,
       title: "כל המיילים האחרונים",
       emptyText: "אין מיילים להצגה.",
     });
-  } catch {
-    // not authenticated yet
+  } catch (err) {
+    // Say why instead of leaving the section silently empty.
+    els.gmailList.innerHTML = "";
+    els.gmailEmpty.textContent = `לא הצלחתי לטעון מיילים: ${err.message}`;
+    els.gmailEmpty.hidden = false;
   }
 }
 

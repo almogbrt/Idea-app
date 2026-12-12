@@ -43,8 +43,18 @@ class GoogleApiClientFactory:
         self._token_cipher = token_cipher
         self._client_id = client_id
         self._client_secret = client_secret
+        self._refresh_locks: dict[uuid.UUID, asyncio.Lock] = {}
 
     async def _get_credentials(self, user_id: uuid.UUID) -> Credentials:
+        # The dashboard fires ~10 Google-backed requests at once. Without this
+        # lock, an expired token gets refreshed (and saved) by all of them in
+        # parallel; serializing per user means the first refreshes and the
+        # rest read the fresh token.
+        lock = self._refresh_locks.setdefault(user_id, asyncio.Lock())
+        async with lock:
+            return await self._load_credentials(user_id)
+
+    async def _load_credentials(self, user_id: uuid.UUID) -> Credentials:
         async with self._session_factory() as session:
             tokens_repo = SqlAlchemyOAuthTokenRepository(session, self._token_cipher)
             token_set = await tokens_repo.get_tokens(user_id, provider="google")
