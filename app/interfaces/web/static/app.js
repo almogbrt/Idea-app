@@ -138,23 +138,6 @@ const els = {
   newEventDescription: document.getElementById("new-event-description"),
   newEventSave: document.getElementById("new-event-save"),
   newEventCancel: document.getElementById("new-event-cancel"),
-  gmailList: document.getElementById("gmail-list"),
-  gmailEmpty: document.getElementById("gmail-empty"),
-  gmailShowAllBtn: document.getElementById("gmail-show-all-btn"),
-  filesTbody: document.getElementById("files-tbody"),
-  filesEmpty: document.getElementById("files-empty"),
-  filesShowAllBtn: document.getElementById("files-show-all-btn"),
-  newFileBtn: document.getElementById("new-file-btn"),
-  newFileModal: document.getElementById("new-file-modal"),
-  newFileName: document.getElementById("new-file-name"),
-  newFileContent: document.getElementById("new-file-content"),
-  newFileSave: document.getElementById("new-file-save"),
-  newFileCancel: document.getElementById("new-file-cancel"),
-  shareFileModal: document.getElementById("share-file-modal"),
-  shareFileEmail: document.getElementById("share-file-email"),
-  shareFileRole: document.getElementById("share-file-role"),
-  shareFileSave: document.getElementById("share-file-save"),
-  shareFileCancel: document.getElementById("share-file-cancel"),
   showMonthBtn: document.getElementById("show-month-btn"),
   calendarMonthModal: document.getElementById("calendar-month-modal"),
   monthViewTitle: document.getElementById("month-view-title"),
@@ -567,7 +550,6 @@ document.querySelectorAll(".nav-item").forEach((item) => {
       clients: "clients-section",
       calendar: "calendar-section",
       finance: "finance-section",
-      files: "files-section",
     };
     if (target === "overview") {
       document.getElementById(sectionMap[target]).scrollIntoView({ behavior: "smooth", block: "start" });
@@ -675,49 +657,6 @@ els.newEventSave.addEventListener("click", async () => {
     els.newEventModal.hidden = true;
     loadCalendar();
     loadDashboardSummary();
-  } catch (err) {
-    alert(err.message);
-  }
-});
-
-els.newFileBtn.addEventListener("click", () => {
-  els.newFileModal.hidden = false;
-  els.newFileName.value = "";
-  els.newFileContent.value = "";
-  els.newFileName.focus();
-});
-els.newFileCancel.addEventListener("click", () => {
-  els.newFileModal.hidden = true;
-});
-els.newFileSave.addEventListener("click", async () => {
-  const name = els.newFileName.value.trim();
-  if (!name) return;
-  try {
-    await apiFetch("/files", {
-      method: "POST",
-      body: JSON.stringify({ name, content: els.newFileContent.value }),
-    });
-    els.newFileModal.hidden = true;
-    loadFiles();
-  } catch (err) {
-    alert(err.message);
-  }
-});
-
-let currentShareFileId = null;
-
-els.shareFileCancel.addEventListener("click", () => {
-  els.shareFileModal.hidden = true;
-});
-els.shareFileSave.addEventListener("click", async () => {
-  const email = els.shareFileEmail.value.trim();
-  if (!currentShareFileId || !email) return;
-  try {
-    await apiFetch(`/files/${currentShareFileId}/share`, {
-      method: "POST",
-      body: JSON.stringify({ email, role: els.shareFileRole.value }),
-    });
-    els.shareFileModal.hidden = true;
   } catch (err) {
     alert(err.message);
   }
@@ -2459,111 +2398,6 @@ els.monthNextBtn.addEventListener("click", () => {
   renderMonthView();
 });
 
-function formatEmailSender(sender) {
-  // Gmail's "From" header is usually `"Display Name" <addr@example.com>` —
-  // show just the name (or the raw address if there isn't one).
-  const match = sender.match(/^"?([^"<]*)"?\s*<.*>$/);
-  const name = match ? match[1].trim() : "";
-  return name || sender;
-}
-
-function buildEmailRow(email) {
-  const row = document.createElement("a");
-  row.className = "email-item";
-  row.href = `https://mail.google.com/mail/?authuser=${encodeURIComponent(
-    currentUserEmail
-  )}#all/${encodeURIComponent(email.id)}`;
-  row.target = "_blank";
-  row.rel = "noopener";
-
-  const main = document.createElement("div");
-  main.className = "email-item-main";
-  const sender = document.createElement("span");
-  sender.className = "email-item-sender";
-  sender.textContent = formatEmailSender(email.sender);
-  const subject = document.createElement("span");
-  subject.className = "email-item-subject";
-  subject.textContent = email.subject || "(ללא נושא)";
-  const snippet = document.createElement("span");
-  snippet.className = "email-item-snippet";
-  snippet.textContent = email.snippet;
-  main.appendChild(sender);
-  main.appendChild(subject);
-  main.appendChild(snippet);
-
-  const date = document.createElement("span");
-  date.className = "email-item-date";
-  date.textContent = email.date ? new Date(email.date).toLocaleDateString("he-IL") : "";
-
-  row.appendChild(main);
-  row.appendChild(date);
-  return row;
-}
-
-async function loadEmails() {
-  try {
-    const emails = await apiFetch("/emails?max_results=20");
-    els.gmailEmpty.textContent = "אין מיילים להצגה.";
-    els.gmailEmpty.hidden = emails.length > 0;
-    renderWithShowAll(els.gmailList, emails, buildEmailRow, {
-      limit: 5,
-      showAllBtn: els.gmailShowAllBtn,
-      title: "כל המיילים האחרונים",
-      emptyText: "אין מיילים להצגה.",
-    });
-  } catch (err) {
-    // Say why instead of leaving the section silently empty.
-    els.gmailList.innerHTML = "";
-    els.gmailEmpty.textContent = `לא הצלחתי לטעון מיילים: ${err.message}`;
-    els.gmailEmpty.hidden = false;
-  }
-}
-
-const FILES_TABLE_THEAD = "<tr><th>שם</th><th>סוג</th><th>עודכן</th><th></th></tr>";
-
-function buildFileRow(file) {
-  const tr = document.createElement("tr");
-  const modified = file.modified_time
-    ? new Date(file.modified_time).toLocaleDateString("he-IL")
-    : "—";
-  const nameCell = file.web_view_link
-    ? `<a href="${file.web_view_link}" target="_blank" rel="noopener">${escapeHtml(file.name)}</a>`
-    : escapeHtml(file.name);
-  tr.innerHTML = `
-    <td>${nameCell}</td>
-    <td>${escapeHtml(file.mime_type)}</td>
-    <td>${modified}</td>
-    <td></td>
-  `;
-  const shareBtn = document.createElement("button");
-  shareBtn.className = "btn btn--ghost file-share-btn";
-  shareBtn.textContent = "שתף";
-  shareBtn.addEventListener("click", () => {
-    currentShareFileId = file.id;
-    els.shareFileEmail.value = "";
-    els.shareFileRole.value = "reader";
-    els.shareFileModal.hidden = false;
-    els.shareFileEmail.focus();
-  });
-  tr.lastElementChild.appendChild(shareBtn);
-  return tr;
-}
-
-async function loadFiles() {
-  try {
-    const files = await apiFetch("/files?max_results=30&order_by=viewedByMeTime%20desc");
-    els.filesEmpty.hidden = files.length > 0;
-    renderWithShowAll(els.filesTbody, files, buildFileRow, {
-      showAllBtn: els.filesShowAllBtn,
-      title: "כל הקבצים האחרונים",
-      emptyText: "אין קבצים להצגה.",
-      theadHtml: FILES_TABLE_THEAD,
-    });
-  } catch {
-    // not authenticated yet
-  }
-}
-
 function toggleNotificationsPanel(forceOpen) {
   const shouldOpen = forceOpen ?? els.notificationsPanel.hidden;
   els.notificationsPanel.hidden = !shouldOpen;
@@ -3192,8 +3026,6 @@ function refreshWorkspace() {
   loadDailyCashFlow();
   loadClients();
   loadCalendar();
-  loadEmails();
-  loadFiles();
   loadNotifications();
 }
 
