@@ -132,31 +132,6 @@
 
 
       <div id="dashboard-view">
-      <section id="cash-panel" class="cash-panel" aria-live="polite">
-        <div class="cash-panel-header">
-          <h2 id="cash-panel-title">תזרים</h2>
-          <span id="cash-panel-updated" class="cash-panel-updated"></span>
-          <a id="cash-panel-sheet" class="cash-panel-link" target="_blank" rel="noopener" hidden>לגיליון</a>
-          <button type="button" id="cash-panel-details" class="cash-panel-link">לפירוט</button>
-        </div>
-        <div id="cash-panel-points" class="cash-panel-points"></div>
-        <div id="cash-panel-message" class="cash-panel-message">טוען נתוני תזרים…</div>
-      </section>
-      <section id="daily-cash" class="cash-panel daily-cash" aria-live="polite" hidden>
-        <div class="cash-panel-header">
-          <h2>14 הימים הקרובים</h2>
-          <span id="daily-cash-updated" class="cash-panel-updated"></span>
-        </div>
-        <div id="daily-cash-summary" class="daily-cash-summary"></div>
-        <div id="daily-cash-overdue" class="daily-cash-overdue" hidden></div>
-        <div class="forecast-table-wrap">
-          <table class="forecast-table daily-cash-table">
-            <thead><tr><th>יום</th><th>תנועות</th><th>יתרה בסוף היום</th></tr></thead>
-            <tbody id="daily-cash-body"></tbody>
-          </table>
-        </div>
-        <div id="daily-cash-message" class="cash-panel-message" hidden></div>
-      </section>
       <section id="greeting">
         <h1 id="greeting-text"><span id="greeting-phrase">בוקר טוב</span>, <span id="greeting-name">אורח</span></h1>
         <p class="greeting-sub" id="greeting-sub">אני כאן כדי להוציא דברים מהכוח אל הפועל.</p>
@@ -196,6 +171,16 @@
         </div>
       </section>
 
+      <section id="cash-panel" class="cash-panel" aria-live="polite">
+        <div class="cash-panel-header">
+          <h2 id="cash-panel-title">תזרים</h2>
+          <span id="cash-panel-updated" class="cash-panel-updated"></span>
+          <a id="cash-panel-sheet" class="cash-panel-link" target="_blank" rel="noopener" hidden>לגיליון</a>
+          <button type="button" id="cash-panel-details" class="cash-panel-link">לפירוט</button>
+        </div>
+        <div id="cash-panel-points" class="cash-panel-points"></div>
+        <div id="cash-panel-message" class="cash-panel-message">טוען נתוני תזרים…</div>
+      </section>
       <section id="thoughts-section">
         <div class="section-heading">
           <h2>מחשבות</h2>
@@ -326,6 +311,22 @@
         <div id="calendar-empty" class="empty-state" hidden>
           אין פגישות ב-5 השעות הקרובות. אם עדיין לא התחברת ל-Google, לחץ על "התחבר עם Google" למעלה.
         </div>
+      </section>
+
+      <section id="daily-cash" class="cash-panel daily-cash" aria-live="polite" hidden>
+        <div class="cash-panel-header">
+          <h2>14 הימים הקרובים</h2>
+          <span id="daily-cash-updated" class="cash-panel-updated"></span>
+        </div>
+        <div id="daily-cash-summary" class="daily-cash-summary"></div>
+        <div id="daily-cash-overdue" class="daily-cash-overdue" hidden></div>
+        <div class="forecast-table-wrap">
+          <table class="forecast-table daily-cash-table">
+            <thead><tr><th>יום</th><th>תנועות</th><th>יתרה בסוף היום</th></tr></thead>
+            <tbody id="daily-cash-body"></tbody>
+          </table>
+        </div>
+        <div id="daily-cash-message" class="cash-panel-message" hidden></div>
       </section>
 
       <section id="finance-section">
