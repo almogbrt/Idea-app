@@ -128,6 +128,7 @@ const els = {
   cashPanelDetails: document.getElementById("cash-panel-details"),
   cashPanelPoints: document.getElementById("cash-panel-points"),
   cashPanelMessage: document.getElementById("cash-panel-message"),
+  forecastMonthsToggle: document.getElementById("forecast-months-toggle"),
   dailyCash: document.getElementById("daily-cash"),
   dailyCashUpdated: document.getElementById("daily-cash-updated"),
   dailyCashSummary: document.getElementById("daily-cash-summary"),
@@ -1989,6 +1990,14 @@ function toneFor(amount) {
   return amount < 0 ? "expense" : "income";
 }
 
+const FORECAST_MONTHS_SHOWN = 3;
+let forecastShowAllMonths = false;
+
+els.forecastMonthsToggle.addEventListener("click", () => {
+  forecastShowAllMonths = !forecastShowAllMonths;
+  loadCashFlowForecast();
+});
+
 // Several triggers (startup, workspace refresh, minute poll, tab focus) can
 // fire together; they share one request instead of racing each other.
 let cashFlowForecastInFlight = null;
@@ -2045,8 +2054,14 @@ async function fetchAndRenderCashFlowForecast() {
 
     // Past months are history, not forecast: the table starts at this month.
     const ahead = forecast.months.filter((m) => monthSortKey(m.month) >= monthSortKey(current.month));
+    // Three months at a glance (this one + the next two); the rest on demand.
+    const shown = forecastShowAllMonths ? ahead : ahead.slice(0, FORECAST_MONTHS_SHOWN);
+    els.forecastMonthsToggle.hidden = ahead.length <= FORECAST_MONTHS_SHOWN;
+    els.forecastMonthsToggle.textContent = forecastShowAllMonths
+      ? "הצג 3 חודשים בלבד"
+      : `הצג את כל ${ahead.length} החודשים`;
     els.forecastTableBody.replaceChildren(
-      ...ahead.map((m) => {
+      ...shown.map((m) => {
         const row = document.createElement("tr");
         if (m.month === current.month) row.classList.add("forecast-row--current");
         const cells = [
