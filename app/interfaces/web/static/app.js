@@ -239,12 +239,23 @@ const TOOL_LABELS = {
   workspace_list_tasks: "הציג משימות",
 };
 
+// Cloud Run answers 502/503/504 while an instance starts or restarts; a
+// read that hits that moment is simply retried once.
+const RETRYABLE_STATUSES = new Set([502, 503, 504]);
+
 async function apiFetch(path, options = {}) {
-  const response = await fetch(`${API_BASE}${path}`, {
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    ...options,
-  });
+  const doFetch = () =>
+    fetch(`${API_BASE}${path}`, {
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      ...options,
+    });
+  let response = await doFetch();
+  const isRead = !options.method || options.method.toUpperCase() === "GET";
+  if (isRead && RETRYABLE_STATUSES.has(response.status)) {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    response = await doFetch();
+  }
   if (!response.ok) {
     const error = await response.json().catch(() => ({ message: response.statusText }));
     throw new Error(error.message || `בקשה נכשלה (שגיאת שרת ${response.status})`);

@@ -34,10 +34,18 @@ spec:
           resources:
             limits:
               cpu: "1"
-              memory: "512Mi"
+              # 512Mi with 2 workers (~180MB each at idle) ran out of memory
+              # when the dashboard fired its parallel Google calls, and Cloud
+              # Run answered 503 while the instance restarted.
+              memory: "1Gi"
           env:
             - name: APP_ENV
               value: "production"
+            # One async worker per 1-vCPU instance: blocking Google calls run in
+            # threads, so a second process only doubled memory, and split the
+            # in-process caches (Sheets reads, token-refresh locks) in two.
+            - name: WEB_CONCURRENCY
+              value: "1"
             - name: SECRET_MANAGER_BACKEND
               value: "gcp"
             - name: GCP_PROJECT_ID
