@@ -23,6 +23,7 @@ class ClientView(BaseModel):
     phone: str | None = None
     notes: str | None = None
     has_logo: bool = False
+    trello_ref: str | None = None
 
 
 class ClientAttachmentView(BaseModel):
@@ -41,6 +42,10 @@ class UpdateClientRequest(BaseModel):
     email: str | None = None
     phone: str | None = None
     notes: str | None = None
+    # "card:<id>" / "list:<id>"; "" unlinks.
+    trello_ref: str | None = Field(
+        default=None, max_length=128, pattern=r"^$|^(card|list):[0-9a-f]{24}$"
+    )
 
 
 class ProjectView(BaseModel):

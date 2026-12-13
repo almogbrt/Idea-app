@@ -57,6 +57,8 @@ const els = {
   clientModalAttachmentsEmpty: document.getElementById("client-modal-attachments-empty"),
   clientModalAttachmentInput: document.getElementById("client-modal-attachment-input"),
   clientModalProjects: document.getElementById("client-modal-projects"),
+  clientModalTrelloSelect: document.getElementById("client-modal-trello-select"),
+  clientModalTrello: document.getElementById("client-modal-trello"),
   clientModalSave: document.getElementById("client-modal-save"),
   clientModalCancel: document.getElementById("client-modal-cancel"),
   clientModalDelete: document.getElementById("client-modal-delete"),
@@ -716,6 +718,7 @@ async function openClientModal(clientId) {
 
     renderClientModalProjectGroups(detail.projects, detail.tasks);
     renderClientModalAttachments(detail.attachments);
+    renderClientTrello(detail.client);
 
     els.clientModal.hidden = false;
   } catch (err) {
@@ -2208,6 +2211,123 @@ function buildTrelloCard(card) {
 }
 
 let trelloBoardCache = null;
+
+// ── Client ↔ Trello: a client's tasks are the checklists of its card in
+// "לקוחות פעילים" (or, for IDEA itself, the cards of a whole list). The link
+// is stored on the client as "card:<id>" / "list:<id>".
+
+function findTrelloRef(board, ref) {
+  if (!board || !ref) return null;
+  const [kind, id] = ref.split(":");
+  for (const lst of board.lists) {
+    if (kind === "list" && lst.id === id) return { kind, list: lst };
+    if (kind === "card") {
+      const card = lst.cards.find((c) => c.id === id);
+      if (card) return { kind, card };
+    }
+  }
+  return null;
+}
+
+function suggestTrelloRef(board, clientName) {
+  const name = (clientName || "").trim();
+  if (!board || !name) return "";
+  const list = board.lists.find((lst) => lst.name.includes(name));
+  if (list) return `list:${list.id}`;
+  const firstWord = name.split(/[\s\-–—]+/)[0];
+  if (firstWord.length < 2) return "";
+  for (const lst of board.lists) {
+    const card = lst.cards.find((c) => c.name.trim().startsWith(firstWord));
+    if (card) return `card:${card.id}`;
+  }
+  return "";
+}
+
+async function renderClientTrello(client) {
+  const select = els.clientModalTrelloSelect;
+  const box = els.clientModalTrello;
+  box.replaceChildren();
+  let board = trelloBoardCache;
+  if (!board) {
+    try {
+      board = await apiFetch("/trello/board");
+      trelloBoardCache = board;
+    } catch {
+      board = null;
+    }
+  }
+  if (!board) {
+    select.disabled = true;
+    select.replaceChildren(new Option("טרלו לא זמין כרגע", ""));
+    return;
+  }
+
+  let ref = client.trello_ref || "";
+  if (!ref) {
+    // First open: link the obvious match (same first name / list name).
+    // The owner can change it from the dropdown.
+    const suggested = suggestTrelloRef(board, client.name);
+    if (suggested) {
+      try {
+        await apiFetch(`/clients/${client.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ trello_ref: suggested }),
+        });
+        ref = suggested;
+        client.trello_ref = suggested;
+      } catch {
+        // keep unlinked
+      }
+    }
+  }
+
+  select.disabled = false;
+  const options = [new Option("— לא מחובר —", "")];
+  for (const lst of board.lists) {
+    const group = document.createElement("optgroup");
+    group.label = lst.name;
+    group.append(new Option(`כל הרשימה "${lst.name}"`, `list:${lst.id}`));
+    for (const card of lst.cards) group.append(new Option(card.name, `card:${card.id}`));
+    options.push(group);
+  }
+  select.replaceChildren(...options);
+  select.value = ref;
+  select.onchange = async () => {
+    try {
+      await apiFetch(`/clients/${client.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ trello_ref: select.value }),
+      });
+      client.trello_ref = select.value;
+      renderClientTrello(client);
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const found = findTrelloRef(board, ref);
+  if (!ref) {
+    box.innerHTML = '<div class="client-modal-list-empty">בחר למעלה את כרטיס הלקוח בטרלו.</div>';
+  } else if (!found) {
+    box.innerHTML =
+      '<div class="client-modal-list-empty">הכרטיס לא נמצא בלוח (אולי הועבר לארכיון). בחר כרטיס אחר.</div>';
+  } else if (found.kind === "card") {
+    const cardEl = buildTrelloCard(found.card);
+    cardEl.querySelectorAll("details").forEach((d) => (d.open = true));
+    if (!found.card.checklists.some((c) => c.items.length)) {
+      const empty = document.createElement("div");
+      empty.className = "client-modal-list-empty";
+      empty.textContent = "אין צ'קליסט בכרטיס הזה. מוסיפים משימות בטרלו.";
+      cardEl.append(empty);
+    }
+    box.append(cardEl);
+  } else {
+    if (!found.list.cards.length) {
+      box.innerHTML = '<div class="client-modal-list-empty">אין כרטיסים ברשימה הזאת.</div>';
+    }
+    for (const card of found.list.cards) box.append(buildTrelloCard(card));
+  }
+}
 
 async function loadTrelloBoard() {
   try {

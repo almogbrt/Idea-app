@@ -44,6 +44,7 @@ class SqlAlchemyClientRepository(ClientRepositoryPort):
         phone: str | None = None,
         notes: str | None = None,
         logo_file_id: str | None = None,
+        trello_ref: str | None = None,
     ) -> Client:
         row = await self._session.get(ClientModel, client_id)
         if row is None:
@@ -58,6 +59,8 @@ class SqlAlchemyClientRepository(ClientRepositoryPort):
             row.notes = notes
         if logo_file_id is not None:
             row.logo_file_id = logo_file_id
+        if trello_ref is not None:
+            row.trello_ref = trello_ref or None
         await self._session.flush()
         await self._session.refresh(row)
         return self._to_entity(row)
@@ -84,4 +87,5 @@ class SqlAlchemyClientRepository(ClientRepositoryPort):
             phone=row.phone,
             notes=row.notes,
             logo_file_id=row.logo_file_id,
+            trello_ref=row.trello_ref,
         )

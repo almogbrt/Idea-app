@@ -2417,3 +2417,27 @@ body[data-app-mode="focus"] #side-panel {
 .daily-cash-out {
   color: var(--danger);
 }
+
+.client-trello-link {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.client-trello-link select {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+}
+
+.client-modal-trello {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

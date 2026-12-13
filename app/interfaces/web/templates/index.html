@@ -583,14 +583,20 @@
 
       <div class="client-modal-history">
         <div class="client-modal-section-heading">
-          <h4>פרויקטים ומשימות</h4>
+          <h4>משימות מטרלו</h4>
           <button id="client-modal-new-meeting-btn" class="btn btn--ghost btn--small">
             <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
             פגישה חדשה
           </button>
         </div>
-        <div id="client-modal-projects" class="client-modal-project-groups"></div>
-        <div class="client-modal-new-project">
+        <label class="client-trello-link">כרטיס בטרלו
+          <select id="client-modal-trello-select"></select>
+        </label>
+        <div id="client-modal-trello" class="client-modal-trello"></div>
+        <!-- Old in-app projects/tasks: Trello replaced them (single source of
+             truth). Kept hidden because the JS still wires these elements. -->
+        <div id="client-modal-projects" class="client-modal-project-groups" hidden></div>
+        <div class="client-modal-new-project" hidden>
           <input id="client-modal-new-project-name" type="text" placeholder="פרויקט חדש..." autocomplete="off" />
           <select id="client-modal-new-project-type">
             <option value="consulting">ייעוץ</option>
@@ -599,7 +605,7 @@
           </select>
           <button id="client-modal-new-project-add" class="btn btn--ghost btn--small">הוספה</button>
         </div>
-        <div class="client-modal-new-task">
+        <div class="client-modal-new-task" hidden>
           <input id="client-modal-new-task-title" type="text" placeholder="משימה חדשה..." autocomplete="off" />
           <input id="client-modal-new-task-start-at" type="datetime-local" title="זמן התחלה" required />
           <input id="client-modal-new-task-due-at" type="datetime-local" title="זמן סיום" required />

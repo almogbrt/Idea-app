@@ -116,6 +116,7 @@ def _client_view(client: Client) -> ClientView:
         phone=client.phone,
         notes=client.notes,
         has_logo=client.logo_file_id is not None,
+        trello_ref=client.trello_ref,
     )
 
 
@@ -170,6 +171,7 @@ async def update_client(
         email=body.email,
         phone=body.phone,
         notes=body.notes,
+        trello_ref=body.trello_ref,
     )
     return _client_view(updated)
 

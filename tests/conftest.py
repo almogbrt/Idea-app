@@ -184,6 +184,7 @@ class FakeClientRepository(ClientRepositoryPort):
         phone: str | None = None,
         notes: str | None = None,
         logo_file_id: str | None = None,
+        trello_ref: str | None = None,
     ) -> Client:
         client = self.clients.get(client_id)
         if client is None:
@@ -198,6 +199,8 @@ class FakeClientRepository(ClientRepositoryPort):
             client.notes = notes
         if logo_file_id is not None:
             client.logo_file_id = logo_file_id
+        if trello_ref is not None:
+            client.trello_ref = trello_ref or None
         return client
 
     async def delete(self, client_id: uuid.UUID) -> None:

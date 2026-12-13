@@ -971,3 +971,27 @@ def test_delete_thought_rejects_other_users_thought(client: TestClient) -> None:
     response = client.delete(f"/api/v1/thoughts/{thought['id']}")
 
     assert response.status_code == 403
+
+
+def test_client_trello_link_can_be_set_and_cleared(client: TestClient) -> None:
+    _install_scope(client)
+    created = client.post("/api/v1/clients", json={"name": "אלכס שניצלייה"}).json()
+    ref = "card:6af5e635b197b99723c60fa0"
+
+    linked = client.patch(f"/api/v1/clients/{created['id']}", json={"trello_ref": ref})
+    assert linked.status_code == 200
+    assert linked.json()["trello_ref"] == ref
+    assert client.get(f"/api/v1/clients/{created['id']}").json()["client"]["trello_ref"] == ref
+
+    cleared = client.patch(f"/api/v1/clients/{created['id']}", json={"trello_ref": ""})
+    assert cleared.json()["trello_ref"] is None
+
+
+def test_client_trello_link_rejects_malformed_ref(client: TestClient) -> None:
+    _install_scope(client)
+    created = client.post("/api/v1/clients", json={"name": "עבד"}).json()
+
+    response = client.patch(
+        f"/api/v1/clients/{created['id']}", json={"trello_ref": "https://trello.com/c/x"}
+    )
+    assert response.status_code == 422

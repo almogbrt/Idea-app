@@ -85,6 +85,7 @@ class ManageClientsUseCase:
         email: str | None = None,
         phone: str | None = None,
         notes: str | None = None,
+        trello_ref: str | None = None,
     ) -> Client:
         return await self._clients.update(
             client_id,
@@ -92,6 +93,7 @@ class ManageClientsUseCase:
             email=email,
             phone=phone,
             notes=notes,
+            trello_ref=trello_ref,
         )
 
     async def delete(self, client_id: uuid.UUID) -> None:
