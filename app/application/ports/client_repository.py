@@ -29,9 +29,10 @@ class ClientRepositoryPort(ABC):
         phone: str | None = None,
         notes: str | None = None,
         logo_file_id: str | None = None,
+        trello_ref: str | None = None,
     ) -> Client:
         """Only fields explicitly passed are changed; omitted (`None`) fields
-        keep their current stored value."""
+        keep their current stored value. `trello_ref=""` clears the link."""
         raise NotImplementedError
 
     @abstractmethod

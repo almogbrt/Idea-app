@@ -139,6 +139,7 @@ class ClientModel(Base):
     phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
     notes: Mapped[str | None] = mapped_column(nullable=True)
     logo_file_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    trello_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
 
 
 class ClientAttachmentModel(Base):

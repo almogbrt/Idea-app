@@ -297,6 +297,11 @@ async def test_client_repository_get_and_update(db_session: AsyncSession) -> Non
     logo_updated = await repo.update(client.id, logo_file_id="drive-file-123")
     assert logo_updated.logo_file_id == "drive-file-123"
 
+    linked = await repo.update(client.id, trello_ref="card:6af5e635b197b99723c60fa0")
+    assert linked.trello_ref == "card:6af5e635b197b99723c60fa0"
+    unlinked = await repo.update(client.id, trello_ref="")
+    assert unlinked.trello_ref is None
+
 
 async def test_client_repository_update_missing_client_raises(db_session: AsyncSession) -> None:
     repo = SqlAlchemyClientRepository(db_session)

@@ -180,6 +180,9 @@ class Client:
     notes: str | None = None
     logo_file_id: str | None = None
     """Google Drive file id of the client's logo image, if one was uploaded."""
+    trello_ref: str | None = None
+    """Where this client's tasks live in Trello: "card:<id>" (a card whose
+    checklists are the tasks) or "list:<id>" (a list whose cards are)."""
 
 
 @dataclass(slots=True)
