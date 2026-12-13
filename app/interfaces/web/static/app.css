@@ -2448,6 +2448,19 @@ body[data-app-mode="focus"] #side-panel {
   color: var(--danger);
 }
 
+.daily-cash-size-btn {
+  margin-inline-start: auto;
+}
+
+.daily-cash--compact .daily-cash-row--quiet:not(.daily-cash-row--edge) {
+  display: none;
+}
+
+.daily-cash--compact .daily-cash-table td {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
 .client-trello-link {
   display: flex;
   flex-direction: column;

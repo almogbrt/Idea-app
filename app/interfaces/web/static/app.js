@@ -127,6 +127,8 @@ const els = {
   dailyCashSummary: document.getElementById("daily-cash-summary"),
   dailyCashOverdue: document.getElementById("daily-cash-overdue"),
   dailyCashBody: document.getElementById("daily-cash-body"),
+  dailyCash: document.getElementById("daily-cash"),
+  dailyCashSizeBtn: document.getElementById("daily-cash-size-btn"),
   dailyCashMessage: document.getElementById("daily-cash-message"),
   trelloBoard: document.getElementById("trello-board"),
   trelloEmpty: document.getElementById("trello-empty"),
@@ -2027,6 +2029,7 @@ function renderDailyCashFlow(daily) {
       const row = document.createElement("tr");
       if (index === 0) row.classList.add("forecast-row--current");
       if (!d.events.length) row.classList.add("daily-cash-row--quiet");
+      if (index === 0 || index === daily.days.length - 1) row.classList.add("daily-cash-row--edge");
 
       const dayCell = document.createElement("td");
       dayCell.textContent = index === 0 ? `היום · ${formatDayLabel(d.day)}` : formatDayLabel(d.day);
@@ -2053,6 +2056,20 @@ function renderDailyCashFlow(daily) {
     }),
   );
 }
+
+// Compact by default: only today, days with movements and the last day.
+// "הרחב" shows all 15 days; the choice is remembered.
+const DAILY_CASH_EXPANDED_STORAGE_KEY = "idea_os_daily_cash_expanded";
+function applyDailyCashSize(expanded) {
+  els.dailyCash.classList.toggle("daily-cash--compact", !expanded);
+  els.dailyCashSizeBtn.textContent = expanded ? "מזער" : "הרחב";
+}
+applyDailyCashSize(localStorage.getItem(DAILY_CASH_EXPANDED_STORAGE_KEY) === "true");
+els.dailyCashSizeBtn.addEventListener("click", () => {
+  const expanded = els.dailyCash.classList.contains("daily-cash--compact");
+  localStorage.setItem(DAILY_CASH_EXPANDED_STORAGE_KEY, String(expanded));
+  applyDailyCashSize(expanded);
+});
 
 // Warnings look only from the current month forward — a month that already
 // passed in the red isn't a warning anymore.
