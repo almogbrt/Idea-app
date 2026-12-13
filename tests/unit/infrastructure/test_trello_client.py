@@ -120,3 +120,61 @@ async def test_http_error_raises_external_service_error(monkeypatch: pytest.Monk
 
     with pytest.raises(ExternalServiceError):
         await client.get_board()
+
+
+def _mock_trello(monkeypatch: pytest.MonkeyPatch, handler: Any) -> None:
+    transport = httpx.MockTransport(handler)
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda **kwargs: real_client(transport=transport, **kwargs)
+    )
+
+
+async def test_rejected_credentials_are_reread_from_secret_manager(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.infrastructure.trello import client as module
+
+    secrets = iter([("old-key", "old-token"), ("new-key", "new-token")])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.params["token"] == "old-token":
+            return httpx.Response(401, text="invalid token")
+        path = request.url.path
+        if path.endswith("/lists"):
+            return httpx.Response(200, json=_LISTS)
+        if path.endswith("/cards"):
+            return httpx.Response(200, json=_CARDS)
+        return httpx.Response(200, json=_BOARD)
+
+    _mock_trello(monkeypatch, handler)
+    monkeypatch.setattr(module, "_REJECTED_CREDENTIALS_RETRY_SECONDS", 0.0)
+    client = TrelloClient(
+        api_key="", token="", board_id="b1", credentials_resolver=lambda: next(secrets)
+    )
+
+    with pytest.raises(ExternalServiceError):
+        await client.get_board()
+    board = await client.get_board()  # secret was fixed: re-read, no restart
+
+    assert board is not None and board.name == "הלוח שלי"
+
+
+async def test_diagnose_reports_shape_and_status_without_values(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(401, text="invalid token")
+
+    _mock_trello(monkeypatch, handler)
+    key, token = "0123456789abcdef0123456789abcdef", "ATTA" + "x" * 72
+    client = TrelloClient(api_key=key, token=token, board_id="b1")
+
+    result = await client.diagnose()
+
+    assert result["configured"] is True
+    assert result["key_length"] == 32 and result["key_is_hex"] is True
+    assert result["token_length"] == 76 and result["token_starts_with_atta"] is True
+    assert result["has_suspicious_chars"] is False
+    assert result["member_status"] == 401 and result["board_status"] == 401
+    assert key not in str(result) and token not in str(result)

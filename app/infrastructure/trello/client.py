@@ -32,6 +32,10 @@ _UNSET = frozenset({"", "unset"})
 _TIMEOUT_SECONDS = 15.0
 _CARD_FIELDS = "id,name,idList,pos,due,dueComplete,shortUrl,url,labels,dateLastActivity"
 _MISSING_CREDENTIALS_RETRY_SECONDS = 300.0
+# After Trello rejects the credentials (401), re-read them from Secret
+# Manager at most this often, so a fixed secret is picked up without a restart.
+_REJECTED_CREDENTIALS_RETRY_SECONDS = 60.0
+_HEX = frozenset("0123456789abcdef")
 
 CredentialsResolver = Callable[[], tuple[str, str] | None]
 """Blocking lookup of (api_key, token), e.g. from Secret Manager. Returns
@@ -117,13 +121,16 @@ class TrelloClient(TrelloPort):
         self._base_url = base_url.rstrip("/")
         self._credentials_resolver = credentials_resolver
         self._next_resolve_at = 0.0
+        self._credentials_rejected = False
 
     @property
     def configured(self) -> bool:
         return not ({self._api_key, self._token, self._board_id} & _UNSET)
 
     async def _ensure_credentials(self) -> None:
-        if self.configured or self._credentials_resolver is None or self._board_id in _UNSET:
+        if self._credentials_resolver is None or self._board_id in _UNSET:
+            return
+        if self.configured and not self._credentials_rejected:
             return
         if time.monotonic() < self._next_resolve_at:
             return
@@ -132,6 +139,41 @@ class TrelloClient(TrelloPort):
             self._next_resolve_at = time.monotonic() + _MISSING_CREDENTIALS_RETRY_SECONDS
             return
         self._api_key, self._token = (value.strip() for value in resolved)
+        self._credentials_rejected = False
+
+    def _credential_shape(self) -> dict[str, Any]:
+        """What the loaded key/token look like — never the values themselves."""
+        key, token = self._api_key, self._token
+        return {
+            "key_length": len(key),
+            "key_is_hex": bool(key) and set(key.lower()) <= _HEX,
+            "token_length": len(token),
+            "token_starts_with_atta": token.startswith("ATTA"),
+            "has_suspicious_chars": any(
+                not c.isascii() or c.isspace() or c in "\"'<>" for c in key + token
+            ),
+        }
+
+    async def diagnose(self) -> dict[str, Any]:
+        """Connection check for the dashboard: credential shape plus the
+        HTTP status Trello returns for the account and for the board."""
+        await self._ensure_credentials()
+        result: dict[str, Any] = {"configured": self.configured, **self._credential_shape()}
+        if not self.configured:
+            return result
+        auth = {"key": self._api_key, "token": self._token, "fields": "id"}
+        checks = {"member": "/members/me", "board": f"/boards/{self._board_id}"}
+        async with httpx.AsyncClient(base_url=self._base_url, timeout=_TIMEOUT_SECONDS) as http:
+            for name, path in checks.items():
+                try:
+                    response = await http.get(path, params=auth)
+                except httpx.HTTPError as exc:
+                    result[f"{name}_status"] = type(exc).__name__
+                    continue
+                result[f"{name}_status"] = response.status_code
+                if response.status_code >= 400:
+                    result[f"{name}_message"] = response.text[:120]
+        return result
 
     async def get_board(self) -> TrelloBoard | None:
         await self._ensure_credentials()
@@ -196,6 +238,10 @@ class TrelloClient(TrelloPort):
             )
         except httpx.HTTPError as exc:
             raise ExternalServiceError(f"Trello request failed: {type(exc).__name__}") from exc
+        if response.status_code == 401 and self._credentials_resolver is not None:
+            # Maybe the secret was fixed since we read it: re-read soon.
+            self._credentials_rejected = True
+            self._next_resolve_at = time.monotonic() + _REJECTED_CREDENTIALS_RETRY_SECONDS
         if response.status_code >= 400:
             # Never log the URL — it carries the key and token as query params.
             logger.warning(
