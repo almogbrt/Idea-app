@@ -5,7 +5,7 @@ Unlike `cash_flow_adapter` (which needs a hand-made `IDEA_OS` tab), this reads
 the plan's own `תזרים חודשי` tab directly. It is still layout-tolerant: rows
 are matched by their label in column A, and month columns by an `MM/YYYY`
 header, so adding/moving rows or columns, or a yearly total column, doesn't
-break it. The `תמונת מצב` summary tab is passed through as label/value text.
+break it. The `תמונת מצב` summary tab is no longer read (not shown on the dashboard).
 """
 
 from __future__ import annotations
@@ -32,7 +32,6 @@ from app.core.logging import get_logger
 from app.domain.entities import (
     CashFlowForecast,
     CashFlowForecastMonth,
-    CashFlowHighlight,
     DailyCashFlow,
 )
 
@@ -41,7 +40,6 @@ logger = get_logger(__name__)
 _T = TypeVar("_T", CashFlowForecast, DailyCashFlow)
 
 _DEFAULT_MONTHLY_TAB = "תזרים חודשי - משיכה משתנה"
-_SUMMARY_RANGE = "'תמונת מצב'!A1:B40"
 _DEFAULT_TITLE = "תחזית תזרים"
 
 # The dashboard asks for the forecast several times at once (top panel,
@@ -184,9 +182,9 @@ class GoogleSheetsCashFlowForecastAdapter(CashFlowForecastPort):
 
     async def _fetch(self, user_id: uuid.UUID) -> CashFlowForecast | None:
         # Formatted pass for the month headers (they may be real dates in the
-        # sheet, which UNFORMATTED_VALUE would turn into serial numbers) and the
-        # summary tab; unformatted pass for exact numeric values. 2 requests.
-        formatted, summary = await self._read_formatted(user_id)
+        # sheet, which UNFORMATTED_VALUE would turn into serial numbers);
+        # unformatted pass for exact numeric values. 2 requests.
+        formatted = await self._read_formatted(user_id)
         raw = await self._client.read_range(
             user_id,
             self._spreadsheet_id,
@@ -221,7 +219,7 @@ class GoogleSheetsCashFlowForecastAdapter(CashFlowForecastPort):
         return CashFlowForecast(
             title=self._title,
             months=months,
-            highlights=self._parse_highlights(summary),
+            highlights=[],
             fetched_at=datetime.now(UTC),
             sheet_url=f"https://docs.google.com/spreadsheets/d/{self._spreadsheet_id}/edit",
         )
@@ -250,34 +248,10 @@ class GoogleSheetsCashFlowForecastAdapter(CashFlowForecastPort):
                     found[field] = index
         return found
 
-    async def _read_formatted(self, user_id: uuid.UUID) -> tuple[list[list[Any]], list[list[Any]]]:
-        """Monthly tab + summary tab in one request. The summary is
-        best-effort: if that tab is missing or renamed (which fails the batch),
-        fall back to the monthly tab alone."""
-        try:
-            monthly, summary = await self._client.read_ranges(
-                user_id,
-                self._spreadsheet_id,
-                [self._monthly_range, _SUMMARY_RANGE],
-                value_render_option="FORMATTED_VALUE",
-            )
-            return monthly, summary
-        except ExternalServiceError:
-            logger.warning("cash_flow_forecast.summary_tab_unreadable")
-            monthly = await self._client.read_range(
-                user_id,
-                self._spreadsheet_id,
-                self._monthly_range,
-                value_render_option="FORMATTED_VALUE",
-            )
-            return monthly, []
-
-    @staticmethod
-    def _parse_highlights(rows: list[list[Any]]) -> list[CashFlowHighlight]:
-        highlights: list[CashFlowHighlight] = []
-        for row in rows[1:]:  # first row is the tab's own header
-            label = str(_cell(row, 0)).strip()
-            value = str(_cell(row, 1)).strip()
-            if label and value:
-                highlights.append(CashFlowHighlight(label=label, value=value))
-        return highlights
+    async def _read_formatted(self, user_id: uuid.UUID) -> list[list[Any]]:
+        return await self._client.read_range(
+            user_id,
+            self._spreadsheet_id,
+            self._monthly_range,
+            value_render_option="FORMATTED_VALUE",
+        )

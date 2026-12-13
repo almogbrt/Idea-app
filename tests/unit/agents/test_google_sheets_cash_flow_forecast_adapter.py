@@ -111,27 +111,16 @@ async def test_parses_months_by_header_and_rows_by_label() -> None:
     assert lowest is not None and lowest.month == "11/2026"
 
 
-async def test_summary_tab_becomes_highlights_skipping_header_and_notes() -> None:
-    adapter = GoogleSheetsCashFlowForecastAdapter(_FakeSheets(), SHEET)  # type: ignore[arg-type]
-
-    forecast = await adapter.get_forecast(USER_ID)
-
-    assert forecast is not None
-    assert [(h.label, h.value) for h in forecast.highlights] == [
-        ("חודש חזרה אפשרי", "11/2028"),
-        ("הוצאות עסק חודשיות", "8,336 ₪"),
-        ("יעד יתרת בית", "-12,000 ₪"),
-    ]
-
-
-async def test_missing_summary_tab_still_returns_forecast() -> None:
-    adapter = GoogleSheetsCashFlowForecastAdapter(_FakeSheets(summary_error=True), SHEET)  # type: ignore[arg-type]
+async def test_summary_tab_is_not_read() -> None:
+    sheets = _FakeSheets()
+    adapter = GoogleSheetsCashFlowForecastAdapter(sheets, SHEET)  # type: ignore[arg-type]
 
     forecast = await adapter.get_forecast(USER_ID)
 
     assert forecast is not None
     assert forecast.highlights == []
     assert len(forecast.months) == 3
+    assert not any("תמונת מצב" in cell_range for cell_range, _ in sheets.calls)
 
 
 async def test_not_configured_returns_none_without_reading() -> None:
@@ -205,7 +194,7 @@ async def test_hung_sheets_call_times_out_instead_of_blocking() -> None:
     from app.agents.google_sheets import cash_flow_forecast_adapter as module
 
     class _Hanging(_FakeSheets):
-        async def read_ranges(self, *args: Any, **kwargs: Any) -> list[list[list[Any]]]:
+        async def read_range(self, *args: Any, **kwargs: Any) -> list[list[Any]]:
             await asyncio.sleep(10)
             return []
 
