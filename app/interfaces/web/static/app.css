@@ -2377,6 +2377,36 @@ body[data-app-mode="focus"] #side-panel {
   color: var(--text-muted);
 }
 
+.trello-board--compact {
+  grid-auto-columns: minmax(180px, 1fr);
+  gap: 8px;
+}
+
+.trello-board--compact .trello-list {
+  max-height: 240px;
+  padding: 8px;
+}
+
+.trello-board--compact .trello-list-title {
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.trello-board--compact .trello-card {
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  box-shadow: none;
+}
+
+.trello-board--compact .trello-card-title {
+  font-size: 13px;
+}
+
+.trello-board--compact .trello-labels,
+.trello-board--compact .trello-checklist {
+  display: none;
+}
+
 .daily-cash-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
