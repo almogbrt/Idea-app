@@ -115,9 +115,6 @@ const els = {
   cashFlowDues: document.getElementById("cash-flow-dues"),
   cashFlowProjected: document.getElementById("cash-flow-projected"),
   forecastBlock: document.getElementById("forecast-block"),
-  forecastTitle: document.getElementById("forecast-title"),
-  forecastAlert: document.getElementById("forecast-alert"),
-  forecastHighlights: document.getElementById("forecast-highlights"),
   forecastCurrentLabel: document.getElementById("forecast-current-label"),
   forecastCurrent: document.getElementById("forecast-current"),
   forecastTableBody: document.getElementById("forecast-table-body"),
@@ -2020,25 +2017,9 @@ async function fetchAndRenderCashFlowForecast() {
       showCashPanelMessage("גיליון התזרים לא מוגדר, או שהטאב \"תזרים חודשי\" לא נמצא בו.");
       return;
     }
-    els.forecastTitle.textContent = forecast.title;
     const current = pickCurrentForecastMonth(forecast.months);
     const outlook = forecastOutlook(forecast.months, current);
     const next = forecast.months.find((m) => monthSortKey(m.month) > monthSortKey(current.month)) || null;
-
-    const alerts = [];
-    if (outlook.firstNegative) {
-      alerts.push(`היתרה הצפויה יורדת מתחת לאפס ב־${outlook.firstNegative.month}`);
-    }
-    if (outlook.lowest && outlook.lowest.projected_balance < 0) {
-      alerts.push(`שפל: ${formatShekel(outlook.lowest.projected_balance)} ב־${outlook.lowest.month}`);
-    }
-    els.forecastAlert.textContent = alerts.join(" · ");
-    els.forecastAlert.hidden = alerts.length === 0;
-
-    els.forecastHighlights.replaceChildren(
-      ...forecast.highlights.map((h) => forecastStat(h.label, h.value)),
-    );
-    els.forecastHighlights.hidden = forecast.highlights.length === 0;
 
     els.forecastCurrentLabel.textContent = `החודש בתחזית: ${current.month}`;
     els.forecastCurrent.replaceChildren(
