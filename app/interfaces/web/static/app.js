@@ -2243,9 +2243,36 @@ async function loadTrelloBoard() {
   } catch {
     trelloBoardCache = null;
     els.trelloBoard.replaceChildren();
-    els.trelloEmpty.textContent = "לא הצלחתי לטעון את הלוח מטרלו כרגע.";
+    els.trelloEmpty.textContent = "לא הצלחתי לטעון את הלוח מטרלו כרגע. בודקת את החיבור…";
     els.trelloEmpty.hidden = false;
+    els.trelloEmpty.textContent = await describeTrelloProblem();
   }
+}
+
+// Turns /trello/status into a plain-Hebrew explanation of what's wrong.
+async function describeTrelloProblem() {
+  let s;
+  try {
+    s = await apiFetch("/trello/status");
+  } catch {
+    return "לא הצלחתי לטעון את הלוח מטרלו כרגע.";
+  }
+  if (!s.configured) return "טרלו עדיין לא מחובר: הסודות idea-os-trello-api-key / idea-os-trello-token לא נמצאו.";
+  const shape =
+    `מפתח: ${s.key_length} תווים${s.key_is_hex ? "" : " (לא נראה כמו API key)"} · ` +
+    `טוקן: ${s.token_length} תווים${s.token_starts_with_atta ? ", מתחיל ב־ATTA" : ", לא מתחיל ב־ATTA"}` +
+    (s.has_suspicious_chars ? " · יש רווח/גרש/תו לא תקין באחד הערכים" : "");
+  if (s.member_status === 401) {
+    return `טרלו דחה את המפתח או הטוקן (401). ${shape}. ` +
+      "API key תקין הוא 32 תווים; טוקן תקין מתחיל ב־ATTA. אחרי תיקון הסוד המערכת תנסה שוב תוך דקה.";
+  }
+  if (s.member_status === 200 && s.board_status !== 200) {
+    return `המפתח והטוקן תקינים, אבל אין גישה ללוח (${s.board_status}). ${shape}.`;
+  }
+  if (s.member_status === 200 && s.board_status === 200) {
+    return "החיבור לטרלו תקין — נסה \"רענון\".";
+  }
+  return `בעיה בחיבור לטרלו (${s.member_status}). ${shape}.`;
 }
 
 els.trelloRefreshBtn.addEventListener("click", loadTrelloBoard);

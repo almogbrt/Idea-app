@@ -4,6 +4,8 @@ client, bypassing the LLM tool-call loop."""
 
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import APIRouter, Depends
 
 from app.core.container import Container
@@ -65,3 +67,13 @@ async def get_board(
 ) -> TrelloBoardView | None:
     board = await container.trello_client.get_board()
     return _board_view(board) if board else None
+
+
+@router.get("/status")
+async def get_status(
+    _user: User = Depends(get_current_user),
+    container: Container = Depends(get_container),
+) -> dict[str, Any]:
+    """Connection check: credential shape (never the values) and the status
+    Trello returns for the account and the board."""
+    return await container.trello_client.diagnose()
