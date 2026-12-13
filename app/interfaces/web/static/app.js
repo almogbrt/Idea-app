@@ -132,6 +132,7 @@ const els = {
   trelloEmpty: document.getElementById("trello-empty"),
   trelloBoardLink: document.getElementById("trello-board-link"),
   trelloRefreshBtn: document.getElementById("trello-refresh-btn"),
+  trelloSizeBtn: document.getElementById("trello-size-btn"),
   newEventBtn: document.getElementById("new-event-btn"),
   newEventModal: document.getElementById("new-event-modal"),
   newEventSummary: document.getElementById("new-event-summary"),
@@ -2396,6 +2397,20 @@ async function describeTrelloProblem() {
 }
 
 els.trelloRefreshBtn.addEventListener("click", loadTrelloBoard);
+
+// Compact by default (titles + due dates only; a client's checklists live in
+// its client window). "הרחב" shows the full board; the choice is remembered.
+const TRELLO_EXPANDED_STORAGE_KEY = "idea_os_trello_expanded";
+function applyTrelloSize(expanded) {
+  els.trelloBoard.classList.toggle("trello-board--compact", !expanded);
+  els.trelloSizeBtn.textContent = expanded ? "מזער" : "הרחב";
+}
+applyTrelloSize(localStorage.getItem(TRELLO_EXPANDED_STORAGE_KEY) === "true");
+els.trelloSizeBtn.addEventListener("click", () => {
+  const expanded = els.trelloBoard.classList.contains("trello-board--compact");
+  localStorage.setItem(TRELLO_EXPANDED_STORAGE_KEY, String(expanded));
+  applyTrelloSize(expanded);
+});
 
 function formatEventTime(startIso, endIso) {
   const start = new Date(startIso);
