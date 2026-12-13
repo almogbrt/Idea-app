@@ -12,12 +12,6 @@ const els = {
   voiceInputBtn: document.getElementById("voice-input-btn"),
   speakRepliesBtn: document.getElementById("speak-replies-btn"),
   chatWindow: document.getElementById("chat-window"),
-  thoughtInput: document.getElementById("thought-input"),
-  thoughtVoiceBtn: document.getElementById("thought-voice-btn"),
-  thoughtSaveBtn: document.getElementById("thought-save-btn"),
-  thoughtsList: document.getElementById("thoughts-list"),
-  thoughtsEmpty: document.getElementById("thoughts-empty"),
-  thoughtsShowAllBtn: document.getElementById("thoughts-show-all-btn"),
   navBadgeTasks: document.getElementById("nav-badge-tasks"),
   navBadgeClients: document.getElementById("nav-badge-clients"),
   tasksProgressSummary: document.getElementById("tasks-progress-summary"),
@@ -465,7 +459,6 @@ function stopVoiceCaptureFor(inputEl) {
 
 if (SpeechRecognitionCtor) {
   els.voiceInputBtn.hidden = false;
-  els.thoughtVoiceBtn.hidden = false;
 
   voiceRecognition = new SpeechRecognitionCtor();
   voiceRecognition.lang = "he-IL";
@@ -527,9 +520,6 @@ if (SpeechRecognitionCtor) {
   els.voiceInputBtn.addEventListener("click", () => {
     toggleVoiceCapture(els.chatInput, els.voiceInputBtn);
   });
-  els.thoughtVoiceBtn.addEventListener("click", () => {
-    toggleVoiceCapture(els.thoughtInput, els.thoughtVoiceBtn);
-  });
 }
 
 async function speakQuickOverview() {
@@ -578,7 +568,6 @@ document.querySelectorAll(".nav-item").forEach((item) => {
       calendar: "calendar-section",
       finance: "finance-section",
       files: "files-section",
-      thoughts: "thoughts-section",
     };
     if (target === "overview") {
       document.getElementById(sectionMap[target]).scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1589,61 +1578,6 @@ function renderTasksProgressChart(progress) {
     <text x="${cx}" y="${cy + 45}" class="gauge-percent-value" text-anchor="middle">${percent}<tspan class="gauge-percent-suffix"> %</tspan></text>
   `;
 }
-
-function buildThoughtRow(thought) {
-  const row = document.createElement("div");
-  row.className = "thought-row";
-  const content = document.createElement("span");
-  content.className = "thought-content";
-  content.textContent = thought.content;
-  const deleteBtn = document.createElement("button");
-  deleteBtn.type = "button";
-  deleteBtn.className = "task-delete-btn";
-  deleteBtn.title = "מחיקת מחשבה";
-  deleteBtn.textContent = "✕";
-  deleteBtn.addEventListener("click", async () => {
-    if (!confirm("למחוק את המחשבה הזאת?")) return;
-    await apiFetch(`/thoughts/${thought.id}`, { method: "DELETE" });
-    loadThoughts();
-  });
-  row.appendChild(content);
-  row.appendChild(deleteBtn);
-  return row;
-}
-
-async function loadThoughts() {
-  try {
-    const thoughts = await apiFetch("/thoughts");
-    els.thoughtsEmpty.hidden = thoughts.length > 0;
-    renderWithShowAll(els.thoughtsList, thoughts, buildThoughtRow, {
-      showAllBtn: els.thoughtsShowAllBtn,
-      title: "כל המחשבות",
-      emptyText: "עדיין אין מחשבות שמורות.",
-    });
-  } catch {
-    // not authenticated yet
-  }
-}
-
-els.thoughtSaveBtn.addEventListener("click", async () => {
-  stopVoiceCaptureFor(els.thoughtInput);
-  const content = els.thoughtInput.value.trim();
-  if (!content) return;
-  try {
-    await apiFetch("/thoughts", { method: "POST", body: JSON.stringify({ content }) });
-    els.thoughtInput.value = "";
-    loadThoughts();
-  } catch (err) {
-    alert(err.message);
-  }
-});
-
-els.thoughtInput.addEventListener("keydown", (event) => {
-  if (event.key === "Enter") {
-    event.preventDefault();
-    els.thoughtSaveBtn.click();
-  }
-});
 
 function toDatetimeLocalValue(isoString) {
   const date = new Date(isoString);
@@ -3261,7 +3195,6 @@ function refreshWorkspace() {
   loadEmails();
   loadFiles();
   loadNotifications();
-  loadThoughts();
 }
 
 if ("serviceWorker" in navigator) {
