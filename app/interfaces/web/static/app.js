@@ -334,10 +334,10 @@ function speakText(text) {
 
 let hasSpokenGreeting = false;
 
-function speakGreeting(greeting) {
+function speakGreeting() {
   if (hasSpokenGreeting) return;
   hasSpokenGreeting = true;
-  speakText(`${greeting}, בוס. טוב שחזרת.`);
+  speakText("שלום בוס");
 }
 
 const SPEAK_REPLIES_STORAGE_KEY = "idea_os_speak_replies";
@@ -377,7 +377,7 @@ async function checkAuth() {
     els.userAvatar.textContent = user.name.charAt(0).toUpperCase();
     els.edithStatus.innerHTML = '<span class="dot dot--green"></span> מחוברת ומוכנה';
     els.edithStatus.classList.remove("status-pill--offline");
-    speakGreeting(greeting);
+    speakGreeting();
   } catch {
     isAuthenticated = false;
     els.authStatus.innerHTML = `<a href="${API_BASE}/auth/google/login">התחבר עם Google</a>`;
