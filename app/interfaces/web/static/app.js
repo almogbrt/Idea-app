@@ -2005,9 +2005,6 @@ function renderDailyCashFlow(daily) {
         : "ב־14 הימים הקרובים, לפי 'מעקב הכנסות'",
       "good",
     ),
-    daily.first_negative_day
-      ? cashPoint("מינוס ב־14 הימים", formatDayLabel(daily.first_negative_day), "בתוך 14 הימים הקרובים", "danger")
-      : cashPoint("מינוס ב־14 הימים", "לא ב־14 הימים", "", "good"),
     cashPoint(
       "השפל בתקופה",
       formatShekel(daily.lowest_balance),
@@ -2110,27 +2107,12 @@ function renderCashPanel(forecast, current, outlook) {
   els.cashPanelSheet.hidden = !forecast.sheet_url;
 
   const balance = current.projected_balance;
-  const negative = outlook.firstNegative;
   els.cashPanelPoints.replaceChildren(
     cashPoint(
       `יתרה צפויה בסוף ${current.month}`,
       formatShekel(balance),
       balance !== null && balance < 0 ? "החודש נגמר במינוס" : "",
       balance !== null && balance < 0 ? "danger" : "good",
-    ),
-    negative
-      ? cashPoint(
-          "יורדים למינוס",
-          negative.month,
-          `יתרה צפויה ${formatShekel(negative.projected_balance)}`,
-          "danger",
-        )
-      : cashPoint("יורדים למינוס", "לא בתחזית", "היתרה נשארת חיובית עד סוף התחזית", "good"),
-    cashPoint(
-      "הכנסה נדרשת לאיזון החודש",
-      formatShekel(current.breakeven_income),
-      "לפני מע״מ",
-      "",
     ),
   );
   els.cashPanelMessage.hidden = true;
