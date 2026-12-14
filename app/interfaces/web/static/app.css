@@ -2448,19 +2448,6 @@ body[data-app-mode="focus"] #side-panel {
   color: var(--danger);
 }
 
-.daily-cash-size-btn {
-  margin-inline-start: auto;
-}
-
-.daily-cash--compact .daily-cash-row--quiet:not(.daily-cash-row--edge) {
-  display: none;
-}
-
-.daily-cash--compact .daily-cash-table td {
-  padding-top: 6px;
-  padding-bottom: 6px;
-}
-
 .client-trello-link {
   display: flex;
   flex-direction: column;
@@ -2483,4 +2470,18 @@ body[data-app-mode="focus"] #side-panel {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.daily-cash-more {
+  margin-top: 8px;
+}
+
+.daily-cash-more > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 6px 0;
+}
+
+#cash-panel .daily-cash-summary:empty {
+  display: none;
 }

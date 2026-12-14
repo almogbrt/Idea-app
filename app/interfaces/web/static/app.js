@@ -127,8 +127,9 @@ const els = {
   dailyCashSummary: document.getElementById("daily-cash-summary"),
   dailyCashOverdue: document.getElementById("daily-cash-overdue"),
   dailyCashBody: document.getElementById("daily-cash-body"),
-  dailyCash: document.getElementById("daily-cash"),
-  dailyCashSizeBtn: document.getElementById("daily-cash-size-btn"),
+  dailyCashMore: document.getElementById("daily-cash-more"),
+  dailyCashMoreLabel: document.getElementById("daily-cash-more-label"),
+  dailyCashMoreBody: document.getElementById("daily-cash-more-body"),
   dailyCashMessage: document.getElementById("daily-cash-message"),
   trelloBoard: document.getElementById("trello-board"),
   trelloEmpty: document.getElementById("trello-empty"),
@@ -2005,8 +2006,8 @@ function renderDailyCashFlow(daily) {
       "good",
     ),
     daily.first_negative_day
-      ? cashPoint("יורדים למינוס", formatDayLabel(daily.first_negative_day), "בתוך 14 הימים הקרובים", "danger")
-      : cashPoint("יורדים למינוס", "לא ב־14 הימים", "", "good"),
+      ? cashPoint("מינוס ב־14 הימים", formatDayLabel(daily.first_negative_day), "בתוך 14 הימים הקרובים", "danger")
+      : cashPoint("מינוס ב־14 הימים", "לא ב־14 הימים", "", "good"),
     cashPoint(
       "השפל בתקופה",
       formatShekel(daily.lowest_balance),
@@ -2024,12 +2025,10 @@ function renderDailyCashFlow(daily) {
     els.dailyCashOverdue.hidden = true;
   }
 
-  els.dailyCashBody.replaceChildren(
-    ...daily.days.map((d, index) => {
+  const rows = daily.days.map((d, index) => {
       const row = document.createElement("tr");
       if (index === 0) row.classList.add("forecast-row--current");
       if (!d.events.length) row.classList.add("daily-cash-row--quiet");
-      if (index === 0 || index === daily.days.length - 1) row.classList.add("daily-cash-row--edge");
 
       const dayCell = document.createElement("td");
       dayCell.textContent = index === 0 ? `היום · ${formatDayLabel(d.day)}` : formatDayLabel(d.day);
@@ -2053,23 +2052,15 @@ function renderDailyCashFlow(daily) {
 
       row.append(dayCell, eventsCell, balanceCell);
       return row;
-    }),
-  );
+    });
+  // Today + the next 3 days stay visible; the rest go in a drawer.
+  els.dailyCashBody.replaceChildren(...rows.slice(0, DAILY_CASH_VISIBLE_DAYS));
+  const more = rows.slice(DAILY_CASH_VISIBLE_DAYS);
+  els.dailyCashMoreBody.replaceChildren(...more);
+  els.dailyCashMoreLabel.textContent = `עוד ${more.length} ימים`;
+  els.dailyCashMore.hidden = more.length === 0;
 }
-
-// Compact by default: only today, days with movements and the last day.
-// "הרחב" shows all 15 days; the choice is remembered.
-const DAILY_CASH_EXPANDED_STORAGE_KEY = "idea_os_daily_cash_expanded";
-function applyDailyCashSize(expanded) {
-  els.dailyCash.classList.toggle("daily-cash--compact", !expanded);
-  els.dailyCashSizeBtn.textContent = expanded ? "מזער" : "הרחב";
-}
-applyDailyCashSize(localStorage.getItem(DAILY_CASH_EXPANDED_STORAGE_KEY) === "true");
-els.dailyCashSizeBtn.addEventListener("click", () => {
-  const expanded = els.dailyCash.classList.contains("daily-cash--compact");
-  localStorage.setItem(DAILY_CASH_EXPANDED_STORAGE_KEY, String(expanded));
-  applyDailyCashSize(expanded);
-});
+const DAILY_CASH_VISIBLE_DAYS = 4;
 
 // Warnings look only from the current month forward — a month that already
 // passed in the red isn't a warning anymore.
