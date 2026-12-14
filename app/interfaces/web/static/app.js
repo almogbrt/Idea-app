@@ -1859,6 +1859,11 @@ function loadCashFlowForecast() {
   return cashFlowForecastInFlight;
 }
 
+function totalWithOwnerDraw(month) {
+  if (month.total_payments === null && month.owner_draw === null) return null;
+  return Math.abs(month.total_payments || 0) + Math.abs(month.owner_draw || 0);
+}
+
 async function fetchAndRenderCashFlowForecast() {
   try {
     const forecast = await apiFetch("/finance/cash-flow/forecast");
@@ -1876,6 +1881,8 @@ async function fetchAndRenderCashFlowForecast() {
       forecastStat("יתרת פתיחה", formatShekel(current.opening_balance), toneFor(current.opening_balance)),
       forecastStat("תקבולים", formatShekel(current.total_receipts), "income"),
       forecastStat("תשלומים", formatShekel(current.total_payments), "expense"),
+      // Owner draw sits below net flow in the sheet, so it isn't in "סה״כ תשלומים".
+      forecastStat("הוצאות כולל שכר בעלים", formatShekel(totalWithOwnerDraw(current)), "expense"),
       forecastStat("יתרה צפויה בסוף החודש", formatShekel(current.projected_balance), toneFor(current.projected_balance)),
       forecastStat("הכנסה נדרשת לאיזון", formatShekel(current.breakeven_income)),
       ...(next
