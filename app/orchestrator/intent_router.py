@@ -9,6 +9,7 @@ it produces a final natural-language answer.
 
 from __future__ import annotations
 
+import json
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -25,6 +26,50 @@ from app.orchestrator.agent_registry import AgentRegistry
 logger = get_logger(__name__)
 
 MAX_TOOL_ITERATIONS = 8
+
+# Actions that leave the system or can't be taken back. The router never runs
+# one of these on the model's word alone: the first call only returns a
+# preview, and the exact same call runs only after the owner's *next* message
+# (the model must judge that message to be a yes).
+APPROVAL_REQUIRED_TOOLS = frozenset(
+    {
+        "gmail_send_email",
+        "whatsapp_send_message",
+        "calendar_delete_event",
+        "drive_share_file",
+        "workspace_delete_client",
+        "trello_archive_card",
+    }
+)
+AWAITING_APPROVAL_PREFIX = "AWAITING_APPROVAL:"
+
+
+def _call_key(tool_name: str, arguments: dict[str, object]) -> str:
+    return tool_name + json.dumps(arguments, sort_keys=True, ensure_ascii=False, default=str)
+
+
+def approved_call_keys(conversation: list[LLMMessage]) -> set[str]:
+    """Calls held for approval in the assistant turn right before the owner's
+    latest message. Older proposals don't count: the owner's reply must come
+    directly after the proposal it approves."""
+    users = [i for i, m in enumerate(conversation) if m.role == MessageRole.USER]
+    if len(users) < 2:
+        return set()
+    start, end = users[-2], users[-1]
+    calls = {
+        call.id: call
+        for m in conversation[start:end]
+        if m.role == MessageRole.ASSISTANT
+        for call in m.tool_calls
+    }
+    keys: set[str] = set()
+    for m in conversation[start:end]:
+        if m.role != MessageRole.TOOL or not m.content.startswith(AWAITING_APPROVAL_PREFIX):
+            continue
+        call = calls.get(m.tool_call_id or "")
+        if call is not None:
+            keys.add(_call_key(call.tool_name, call.arguments))
+    return keys
 
 
 @dataclass(slots=True)
@@ -63,6 +108,7 @@ class IntentRouter:
         tools = self._registry.all_tool_definitions()
         tool_calls_made: list[ToolCall] = []
         trace_messages: list[LLMMessage] = []
+        approved = approved_call_keys(messages)
 
         for iteration in range(MAX_TOOL_ITERATIONS):
             response = await self._llm.generate(
@@ -93,7 +139,9 @@ class IntentRouter:
             trace_messages.append(assistant_message)
 
             for call in response.tool_calls:
-                result = await self._execute_tool(call, context)
+                result = self._hold_for_approval(call, approved)
+                if result is None:
+                    result = await self._execute_tool(call, context)
                 tool_calls_made.append(call)
                 tool_message = LLMMessage(
                     role=MessageRole.TOOL,
@@ -106,6 +154,29 @@ class IntentRouter:
         logger.error("max_tool_iterations_exceeded", conversation_id=str(context.conversation_id))
         raise ExternalServiceError(
             "Edith could not complete the request within the allowed tool-call budget."
+        )
+
+    @staticmethod
+    def _hold_for_approval(call: ToolCall, approved: set[str]) -> ToolResult | None:
+        """`None` lets the call run; otherwise a result telling the model to
+        ask the owner first. Each approval is good for one run."""
+        if call.tool_name not in APPROVAL_REQUIRED_TOOLS:
+            return None
+        key = _call_key(call.tool_name, call.arguments)
+        if key in approved:
+            approved.discard(key)
+            return None
+        logger.info("tool_held_for_approval", tool=call.tool_name)
+        return ToolResult(
+            tool_call_id=call.id,
+            tool_name=call.tool_name,
+            content=(
+                f"{AWAITING_APPROVAL_PREFIX} NOT executed. This action needs the owner's explicit "
+                "approval. Show the owner exactly what will happen (recipient, subject and full "
+                "text / which event / which file and with whom / which card) and ask for a yes. "
+                "Only if the owner's next message approves it, call this tool again with exactly "
+                "the same arguments. If anything changes, propose again."
+            ),
         )
 
     async def _execute_tool(self, call: ToolCall, context: ToolExecutionContext) -> ToolResult:
