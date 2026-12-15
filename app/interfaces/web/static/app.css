@@ -84,8 +84,7 @@ input {
 }
 
 #sidebar,
-#main,
-#side-panel {
+#main {
   direction: rtl;
 }
 
@@ -1289,13 +1288,6 @@ input {
 
 /* ---------- Side panel ---------- */
 
-#side-panel {
-  width: 280px;
-  flex-shrink: 0;
-  border-inline-start: 1px solid var(--border);
-  padding: 24px 18px;
-}
-
 .edith-card {
   background: var(--panel-bg);
   border: 1px solid var(--border);
@@ -1858,12 +1850,6 @@ input {
 
 /* ---------- Responsive ---------- */
 
-@media (max-width: 1100px) {
-  #side-panel {
-    display: none;
-  }
-}
-
 @media (max-width: 800px) {
 
   #main {
@@ -2124,8 +2110,7 @@ input {
 }
 
 body[data-app-mode="focus"] #sidebar,
-body[data-app-mode="focus"] #topbar,
-body[data-app-mode="focus"] #side-panel {
+body[data-app-mode="focus"] #topbar {
   display: none;
 }
 
