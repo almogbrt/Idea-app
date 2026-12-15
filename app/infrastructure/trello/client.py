@@ -253,6 +253,30 @@ class TrelloClient(TrelloPort):
         data = cast(dict[str, Any], raw)
         return TrelloList(id=str(data["id"]), name=str(data.get("name", name)), cards=[])
 
+    async def add_checklist_item(self, card_id: str, name: str) -> bool:
+        await self._ensure_credentials()
+        if not self.configured:
+            return False
+        async with httpx.AsyncClient(base_url=self._base_url, timeout=_TIMEOUT_SECONDS) as http:
+            checklists = cast(
+                list[dict[str, Any]],
+                await self._get(http, f"/cards/{card_id}/checklists", {"fields": "id,pos"}),
+            )
+            if checklists:
+                checklist_id = str(min(checklists, key=lambda c: c.get("pos", 0))["id"])
+            else:
+                created = await self._request(
+                    http, "POST", f"/cards/{card_id}/checklists", {"name": "משימות"}
+                )
+                checklist_id = str(cast(dict[str, Any], created)["id"])
+            await self._request(
+                http,
+                "POST",
+                f"/checklists/{checklist_id}/checkItems",
+                {"name": name, "pos": "bottom"},
+            )
+        return True
+
     async def move_card(self, card_id: str, list_id: str) -> bool:
         await self._ensure_credentials()
         if not self.configured:

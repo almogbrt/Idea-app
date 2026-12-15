@@ -1754,39 +1754,8 @@ input {
   outline: none;
 }
 
-.client-modal-new-task input[type="datetime-local"] {
-  flex: 1 1 170px;
-  min-width: 170px;
-}
-
 .client-modal-new-task input:focus {
   border-color: var(--purple);
-}
-
-.client-modal-new-project {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 8px;
-}
-
-.client-modal-new-project input,
-.client-modal-new-project select {
-  flex: 2 1 160px;
-  min-width: 140px;
-  padding: 12px 16px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text);
-  font-size: 15px;
-  font-family: inherit;
-}
-
-.client-modal-new-project input:focus,
-.client-modal-new-project select:focus {
-  border-color: var(--purple);
-  outline: none;
 }
 
 .project-type-select {

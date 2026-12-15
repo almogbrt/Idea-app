@@ -48,3 +48,9 @@ class TrelloPort(ABC):
         """Adds a list at the right end of the board. `None` when Trello
         isn't configured."""
         raise NotImplementedError
+
+    @abstractmethod
+    async def add_checklist_item(self, card_id: str, name: str) -> bool:
+        """Adds an item to the card's first checklist (creating a "משימות"
+        checklist when the card has none). False when not configured."""
+        raise NotImplementedError

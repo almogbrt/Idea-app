@@ -55,22 +55,14 @@ const els = {
   clientModalAttachments: document.getElementById("client-modal-attachments"),
   clientModalAttachmentsEmpty: document.getElementById("client-modal-attachments-empty"),
   clientModalAttachmentInput: document.getElementById("client-modal-attachment-input"),
-  clientModalProjects: document.getElementById("client-modal-projects"),
   clientModalTrelloSelect: document.getElementById("client-modal-trello-select"),
   clientModalTrello: document.getElementById("client-modal-trello"),
+  clientModalTrelloTask: document.getElementById("client-modal-trello-task"),
+  clientModalTrelloTaskAdd: document.getElementById("client-modal-trello-task-add"),
   clientModalSave: document.getElementById("client-modal-save"),
   clientModalCancel: document.getElementById("client-modal-cancel"),
   clientModalDelete: document.getElementById("client-modal-delete"),
   clientModalNewMeetingBtn: document.getElementById("client-modal-new-meeting-btn"),
-  clientModalNewProjectName: document.getElementById("client-modal-new-project-name"),
-  clientModalNewProjectType: document.getElementById("client-modal-new-project-type"),
-  clientModalNewProjectAdd: document.getElementById("client-modal-new-project-add"),
-  clientModalNewTaskTitle: document.getElementById("client-modal-new-task-title"),
-  clientModalNewTaskStartAt: document.getElementById("client-modal-new-task-start-at"),
-  clientModalNewTaskDueAt: document.getElementById("client-modal-new-task-due-at"),
-  clientModalNewTaskCategory: document.getElementById("client-modal-new-task-category"),
-  clientModalNewTaskUrgency: document.getElementById("client-modal-new-task-urgency"),
-  clientModalNewTaskAdd: document.getElementById("client-modal-new-task-add"),
   newTaskBtn: document.getElementById("new-task-btn"),
   newTaskModal: document.getElementById("new-task-modal"),
   newTaskTitle: document.getElementById("new-task-title"),
@@ -722,7 +714,6 @@ async function openClientModal(clientId) {
     els.clientEditPhone.value = detail.client.phone || "";
     els.clientEditNotes.value = detail.client.notes || "";
 
-    renderClientModalProjectGroups(detail.projects, detail.tasks);
     renderClientModalAttachments(detail.attachments);
     renderClientTrello(detail.client);
 
@@ -776,179 +767,6 @@ function buildClientModalTaskRow(task) {
   row.appendChild(deleteBtn);
   return row;
 }
-
-function buildClientModalProjectGroup(project, tasks) {
-  const group = document.createElement("div");
-  group.className = "client-modal-project-group";
-  const header = document.createElement("div");
-  header.className = project
-    ? "client-modal-project-header"
-    : "client-modal-project-header client-modal-project-header--none";
-
-  const titleSpan = document.createElement("span");
-  titleSpan.textContent = project ? project.name : "ללא פרויקט";
-  header.appendChild(titleSpan);
-
-  if (project) {
-    const typeSelect = document.createElement("select");
-    typeSelect.className = "project-type-select";
-    for (const [value, label] of Object.entries(PROJECT_TYPE_LABELS)) {
-      const opt = document.createElement("option");
-      opt.value = value;
-      opt.textContent = label;
-      if (value === project.type) opt.selected = true;
-      typeSelect.appendChild(opt);
-    }
-    typeSelect.addEventListener("change", async () => {
-      try {
-        await apiFetch(`/projects/${project.id}/type`, {
-          method: "PATCH",
-          body: JSON.stringify({ type: typeSelect.value }),
-        });
-        loadClients();
-      } catch (err) {
-        alert(err.message);
-      }
-    });
-    header.appendChild(typeSelect);
-
-    const deleteBtn = document.createElement("button");
-    deleteBtn.type = "button";
-    deleteBtn.className = "task-delete-btn";
-    deleteBtn.title = "מחיקת פרויקט";
-    deleteBtn.textContent = "✕";
-    deleteBtn.addEventListener("click", async () => {
-      if (
-        !confirm(
-          `למחוק את הפרויקט "${project.name}"? המשימות שלו יישארו, רק הקישור לפרויקט יוסר.`
-        )
-      ) {
-        return;
-      }
-      try {
-        await apiFetch(`/projects/${project.id}`, { method: "DELETE" });
-        loadTasks();
-        loadClients();
-        openClientModal(currentClientId);
-      } catch (err) {
-        alert(err.message);
-      }
-    });
-    header.appendChild(deleteBtn);
-  }
-
-  group.appendChild(header);
-
-  const tasksContainer = document.createElement("div");
-  tasksContainer.className = "client-modal-list";
-  if (tasks.length) {
-    for (const task of tasks) {
-      tasksContainer.appendChild(buildClientModalTaskRow(task));
-    }
-  } else {
-    tasksContainer.innerHTML = '<div class="client-modal-list-empty">אין משימות בפרויקט הזה.</div>';
-  }
-  group.appendChild(tasksContainer);
-  return group;
-}
-
-function renderClientModalProjectGroups(projects, tasks) {
-  els.clientModalProjects.innerHTML = "";
-
-  const tasksByProject = new Map();
-  const unassignedTasks = [];
-  for (const task of tasks) {
-    if (task.project_id) {
-      if (!tasksByProject.has(task.project_id)) tasksByProject.set(task.project_id, []);
-      tasksByProject.get(task.project_id).push(task);
-    } else {
-      unassignedTasks.push(task);
-    }
-  }
-
-  if (!projects.length && !unassignedTasks.length) {
-    els.clientModalProjects.innerHTML =
-      '<div class="client-modal-list-empty">אין פרויקטים או משימות משויכים.</div>';
-    return;
-  }
-
-  for (const project of projects) {
-    const group = buildClientModalProjectGroup(project, tasksByProject.get(project.id) || []);
-    els.clientModalProjects.appendChild(group);
-  }
-
-  if (unassignedTasks.length) {
-    els.clientModalProjects.appendChild(buildClientModalProjectGroup(null, unassignedTasks));
-  }
-}
-
-els.clientModalNewProjectAdd.addEventListener("click", async () => {
-  const name = els.clientModalNewProjectName.value.trim();
-  const type = els.clientModalNewProjectType.value;
-  if (!name || !currentClientId) return;
-  try {
-    await apiFetch("/projects", {
-      method: "POST",
-      body: JSON.stringify({ name, client_id: currentClientId, type }),
-    });
-    els.clientModalNewProjectName.value = "";
-    loadClients();
-    openClientModal(currentClientId);
-  } catch (err) {
-    alert(err.message);
-  }
-});
-els.clientModalNewProjectName.addEventListener("keydown", (event) => {
-  if (event.key === "Enter") {
-    event.preventDefault();
-    els.clientModalNewProjectAdd.click();
-  }
-});
-
-els.clientModalNewTaskAdd.addEventListener("click", async () => {
-  const title = els.clientModalNewTaskTitle.value.trim();
-  const startValue = els.clientModalNewTaskStartAt.value;
-  const dueValue = els.clientModalNewTaskDueAt.value;
-  const category = els.clientModalNewTaskCategory.value;
-  if (!title || !currentClientId) return;
-  if (!startValue || !dueValue) {
-    alert("צריך להזין גם זמן התחלה וגם זמן סיום למשימה.");
-    return;
-  }
-  if (!category) {
-    alert("צריך לבחור סוג משימה — ניהולי או תפעולי.");
-    return;
-  }
-  try {
-    await apiFetch("/tasks", {
-      method: "POST",
-      body: JSON.stringify({
-        title,
-        client_id: currentClientId,
-        start_at: new Date(startValue).toISOString(),
-        due_at: new Date(dueValue).toISOString(),
-        category,
-        urgency: els.clientModalNewTaskUrgency.value || null,
-      }),
-    });
-    els.clientModalNewTaskTitle.value = "";
-    els.clientModalNewTaskStartAt.value = "";
-    els.clientModalNewTaskDueAt.value = "";
-    els.clientModalNewTaskCategory.value = "";
-    els.clientModalNewTaskUrgency.value = "";
-    loadTasks();
-    loadDashboardSummary();
-    openClientModal(currentClientId);
-  } catch (err) {
-    alert(err.message);
-  }
-});
-els.clientModalNewTaskTitle.addEventListener("keydown", (event) => {
-  if (event.key === "Enter") {
-    event.preventDefault();
-    els.clientModalNewTaskAdd.click();
-  }
-});
 
 els.clientModalNewMeetingBtn.addEventListener("click", () => {
   els.newEventModal.hidden = false;
@@ -2402,7 +2220,7 @@ async function renderClientTrello(client) {
     if (!found.card.checklists.some((c) => c.items.length)) {
       const empty = document.createElement("div");
       empty.className = "client-modal-list-empty";
-      empty.textContent = "אין צ'קליסט בכרטיס הזה. מוסיפים משימות בטרלו.";
+      empty.textContent = "אין עדיין משימות בכרטיס הזה. הוסף משימה למטה.";
       cardEl.append(empty);
     }
     box.append(cardEl);
@@ -2413,6 +2231,36 @@ async function renderClientTrello(client) {
     for (const card of found.list.cards) box.append(buildTrelloCard(card));
   }
 }
+
+// New task for the client, straight into Trello: a checklist item on the
+// linked card, or a new card when a whole list is linked.
+els.clientModalTrelloTaskAdd.addEventListener("click", async () => {
+  const name = els.clientModalTrelloTask.value.trim();
+  const ref = els.clientModalTrelloSelect.value;
+  if (!name) return;
+  if (!ref) {
+    alert("קודם בחר למעלה את כרטיס הלקוח בטרלו.");
+    return;
+  }
+  els.clientModalTrelloTaskAdd.disabled = true;
+  try {
+    await apiFetch("/trello/tasks", { method: "POST", body: JSON.stringify({ ref, name }) });
+    els.clientModalTrelloTask.value = "";
+    trelloBoardCache = null;
+    await loadTrelloBoard();
+    openClientModal(currentClientId);
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    els.clientModalTrelloTaskAdd.disabled = false;
+  }
+});
+els.clientModalTrelloTask.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    els.clientModalTrelloTaskAdd.click();
+  }
+});
 
 async function loadTrelloBoard() {
   try {
