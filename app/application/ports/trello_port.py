@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from app.domain.entities import TrelloBoard, TrelloCard
+from app.domain.entities import TrelloBoard, TrelloCard, TrelloList
 
 
 class TrelloPort(ABC):
@@ -41,4 +41,10 @@ class TrelloPort(ABC):
     @abstractmethod
     async def archive_card(self, card_id: str) -> bool:
         """Archives (closes) the card — never deletes it."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def create_list(self, name: str) -> TrelloList | None:
+        """Adds a list at the right end of the board. `None` when Trello
+        isn't configured."""
         raise NotImplementedError

@@ -8,6 +8,7 @@ from app.agents.trello.tools import (
     ArchiveTrelloCardTool,
     CompleteTrelloCardTool,
     CreateTrelloCardTool,
+    CreateTrelloListTool,
     GetTrelloBoardTool,
     MoveTrelloCardTool,
 )
@@ -125,3 +126,15 @@ async def test_complete_and_archive_by_id() -> None:
     await ArchiveTrelloCardTool(trello).execute({"card": "c1"}, _ctx())
     assert trello.completed == ["c3"]
     assert trello.archived == ["c1"]
+
+
+async def test_create_list_new_and_existing() -> None:
+    trello = _BoardTrello(_board())
+    created = json.loads(
+        (await CreateTrelloListTool(trello).execute({"name": " לקוח חדש "}, _ctx())).content
+    )
+    assert created["created_list"] == "לקוח חדש"
+    existing = json.loads(
+        (await CreateTrelloListTool(trello).execute({"name": "בהשהייה"}, _ctx())).content
+    )
+    assert existing == {"already_exists": "בהשהייה", "id": "l3"}

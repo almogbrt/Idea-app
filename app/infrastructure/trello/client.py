@@ -2,7 +2,8 @@
 
 One Trello account for the whole app (Almog's own board), configured via an
 API key + token in `Settings`. Reads the board and cards; writes are limited
-to creating, moving, completing and archiving cards (never deleting).
+to creating lists and creating, moving, completing and archiving cards
+(never deleting).
 """
 
 from __future__ import annotations
@@ -240,6 +241,17 @@ class TrelloClient(TrelloPort):
         async with httpx.AsyncClient(base_url=self._base_url, timeout=_TIMEOUT_SECONDS) as http:
             raw = await self._request(http, "POST", "/cards", params)
         return _parse_card(cast(dict[str, Any], raw))
+
+    async def create_list(self, name: str) -> TrelloList | None:
+        await self._ensure_credentials()
+        if not self.configured:
+            return None
+        async with httpx.AsyncClient(base_url=self._base_url, timeout=_TIMEOUT_SECONDS) as http:
+            raw = await self._request(
+                http, "POST", f"/boards/{self._board_id}/lists", {"name": name, "pos": "bottom"}
+            )
+        data = cast(dict[str, Any], raw)
+        return TrelloList(id=str(data["id"]), name=str(data.get("name", name)), cards=[])
 
     async def move_card(self, card_id: str, list_id: str) -> bool:
         await self._ensure_credentials()
