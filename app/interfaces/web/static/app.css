@@ -142,12 +142,15 @@ input {
 }
 
 .logo-img {
-  width: 44px;
-  height: 44px;
+  width: 64px;
+  height: 64px;
   object-fit: contain;
   border-radius: 50%;
+  background: #000;
+  padding: 3px;
+  box-sizing: border-box;
   display: block;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .logo-wordmark {
