@@ -1105,6 +1105,19 @@ class FakeTrelloPort(TrelloPort):
         self.completed.append(card_id)
         return True
 
+    async def create_card(
+        self, list_id: str, name: str, description: str = "", due: str | None = None
+    ) -> TrelloCard | None:
+        card = make_trello_card(f"new{len(self.cards)}", name)
+        self.cards[card.id] = card
+        return card
+
+    async def move_card(self, card_id: str, list_id: str) -> bool:
+        return True
+
+    async def archive_card(self, card_id: str) -> bool:
+        return True
+
 
 def make_trello_card(card_id: str = "card1", name: str = "BARON'S — הדרכת צוות") -> TrelloCard:
     return TrelloCard(

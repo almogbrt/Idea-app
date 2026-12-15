@@ -370,6 +370,7 @@ class Container:
             self.google_api_client_factory,
             self.workspace_service,
             self.whatsapp_service,
+            self.trello_client,
             self.agent_registry,
         )
         logger.info("agents_bootstrapped", agents=self.agent_registry.list_agents())

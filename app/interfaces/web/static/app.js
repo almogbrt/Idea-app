@@ -218,6 +218,11 @@ const TOOL_LABELS = {
   workspace_update_task_status: "עדכן סטטוס משימה",
   workspace_set_task_due_date: "עדכן תאריך יעד למשימה",
   workspace_list_tasks: "הציג משימות",
+  trello_get_board: "בדק את הלוח בטרלו",
+  trello_create_card: "יצר כרטיס בטרלו",
+  trello_move_card: "העביר כרטיס בטרלו",
+  trello_complete_card: "סימן משימה כבוצעה בטרלו",
+  trello_archive_card: "ארכב כרטיס בטרלו",
 };
 
 // Cloud Run answers 502/503/504 while an instance starts or restarts; a

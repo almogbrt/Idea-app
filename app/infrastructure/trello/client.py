@@ -1,8 +1,8 @@
 """Thin wrapper around the Trello REST API.
 
 One Trello account for the whole app (Almog's own board), configured via an
-API key + token in `Settings`. Reads the board and cards; the only write is
-marking a card complete when its My Day task is finished.
+API key + token in `Settings`. Reads the board and cards; writes are limited
+to creating, moving, completing and archiving cards (never deleting).
 """
 
 from __future__ import annotations
@@ -224,6 +224,37 @@ class TrelloClient(TrelloPort):
             return False
         async with httpx.AsyncClient(base_url=self._base_url, timeout=_TIMEOUT_SECONDS) as http:
             await self._request(http, "PUT", f"/cards/{card_id}", {"dueComplete": "true"})
+        return True
+
+    async def create_card(
+        self, list_id: str, name: str, description: str = "", due: str | None = None
+    ) -> TrelloCard | None:
+        await self._ensure_credentials()
+        if not self.configured:
+            return None
+        params = {"idList": list_id, "name": name, "pos": "bottom", "fields": _CARD_FIELDS}
+        if description:
+            params["desc"] = description
+        if due:
+            params["due"] = due
+        async with httpx.AsyncClient(base_url=self._base_url, timeout=_TIMEOUT_SECONDS) as http:
+            raw = await self._request(http, "POST", "/cards", params)
+        return _parse_card(cast(dict[str, Any], raw))
+
+    async def move_card(self, card_id: str, list_id: str) -> bool:
+        await self._ensure_credentials()
+        if not self.configured:
+            return False
+        async with httpx.AsyncClient(base_url=self._base_url, timeout=_TIMEOUT_SECONDS) as http:
+            await self._request(http, "PUT", f"/cards/{card_id}", {"idList": list_id})
+        return True
+
+    async def archive_card(self, card_id: str) -> bool:
+        await self._ensure_credentials()
+        if not self.configured:
+            return False
+        async with httpx.AsyncClient(base_url=self._base_url, timeout=_TIMEOUT_SECONDS) as http:
+            await self._request(http, "PUT", f"/cards/{card_id}", {"closed": "true"})
         return True
 
     async def _get(self, http: httpx.AsyncClient, path: str, params: dict[str, str]) -> Any:
