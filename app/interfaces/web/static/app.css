@@ -2485,3 +2485,45 @@ body[data-app-mode="focus"] #side-panel {
 #cash-panel .daily-cash-summary:empty {
   display: none;
 }
+
+.calendar-conflicts:not([hidden]) {
+  background: var(--gold-bg);
+  border-inline-start: 3px solid var(--danger);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.calendar-conflicts-title {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.calendar-conflicts ul {
+  margin: 0;
+  padding-inline-start: 18px;
+}
+
+.calendar-item--conflict {
+  border-color: var(--danger);
+}
+
+.calendar-item-tag {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: var(--border);
+  color: var(--text-muted);
+}
+
+.calendar-item-tag--idea {
+  background: var(--gold-bg);
+  color: var(--text);
+}
+
+.month-day-event--idea {
+  font-weight: 700;
+}

@@ -103,6 +103,7 @@ const els = {
   notificationsMarkAll: document.getElementById("notifications-mark-all"),
   notificationsWrap: document.querySelector(".notifications-wrap"),
   calendarList: document.getElementById("calendar-list"),
+  calendarConflicts: document.getElementById("calendar-conflicts"),
   calendarEmpty: document.getElementById("calendar-empty"),
   cashFlowCard: document.getElementById("cash-flow-card"),
   cashFlowEmpty: document.getElementById("cash-flow-empty"),
@@ -1730,24 +1731,108 @@ function addDays(date, days) {
   return d;
 }
 
+// All-day events come back as a bare date ("2026-12-15") — they don't
+// collide with anything, so conflict detection skips them.
+function isTimedEvent(event) {
+  return typeof event.start === "string" && event.start.includes("T");
+}
+
+// Pairs of timed events that overlap, earliest first.
+function findCalendarConflicts(events) {
+  const timed = events
+    .filter(isTimedEvent)
+    .map((e) => ({ event: e, start: new Date(e.start).getTime(), end: new Date(e.end).getTime() }))
+    .sort((a, b) => a.start - b.start);
+  const conflicts = [];
+  for (let i = 0; i < timed.length; i++) {
+    for (let j = i + 1; j < timed.length && timed[j].start < timed[i].end; j++) {
+      if (timed[j].end > timed[i].start) conflicts.push([timed[i].event, timed[j].event]);
+    }
+  }
+  return conflicts;
+}
+
+// "IDEA" when the title names a client (first word of the client's name) or
+// IDEA itself; everything else is personal. Hebrew one-letter prefixes
+// (ל/ב/ה/ו/מ/ש/כ) are allowed, so "לאלכס" still counts.
+const EVENT_PREFIXES = "ולבהמשכ";
+function calendarClientKeys(clients) {
+  const keys = new Set(["idea"]);
+  for (const c of clients || []) {
+    const first = (c.name || "").split(/[\s\-–—]+/).find(Boolean);
+    if (first && first.length >= 2) keys.add(first.toLowerCase());
+  }
+  return keys;
+}
+function classifyEvent(event, keys) {
+  const tokens = (event.summary || "").toLowerCase().split(/[^\p{L}\p{N}']+/u).filter(Boolean);
+  for (const token of tokens) {
+    if (keys.has(token)) return "IDEA";
+    if (token.length > 2 && EVENT_PREFIXES.includes(token[0]) && keys.has(token.slice(1))) return "IDEA";
+  }
+  return "אישי";
+}
+
+let calendarKeys = new Set(["idea"]);
+async function refreshCalendarKeys() {
+  try {
+    calendarKeys = calendarClientKeys(await apiFetch("/clients"));
+  } catch {
+    // keep the last known keys
+  }
+}
+
+function renderCalendarConflicts(conflicts) {
+  if (!conflicts.length) {
+    els.calendarConflicts.hidden = true;
+    return;
+  }
+  const title = document.createElement("div");
+  title.className = "calendar-conflicts-title";
+  title.textContent = `⚠ ${conflicts.length} התנגשויות ביומן ב־7 הימים הקרובים`;
+  const list = document.createElement("ul");
+  for (const [a, b] of conflicts) {
+    const item = document.createElement("li");
+    const day = new Date(a.start).toLocaleDateString("he-IL", { weekday: "short", day: "2-digit", month: "2-digit" });
+    const time = (e) => new Date(e.start).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
+    item.textContent = `${day}: ${a.summary} (${time(a)}) ↔ ${b.summary} (${time(b)})`;
+    list.append(item);
+  }
+  els.calendarConflicts.replaceChildren(title, list);
+  els.calendarConflicts.hidden = false;
+}
+
 async function loadCalendar() {
   try {
     const start = new Date();
-    const end = new Date(start.getTime() + 5 * 3600000);
-    const events = await apiFetch(
-      `/calendar/events?time_min=${encodeURIComponent(start.toISOString())}&time_max=${encodeURIComponent(end.toISOString())}`
-    );
+    const listEnd = new Date(start.getTime() + 5 * 3600000);
+    const weekEnd = addDays(start, 7);
+    const [weekEvents] = await Promise.all([
+      apiFetch(
+        `/calendar/events?time_min=${encodeURIComponent(start.toISOString())}&time_max=${encodeURIComponent(weekEnd.toISOString())}`
+      ),
+      refreshCalendarKeys(),
+    ]);
+    const conflicts = findCalendarConflicts(weekEvents);
+    renderCalendarConflicts(conflicts);
+    const conflicted = new Set(conflicts.flat().map((e) => e.id));
+    const events = weekEvents.filter((e) => new Date(e.start) < listEnd);
     els.calendarList.innerHTML = "";
     els.calendarEmpty.hidden = events.length > 0;
     for (const event of events) {
       const row = document.createElement("div");
       row.className = "calendar-item";
+      if (conflicted.has(event.id)) row.classList.add("calendar-item--conflict");
       const time = document.createElement("span");
       time.className = "calendar-item-time";
       time.textContent = formatEventTime(event.start, event.end);
       const summary = document.createElement("span");
       summary.className = "calendar-item-summary";
       summary.textContent = event.summary;
+      const project = classifyEvent(event, calendarKeys);
+      const tag = document.createElement("span");
+      tag.className = `calendar-item-tag calendar-item-tag--${project === "IDEA" ? "idea" : "personal"}`;
+      tag.textContent = project;
       const deleteBtn = document.createElement("button");
       deleteBtn.className = "icon-btn calendar-item-delete";
       deleteBtn.title = "מחק פגישה";
@@ -1764,6 +1849,7 @@ async function loadCalendar() {
       });
       row.appendChild(time);
       row.appendChild(summary);
+      row.appendChild(tag);
       row.appendChild(deleteBtn);
       els.calendarList.appendChild(row);
     }
@@ -2484,6 +2570,7 @@ async function renderMonthView() {
     for (const event of shown) {
       const eventEl = document.createElement("div");
       eventEl.className = "month-day-event";
+      if (classifyEvent(event, calendarKeys) === "IDEA") eventEl.classList.add("month-day-event--idea");
       eventEl.textContent = event.summary;
       cell.appendChild(eventEl);
     }
