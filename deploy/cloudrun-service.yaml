@@ -41,6 +41,11 @@ spec:
           env:
             - name: APP_ENV
               value: "production"
+            # Changes on every deploy, so each run creates a new revision — and
+            # secrets pinned to "latest" (e.g. a rotated API key) are re-read.
+            # Without it, redeploying the same commit was a silent no-op.
+            - name: DEPLOYED_AT
+              value: "DEPLOY_TIMESTAMP"
             # One async worker per 1-vCPU instance: blocking Google calls run in
             # threads, so a second process only doubled memory, and split the
             # in-process caches (Sheets reads, token-refresh locks) in two.

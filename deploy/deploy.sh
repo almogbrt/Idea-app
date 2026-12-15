@@ -47,6 +47,7 @@ sed \
   -e "s#\bREGION\b#${REGION}#g" \
   -e "s#\bIMAGE_TAG\b#${IMAGE_TAG}#g" \
   -e "s#\bSERVICE_URL\b#${SERVICE_URL}#g" \
+  -e "s#\bDEPLOY_TIMESTAMP\b#$(date -u +%Y%m%dT%H%M%SZ)#g" \
   deploy/cloudrun-service.yaml > "${RENDERED_MANIFEST}"
 
 echo "==> Deploying to Cloud Run"
