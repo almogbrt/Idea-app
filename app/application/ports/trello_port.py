@@ -6,7 +6,7 @@ from app.domain.entities import TrelloBoard, TrelloCard
 
 
 class TrelloPort(ABC):
-    """Read-only access to the owner's Trello board (single account, API
+    """Access to the owner's Trello board (single account, API
     key + token from settings — not per-user OAuth)."""
 
     @abstractmethod
@@ -23,4 +23,22 @@ class TrelloPort(ABC):
     async def complete_card(self, card_id: str) -> bool:
         """Marks the card complete (Almog's Butler rule then archives it).
         Returns False when Trello isn't configured."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def create_card(
+        self, list_id: str, name: str, description: str = "", due: str | None = None
+    ) -> TrelloCard | None:
+        """Creates a card at the bottom of the list. `None` when Trello isn't
+        configured."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def move_card(self, card_id: str, list_id: str) -> bool:
+        """Moves the card to another list on the board."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def archive_card(self, card_id: str) -> bool:
+        """Archives (closes) the card — never deletes it."""
         raise NotImplementedError
