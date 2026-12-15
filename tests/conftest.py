@@ -74,6 +74,7 @@ from app.domain.entities import (
     ToolDefinition,
     TrelloBoard,
     TrelloCard,
+    TrelloList,
     User,
     WhatsAppDirection,
     WhatsAppMessage,
@@ -1114,6 +1115,9 @@ class FakeTrelloPort(TrelloPort):
 
     async def move_card(self, card_id: str, list_id: str) -> bool:
         return True
+
+    async def create_list(self, name: str) -> TrelloList | None:
+        return TrelloList(id=f"list{name}", name=name, cards=[])
 
     async def archive_card(self, card_id: str) -> bool:
         return True

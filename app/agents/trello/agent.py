@@ -4,6 +4,7 @@ from app.agents.trello.tools import (
     ArchiveTrelloCardTool,
     CompleteTrelloCardTool,
     CreateTrelloCardTool,
+    CreateTrelloListTool,
     GetTrelloBoardTool,
     MoveTrelloCardTool,
 )
@@ -23,6 +24,7 @@ class TrelloAgent(BaseAgent):
         return [
             GetTrelloBoardTool(self._trello),
             CreateTrelloCardTool(self._trello),
+            CreateTrelloListTool(self._trello),
             MoveTrelloCardTool(self._trello),
             CompleteTrelloCardTool(self._trello),
             ArchiveTrelloCardTool(self._trello),

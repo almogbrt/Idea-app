@@ -249,3 +249,31 @@ class ArchiveTrelloCardTool(_TrelloTool):
         card, lst = found
         await self._trello.archive_card(card.id)
         return _result(self.name, {"archived": card.name, "list": lst.name})
+
+
+class CreateTrelloListTool(_TrelloTool):
+    name = "trello_create_list"
+    description = (
+        "Create a new list (column) on the Trello board, e.g. for a new client or project. "
+        "If a list with the same name already exists, it is returned instead of a duplicate."
+    )
+    parameters_schema: dict[str, Any] = {
+        "type": "object",
+        "properties": {"name": {"type": "string", "description": "The new list's name."}},
+        "required": ["name"],
+    }
+
+    async def execute(self, arguments: dict[str, Any], context: ToolExecutionContext) -> ToolResult:
+        board = await self._board()
+        if board is None:
+            return _result(self.name, _NOT_CONFIGURED, error=True)
+        name = str(arguments["name"]).strip()
+        if not name:
+            return _result(self.name, "List name is empty.", error=True)
+        existing = [lst for lst in board.lists if _norm(lst.name) == _norm(name)]
+        if existing:
+            return _result(self.name, {"already_exists": existing[0].name, "id": existing[0].id})
+        created = await self._trello.create_list(name)
+        if created is None:
+            return _result(self.name, _NOT_CONFIGURED, error=True)
+        return _result(self.name, {"created_list": created.name, "id": created.id})

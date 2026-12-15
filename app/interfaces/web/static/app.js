@@ -220,6 +220,7 @@ const TOOL_LABELS = {
   workspace_list_tasks: "הציג משימות",
   trello_get_board: "בדק את הלוח בטרלו",
   trello_create_card: "יצר כרטיס בטרלו",
+  trello_create_list: "יצר רשימה בטרלו",
   trello_move_card: "העביר כרטיס בטרלו",
   trello_complete_card: "סימן משימה כבוצעה בטרלו",
   trello_archive_card: "ארכב כרטיס בטרלו",
