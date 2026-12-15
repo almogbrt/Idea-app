@@ -584,34 +584,9 @@
           <select id="client-modal-trello-select"></select>
         </label>
         <div id="client-modal-trello" class="client-modal-trello"></div>
-        <!-- Old in-app projects/tasks: Trello replaced them (single source of
-             truth). Kept hidden because the JS still wires these elements. -->
-        <div id="client-modal-projects" class="client-modal-project-groups" hidden></div>
-        <div class="client-modal-new-project" hidden>
-          <input id="client-modal-new-project-name" type="text" placeholder="פרויקט חדש..." autocomplete="off" />
-          <select id="client-modal-new-project-type">
-            <option value="consulting">ייעוץ</option>
-            <option value="mentoring">ליווי</option>
-            <option value="setup">הקמה</option>
-          </select>
-          <button id="client-modal-new-project-add" class="btn btn--ghost btn--small">הוספה</button>
-        </div>
-        <div class="client-modal-new-task" hidden>
-          <input id="client-modal-new-task-title" type="text" placeholder="משימה חדשה..." autocomplete="off" />
-          <input id="client-modal-new-task-start-at" type="datetime-local" title="זמן התחלה" required />
-          <input id="client-modal-new-task-due-at" type="datetime-local" title="זמן סיום" required />
-          <select id="client-modal-new-task-category" title="סוג משימה" required>
-            <option value="" disabled selected>סוג...</option>
-            <option value="managerial">ניהולי</option>
-            <option value="operational">תפעולי</option>
-          </select>
-          <select id="client-modal-new-task-urgency" title="דחיפות (לא חובה)">
-            <option value="">ללא דחיפות</option>
-            <option value="tracking">במעקב</option>
-            <option value="urgent">דחוף</option>
-            <option value="not_urgent">לא דחוף</option>
-          </select>
-          <button id="client-modal-new-task-add" class="btn btn--ghost btn--small">הוספה</button>
+        <div class="client-modal-new-task">
+          <input id="client-modal-trello-task" type="text" placeholder="משימה חדשה..." autocomplete="off" />
+          <button id="client-modal-trello-task-add" class="btn btn--ghost btn--small">הוספה</button>
         </div>
       </div>
       <div class="modal-actions modal-actions--split">

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class TrelloChecklistItemView(BaseModel):
@@ -38,3 +38,8 @@ class TrelloBoardView(BaseModel):
     url: str
     lists: list[TrelloListView]
     fetched_at: datetime
+
+
+class TrelloTaskRequest(BaseModel):
+    ref: str = Field(..., pattern=r"^(card|list):[0-9a-f]{24}$")
+    name: str = Field(..., min_length=1, max_length=500)
