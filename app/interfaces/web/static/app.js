@@ -34,7 +34,6 @@ const els = {
   listModalTitle: document.getElementById("list-modal-title"),
   listModalBody: document.getElementById("list-modal-body"),
   listModalClose: document.getElementById("list-modal-close"),
-  edithStatus: document.getElementById("edith-status"),
   shell: document.getElementById("shell"),
   sidebarToggle: document.getElementById("sidebar-toggle"),
   sidebarBackdrop: document.getElementById("sidebar-backdrop"),
@@ -365,14 +364,10 @@ async function checkAuth() {
     els.greetingSub.textContent = motivationalQuoteOfTheDay();
     els.userName.textContent = user.name;
     els.userAvatar.textContent = user.name.charAt(0).toUpperCase();
-    els.edithStatus.innerHTML = '<span class="dot dot--green"></span> מחוברת ומוכנה';
-    els.edithStatus.classList.remove("status-pill--offline");
     speakGreeting();
   } catch {
     isAuthenticated = false;
     els.authStatus.innerHTML = `<a href="${API_BASE}/auth/google/login">התחבר עם Google</a>`;
-    els.edithStatus.innerHTML = '<span class="dot"></span> לא מחוברת';
-    els.edithStatus.classList.add("status-pill--offline");
   }
 }
 
