@@ -277,3 +277,87 @@ class CreateTrelloListTool(_TrelloTool):
         if created is None:
             return _result(self.name, _NOT_CONFIGURED, error=True)
         return _result(self.name, {"created_list": created.name, "id": created.id})
+
+
+class AddTrelloTaskTool(_TrelloTool):
+    name = "trello_add_task"
+    description = (
+        "Add a task to an EXISTING Trello card — e.g. a client's card — as a checklist item. "
+        "Use this whenever the owner asks for a task for a client or project that already "
+        "has a card, instead of creating a new card. The card is matched by id or by (part "
+        "of) its name; if several cards match, ask the owner which one."
+    )
+    parameters_schema: dict[str, Any] = {
+        "type": "object",
+        "properties": {
+            "card": {"type": "string", "description": "Card id or (part of) its name."},
+            "task": {"type": "string", "description": "The task to add."},
+        },
+        "required": ["card", "task"],
+    }
+
+    async def execute(self, arguments: dict[str, Any], context: ToolExecutionContext) -> ToolResult:
+        board = await self._board()
+        if board is None:
+            return _result(self.name, _NOT_CONFIGURED, error=True)
+        task = str(arguments["task"]).strip()
+        if not task:
+            return _result(self.name, "Task is empty.", error=True)
+        found = find_card(board, str(arguments["card"]))
+        if isinstance(found, str):
+            return _result(self.name, found, error=True)
+        card, lst = found
+        open_items = [
+            item for checklist in card.checklists for item in checklist.items if not item.complete
+        ]
+        if any(_norm(item.name) == _norm(task) for item in open_items):
+            return _result(self.name, {"already_exists": task, "card": card.name})
+        if not await self._trello.add_checklist_item(card.id, task):
+            return _result(self.name, _NOT_CONFIGURED, error=True)
+        return _result(self.name, {"added": task, "card": card.name, "list": lst.name})
+
+
+class CompleteTrelloTaskTool(_TrelloTool):
+    name = "trello_complete_task"
+    description = (
+        "Mark one task (checklist item) on a Trello card as done — e.g. when the owner says "
+        "he finished a specific task for a client. The task is matched by (part of) its "
+        "text among the card's open checklist items. To finish a whole card, use "
+        "trello_complete_card instead."
+    )
+    parameters_schema: dict[str, Any] = {
+        "type": "object",
+        "properties": {
+            "card": {"type": "string", "description": "Card id or (part of) its name."},
+            "task": {"type": "string", "description": "The task's text (or part of it)."},
+        },
+        "required": ["card", "task"],
+    }
+
+    async def execute(self, arguments: dict[str, Any], context: ToolExecutionContext) -> ToolResult:
+        board = await self._board()
+        if board is None:
+            return _result(self.name, _NOT_CONFIGURED, error=True)
+        found = find_card(board, str(arguments["card"]))
+        if isinstance(found, str):
+            return _result(self.name, found, error=True)
+        card, _lst = found
+        open_items = [
+            item for checklist in card.checklists for item in checklist.items if not item.complete
+        ]
+        wanted = _norm(str(arguments["task"]))
+        matches = [item for item in open_items if _norm(item.name) == wanted] or [
+            item for item in open_items if wanted and wanted in _norm(item.name)
+        ]
+        if len(matches) != 1:
+            listed = "; ".join(item.name for item in (matches or open_items)) or "none"
+            reason = "matches several" if matches else "matches no"
+            return _result(
+                self.name,
+                f"'{arguments['task']}' {reason} open tasks on '{card.name}'. Open tasks: {listed}",
+                error=True,
+            )
+        item = matches[0]
+        if not await self._trello.complete_checklist_item(card.id, item.id):
+            return _result(self.name, _NOT_CONFIGURED, error=True)
+        return _result(self.name, {"completed_task": item.name, "card": card.name})

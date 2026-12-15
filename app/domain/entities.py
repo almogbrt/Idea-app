@@ -572,6 +572,7 @@ class CashFlowForecast:
 class TrelloChecklistItem:
     name: str
     complete: bool
+    id: str = ""
 
 
 @dataclass(slots=True)
