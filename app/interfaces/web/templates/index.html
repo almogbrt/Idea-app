@@ -13,14 +13,33 @@
   <link rel="stylesheet" href="/static/app.css?v={{ build_id }}" />
   <link rel="manifest" href="/static/manifest.json" />
   <meta name="theme-color" content="#7c3fb8" />
-  <link rel="icon" href="/static/icon-192.png" />
-  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png" />
+  <link rel="icon" href="/static/icon-v2-192.png" />
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon-v2.png" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="IDEA OS" />
 </head>
 <body>
+  <div id="app-splash" style="position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .4s ease">
+    <img src="/static/idea-logo.svg" alt="IDEA" style="width:min(62vw,62vh,360px);height:auto" />
+  </div>
+  <script>
+    (function () {
+      var shown = Date.now();
+      function hide() {
+        var el = document.getElementById("app-splash");
+        if (!el) return;
+        setTimeout(function () {
+          el.style.opacity = "0";
+          setTimeout(function () { el.remove(); }, 450);
+        }, Math.max(0, 900 - (Date.now() - shown)));
+      }
+      if (document.readyState === "complete") hide();
+      else window.addEventListener("load", hide);
+      setTimeout(hide, 4000);
+    })();
+  </script>
   <div id="shell">
     <div id="sidebar-backdrop"></div>
     <aside id="sidebar">
