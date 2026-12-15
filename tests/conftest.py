@@ -1093,6 +1093,7 @@ class FakeTrelloPort(TrelloPort):
         self.fail_complete = False
         self.checklist_items: list[tuple[str, str]] = []
         self.created_cards: list[tuple[str, str]] = []
+        self.completed_items: list[tuple[str, str]] = []
 
     async def get_board(self) -> TrelloBoard | None:
         return None
@@ -1127,6 +1128,10 @@ class FakeTrelloPort(TrelloPort):
 
     async def add_checklist_item(self, card_id: str, name: str) -> bool:
         self.checklist_items.append((card_id, name))
+        return True
+
+    async def complete_checklist_item(self, card_id: str, item_id: str) -> bool:
+        self.completed_items.append((card_id, item_id))
         return True
 
 

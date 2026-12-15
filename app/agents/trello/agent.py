@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from app.agents.trello.tools import (
+    AddTrelloTaskTool,
     ArchiveTrelloCardTool,
     CompleteTrelloCardTool,
+    CompleteTrelloTaskTool,
     CreateTrelloCardTool,
     CreateTrelloListTool,
     GetTrelloBoardTool,
@@ -24,6 +26,8 @@ class TrelloAgent(BaseAgent):
         return [
             GetTrelloBoardTool(self._trello),
             CreateTrelloCardTool(self._trello),
+            AddTrelloTaskTool(self._trello),
+            CompleteTrelloTaskTool(self._trello),
             CreateTrelloListTool(self._trello),
             MoveTrelloCardTool(self._trello),
             CompleteTrelloCardTool(self._trello),

@@ -60,6 +60,7 @@ def _parse_card(raw: dict[str, Any]) -> TrelloCard:
                 TrelloChecklistItem(
                     name=str(item.get("name", "")),
                     complete=item.get("state") == "complete",
+                    id=str(item.get("id", "")),
                 )
                 for item in sorted(checklist.get("checkItems", []), key=lambda i: i.get("pos", 0))
             ],
@@ -274,6 +275,16 @@ class TrelloClient(TrelloPort):
                 "POST",
                 f"/checklists/{checklist_id}/checkItems",
                 {"name": name, "pos": "bottom"},
+            )
+        return True
+
+    async def complete_checklist_item(self, card_id: str, item_id: str) -> bool:
+        await self._ensure_credentials()
+        if not self.configured:
+            return False
+        async with httpx.AsyncClient(base_url=self._base_url, timeout=_TIMEOUT_SECONDS) as http:
+            await self._request(
+                http, "PUT", f"/cards/{card_id}/checkItem/{item_id}", {"state": "complete"}
             )
         return True
 
