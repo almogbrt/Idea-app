@@ -330,3 +330,80 @@
     body.replaceChildren(...cards);
   });
 })();
+
+// Finance screen: projected month-end balance per month from the same
+// forecast the table shows. Months before the current one are history from
+// the sheet; the current one and later are forecast.
+(function () {
+  const box = document.getElementById("finance-months-chart");
+  if (!box) return;
+  const H = 180;
+
+  document.addEventListener("idea:forecast", (e) => {
+    if (!e.detail) {
+      box.replaceChildren();
+      return;
+    }
+    const { forecast, current } = e.detail;
+    const months = forecast.months.filter((m) => m.projected_balance !== null);
+    if (months.length < 2) {
+      box.replaceChildren();
+      return;
+    }
+    const currentKey = monthSortKey(current.month);
+    const values = months.map((m) => m.projected_balance);
+    const top = Math.max(0, ...values);
+    const bottom = Math.min(0, ...values);
+    const span = top - bottom || 1;
+    const zeroY = (top / span) * H;
+
+    const bars = document.createElement("div");
+    bars.className = "finance-chart-bars";
+    bars.style.setProperty("--chart-h", `${H}px`);
+    const zero = document.createElement("div");
+    zero.className = "finance-chart-zero";
+    zero.style.top = `${zeroY}px`;
+    bars.append(zero);
+
+    for (const m of months) {
+      const key = monthSortKey(m.month);
+      const kind = key < currentKey ? "past" : key === currentKey ? "current" : "future";
+      const v = m.projected_balance;
+      const col = document.createElement("div");
+      col.className = `finance-chart-col finance-chart-col--${kind}`;
+      const label = `${m.month}: ${formatShekel(v)}${kind === "past" ? " (עבר)" : kind === "current" ? " (החודש)" : " (תחזית)"}`;
+      col.title = label;
+      const track = document.createElement("div");
+      track.className = "finance-chart-track";
+      const bar = document.createElement("span");
+      bar.className = `finance-chart-bar${v < 0 ? " finance-chart-bar--neg" : ""}`;
+      const h = Math.max(2, (Math.abs(v) / span) * H);
+      bar.style.height = `${h}px`;
+      bar.style.top = `${v >= 0 ? zeroY - h : zeroY}px`;
+      track.append(bar);
+      const name = document.createElement("div");
+      name.className = "finance-chart-label";
+      name.textContent = m.month.slice(0, 2) + "/" + m.month.slice(-2);
+      col.append(track, name);
+      bars.append(col);
+    }
+
+    const lowest = months.reduce((a, b) => (b.projected_balance < a.projected_balance ? b : a));
+    const chart = document.createElement("figure");
+    chart.className = "finance-chart-figure";
+    chart.setAttribute("role", "img");
+    chart.setAttribute(
+      "aria-label",
+      `יתרה צפויה בסוף כל חודש, ${months.length} חודשים. הנמוכה: ${lowest.month}, ${formatShekel(lowest.projected_balance)}`,
+    );
+    const legend = document.createElement("figcaption");
+    legend.className = "finance-chart-legend";
+    legend.innerHTML =
+      '<span class="finance-key finance-key--past">חודשים שעברו (מהגיליון)</span>' +
+      '<span class="finance-key finance-key--current">החודש</span>' +
+      '<span class="finance-key finance-key--future">תחזית</span>' +
+      '<span class="finance-key finance-key--neg">מתחת לאפס</span>';
+    chart.append(bars, legend);
+    box.replaceChildren(chart);
+  });
+})();
