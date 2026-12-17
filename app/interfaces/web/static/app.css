@@ -3342,3 +3342,153 @@ body[data-app-mode="focus"] .page-tabs {
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: var(--space-sm);
 }
+
+/* ── Clients and client file (redesign stage 5) ───────────────────── */
+#clients-section {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+}
+
+.clients-grid {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--space-md);
+}
+
+.client-card {
+  padding: 40px 14px 18px;
+  background: var(--bg-surface);
+  border-color: var(--border-color);
+  border-radius: var(--radius-lg);
+  color: var(--text-primary);
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+.client-card:hover {
+  background: var(--bg-surface);
+  border-color: var(--brand-primary);
+  box-shadow: var(--shadow-md);
+}
+
+/* Health as a labelled pill, not a colour-only dot. */
+.client-card-health {
+  top: 12px;
+  inset-inline-start: 12px;
+  inset-inline-end: auto;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.client-card-health--green {
+  background: var(--green-bg);
+  color: var(--status-success);
+}
+
+.client-card-health--green::after {
+  content: "בשליטה";
+}
+
+.client-card-health--yellow {
+  background: var(--gold-bg);
+  color: var(--status-warning);
+}
+
+.client-card-health--yellow::after {
+  content: "יעד קרוב";
+}
+
+.client-card-health--red {
+  background: var(--danger-bg);
+  color: var(--status-danger);
+}
+
+.client-card-health--red::after {
+  content: "באיחור";
+}
+
+.client-card-name {
+  font-family: var(--font-heading);
+  font-size: 16px;
+}
+
+.client-card-tasks {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* Client file */
+.modal-card--wide {
+  width: min(760px, 94vw);
+}
+
+.client-modal-header {
+  padding-bottom: var(--space-md);
+}
+
+.client-tabs {
+  display: flex;
+  gap: var(--space-xs);
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: var(--space-md);
+  overflow-x: auto;
+}
+
+.client-tab {
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: 10px 14px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.client-tab:hover {
+  color: var(--text-primary);
+}
+
+.client-tab[aria-selected="true"] {
+  color: var(--text-primary);
+  border-bottom-color: var(--brand-primary);
+}
+
+.client-panel[hidden] {
+  display: none !important;
+}
+
+.client-modal-history.client-panel {
+  margin-top: 0;
+}
+
+.client-modal-history h4 {
+  font-family: var(--font-heading);
+  font-size: 15px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-primary);
+}
+
+/* Field edges need 3:1 against the card (WCAG 1.4.11). */
+.client-modal-fields input,
+.client-modal-fields textarea,
+.client-modal-history select,
+.client-modal-new-task input {
+  background: var(--bg-surface);
+  border: 1px solid #7F8E88;
+  border-radius: var(--radius-sm);
+}
+
+#client-modal-name {
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: 800;
+}

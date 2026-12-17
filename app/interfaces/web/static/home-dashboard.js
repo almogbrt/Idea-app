@@ -407,3 +407,37 @@
     box.replaceChildren(chart);
   });
 })();
+
+// Client file tabs: details / tasks and meetings / documents. Every field
+// and control stays where app.js expects it; the tabs only show one group
+// at a time, and the file opens on details each time.
+(function () {
+  const modal = document.getElementById("client-modal");
+  if (!modal) return;
+  const tabs = [...modal.querySelectorAll(".client-tab")];
+
+  function select(name, focus) {
+    for (const tab of tabs) {
+      const on = tab.dataset.clientTab === name;
+      tab.setAttribute("aria-selected", String(on));
+      tab.tabIndex = on ? 0 : -1;
+      document.getElementById(tab.getAttribute("aria-controls")).hidden = !on;
+      if (on && focus) tab.focus();
+    }
+  }
+
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => select(tab.dataset.clientTab));
+    tab.addEventListener("keydown", (e) => {
+      // RTL: the next tab is to the left.
+      const step = { ArrowLeft: 1, ArrowRight: -1, Home: -i, End: tabs.length - 1 - i }[e.key];
+      if (step === undefined) return;
+      e.preventDefault();
+      select(tabs[(i + step + tabs.length) % tabs.length].dataset.clientTab, true);
+    });
+  });
+
+  new MutationObserver(() => {
+    if (!modal.hidden) select("details");
+  }).observe(modal, { attributes: true, attributeFilter: ["hidden"] });
+})();

@@ -635,7 +635,12 @@
           </label>
         </div>
       </div>
-      <div class="client-modal-fields">
+      <div class="client-tabs" role="tablist" aria-label="תיק לקוח">
+        <button type="button" class="client-tab" role="tab" id="client-tab-details" aria-controls="client-panel-details" aria-selected="true" data-client-tab="details">פרטים</button>
+        <button type="button" class="client-tab" role="tab" id="client-tab-tasks" aria-controls="client-panel-tasks" aria-selected="false" tabindex="-1" data-client-tab="tasks">משימות ופגישות</button>
+        <button type="button" class="client-tab" role="tab" id="client-tab-files" aria-controls="client-panel-files" aria-selected="false" tabindex="-1" data-client-tab="files">מסמכים</button>
+      </div>
+      <div class="client-modal-fields client-panel" role="tabpanel" id="client-panel-details" aria-labelledby="client-tab-details">
         <label>שם
           <input id="client-edit-name" type="text" autocomplete="off" />
         </label>
@@ -649,7 +654,7 @@
           <textarea id="client-edit-notes" rows="3"></textarea>
         </label>
       </div>
-      <div class="client-modal-history">
+      <div class="client-modal-history client-panel" role="tabpanel" id="client-panel-files" aria-labelledby="client-tab-files" hidden>
         <div class="client-modal-section-heading">
           <h4>מסמכים ותמונות</h4>
           <label class="btn btn--ghost btn--small">
@@ -664,7 +669,7 @@
         </div>
       </div>
 
-      <div class="client-modal-history">
+      <div class="client-modal-history client-panel" role="tabpanel" id="client-panel-tasks" aria-labelledby="client-tab-tasks" hidden>
         <div class="client-modal-section-heading">
           <h4>משימות מטרלו</h4>
           <button id="client-modal-new-meeting-btn" class="btn btn--ghost btn--small">
