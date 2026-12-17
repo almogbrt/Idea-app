@@ -159,6 +159,11 @@ class ClientAttachmentModel(Base):
 
 
 class IncomeClientLinkModel(Base):
+    """Legacy and unused: it held manual Green Invoice client links, and the
+    Green Invoice integration was removed on 2026-12-17. The model stays so
+    the ORM metadata matches the database; dropping the table is a separate,
+    destructive migration that needs Almog's approval."""
+
     __tablename__ = "income_client_links"
     __table_args__ = (
         UniqueConstraint(

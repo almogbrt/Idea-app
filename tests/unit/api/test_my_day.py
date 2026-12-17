@@ -67,7 +67,6 @@ def _install_scope(client: TestClient) -> dict[str, object]:
         daily_plan_metrics=DailyPlanMetricsUseCase(
             plans_repo, sessions_repo, swaps_repo, tasks_repo
         ),
-        finance_overview=None,  # type: ignore[arg-type]
         cash_flow=None,  # type: ignore[arg-type]
         trello_tasks=TrelloTasksUseCase(tasks_repo, trello),
     )
