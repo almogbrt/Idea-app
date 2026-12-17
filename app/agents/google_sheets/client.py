@@ -65,7 +65,7 @@ class SheetsClient:
         self, user_id: uuid.UUID, spreadsheet_id: str, cell_range: str, values: list[list[str]]
     ) -> dict[str, Any]:
         service = await self._google_clients.sheets(user_id)
-        return await call_google_api(
+        result: dict[str, Any] = await call_google_api(
             lambda: service.spreadsheets()
             .values()
             .update(
@@ -77,12 +77,13 @@ class SheetsClient:
             .execute(),
             action="sheets.values.update",
         )
+        return result
 
     async def append_row(
         self, user_id: uuid.UUID, spreadsheet_id: str, cell_range: str, values: list[str]
     ) -> dict[str, Any]:
         service = await self._google_clients.sheets(user_id)
-        return await call_google_api(
+        result: dict[str, Any] = await call_google_api(
             lambda: service.spreadsheets()
             .values()
             .append(
@@ -95,12 +96,14 @@ class SheetsClient:
             .execute(),
             action="sheets.values.append",
         )
+        return result
 
     async def create_spreadsheet(self, user_id: uuid.UUID, title: str) -> dict[str, Any]:
         service = await self._google_clients.sheets(user_id)
-        return await call_google_api(
+        result: dict[str, Any] = await call_google_api(
             lambda: service.spreadsheets()
             .create(body={"properties": {"title": title}}, fields="spreadsheetId,spreadsheetUrl")
             .execute(),
             action="sheets.spreadsheets.create",
         )
+        return result

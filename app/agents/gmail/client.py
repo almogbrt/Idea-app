@@ -129,7 +129,8 @@ class GmailClient:
         mime_message["to"] = to
         mime_message["subject"] = subject
         raw = base64.urlsafe_b64encode(mime_message.as_bytes()).decode("utf-8")
-        return await call_google_api(
+        result: dict[str, Any] = await call_google_api(
             lambda: service.users().messages().send(userId="me", body={"raw": raw}).execute(),
             action="gmail.messages.send",
         )
+        return result

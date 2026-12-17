@@ -93,10 +93,11 @@ class CalendarClient:
         if attendees:
             body["attendees"] = [{"email": email} for email in attendees]
 
-        return await call_google_api(
+        result: dict[str, Any] = await call_google_api(
             lambda: service.events().insert(calendarId="primary", body=body).execute(),
             action="calendar.events.insert",
         )
+        return result
 
     async def delete_event(self, user_id: uuid.UUID, event_id: str) -> None:
         service = await self._google_clients.calendar(user_id)
