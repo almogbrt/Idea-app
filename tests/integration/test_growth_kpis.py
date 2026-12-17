@@ -265,3 +265,11 @@ async def test_alerts_raise_once(db_session: AsyncSession) -> None:
     setup.cache.data.clear()
     await setup.alerts.execute(NOW)
     assert await setup.alerts.execute(NOW) == 0
+
+    # Cache down: the lock is skipped and the run still happens, without
+    # raising anything twice (every alert is keyed).
+    async def _down(*_: object, **__: object) -> None:
+        raise ConnectionError("cache down")
+
+    setup.cache.get = _down  # type: ignore[method-assign]
+    assert await setup.alerts.execute(NOW) == 0
