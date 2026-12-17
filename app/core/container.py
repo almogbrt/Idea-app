@@ -36,6 +36,7 @@ from app.application.use_cases.authenticate_user import AuthenticateUserUseCase
 from app.application.use_cases.cash_flow import CashFlowUseCase
 from app.application.use_cases.check_reminders import CheckRemindersUseCase
 from app.application.use_cases.finance_overview import FinanceOverviewUseCase
+from app.application.use_cases.growth_crm import GrowthCrmUseCase
 from app.application.use_cases.manage_calendar import ManageCalendarUseCase
 from app.application.use_cases.manage_conversation import ManageConversationUseCase
 from app.application.use_cases.manage_daily_plan import (
@@ -84,6 +85,7 @@ from app.infrastructure.db.repositories.focus_session_repository import (
     SqlAlchemyFocusSessionRepository,
 )
 from app.infrastructure.db.repositories.goal_repository import SqlAlchemyGoalRepository
+from app.infrastructure.db.repositories.growth_repository import SqlAlchemyGrowthRepository
 from app.infrastructure.db.repositories.income_client_link_repository import (
     SqlAlchemyIncomeClientLinkRepository,
 )
@@ -161,6 +163,7 @@ class RequestScopedServices:
     finance_overview: FinanceOverviewUseCase
     cash_flow: CashFlowUseCase
     trello_tasks: TrelloTasksUseCase | None = None
+    growth_crm: GrowthCrmUseCase | None = None
 
 
 class Container:
@@ -357,6 +360,16 @@ class Container:
             ),
             cash_flow=CashFlowUseCase(self.cash_flow_port, self.cash_flow_forecast_port),
             trello_tasks=TrelloTasksUseCase(tasks_repo, self.trello_client),
+            growth_crm=(
+                GrowthCrmUseCase(
+                    SqlAlchemyGrowthRepository(session),
+                    clients_repo,
+                    projects_repo,
+                    self.trello_client,
+                )
+                if self.settings.growth_enabled
+                else None
+            ),
         )
 
     def build_user_repository(self, session: AsyncSession) -> SqlAlchemyUserRepository:

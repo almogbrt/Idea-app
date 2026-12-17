@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
 from pgvector.sqlalchemy import Vector
@@ -20,6 +21,8 @@ from sqlalchemy import (
     ForeignKey,
     Identity,
     Index,
+    Integer,
+    Numeric,
     String,
     UniqueConstraint,
     func,
@@ -349,4 +352,151 @@ class DailyPlanSwapModel(Base):
     new_task_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("tasks.id", ondelete="SET NULL"), nullable=True
     )
+    created_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())
+
+
+# --- GROWTH module (migration 0022) ------------------------------------------
+# Money columns are Numeric(12, 2) and always before VAT ("_net") unless named
+# otherwise. Rows are archived (`archived_at`), never hard-deleted.
+
+_MONEY = Numeric(12, 2)
+
+
+class GrowthProgramModel(Base):
+    __tablename__ = "growth_programs"
+    __table_args__ = (Index("ix_growth_programs_user_id", "user_id"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(255))
+    start_date: Mapped[date] = mapped_column(Date)
+    duration_days: Mapped[int] = mapped_column(Integer, server_default="60")
+    status: Mapped[str] = mapped_column(String(20), server_default="draft")
+    vat_rate: Mapped[Decimal] = mapped_column(Numeric(5, 4), server_default="0.18")
+    settings: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    notes: Mapped[str | None] = mapped_column(nullable=True)
+    created_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        _TIMESTAMPTZ, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class CampaignModel(Base):
+    __tablename__ = "campaigns"
+    __table_args__ = (
+        Index("ix_campaigns_user_id", "user_id"),
+        Index("ix_campaigns_program_id", "program_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    program_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("growth_programs.id", ondelete="SET NULL"), nullable=True
+    )
+    name: Mapped[str] = mapped_column(String(255))
+    channel: Mapped[str] = mapped_column(String(30))
+    is_paid: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    status: Mapped[str] = mapped_column(String(20), server_default="planned")
+    start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    planned_budget_net: Mapped[Decimal | None] = mapped_column(_MONEY, nullable=True)
+    external_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    archived_at: Mapped[datetime | None] = mapped_column(_TIMESTAMPTZ, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        _TIMESTAMPTZ, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class LeadModel(Base):
+    __tablename__ = "leads"
+    __table_args__ = (
+        Index("ix_leads_user_status", "user_id", "status"),
+        Index("ix_leads_user_phone", "user_id", "phone_normalized"),
+        Index("ix_leads_user_email", "user_id", "email"),
+        Index("ix_leads_user_follow_up", "user_id", "next_follow_up_at"),
+        Index("ix_leads_user_received", "user_id", "received_at"),
+        Index("ix_leads_campaign_id", "campaign_id"),
+        Index("ix_leads_program_id", "program_id"),
+        Index("ix_leads_client_id", "client_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    program_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("growth_programs.id", ondelete="SET NULL"), nullable=True
+    )
+    campaign_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("campaigns.id", ondelete="SET NULL"), nullable=True
+    )
+    client_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("clients.id", ondelete="SET NULL"), nullable=True
+    )
+    duplicate_of_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("leads.id", ondelete="SET NULL"), nullable=True
+    )
+    name: Mapped[str] = mapped_column(String(255))
+    business_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    phone_raw: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    phone_normalized: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    email: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    received_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())
+    source: Mapped[str] = mapped_column(String(20))
+    channel: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    ad_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    service_interest: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    quality: Mapped[str] = mapped_column(String(20), server_default="unknown")
+    status: Mapped[str] = mapped_column(String(30), server_default="new")
+    potential_value_net: Mapped[Decimal | None] = mapped_column(_MONEY, nullable=True)
+    last_contact_at: Mapped[datetime | None] = mapped_column(_TIMESTAMPTZ, nullable=True)
+    next_follow_up_at: Mapped[datetime | None] = mapped_column(_TIMESTAMPTZ, nullable=True)
+    disqualify_reason: Mapped[str | None] = mapped_column(nullable=True)
+    lost_reason: Mapped[str | None] = mapped_column(nullable=True)
+    notes: Mapped[str | None] = mapped_column(nullable=True)
+    trello_card_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    archived_at: Mapped[datetime | None] = mapped_column(_TIMESTAMPTZ, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        _TIMESTAMPTZ, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class LeadStatusChangeModel(Base):
+    """`sequence` orders changes made in the same transaction (see `MessageModel`)."""
+
+    __tablename__ = "lead_status_changes"
+    __table_args__ = (Index("ix_lead_status_changes_lead_sequence", "lead_id", "sequence"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    lead_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("leads.id", ondelete="CASCADE"))
+    sequence: Mapped[int] = mapped_column(BigInteger, Identity(), unique=True, nullable=False)
+    from_status: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    to_status: Mapped[str] = mapped_column(String(30))
+    note: Mapped[str | None] = mapped_column(nullable=True)
+    changed_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())
+
+
+class LeadActivityModel(Base):
+    """A lead or a client must be set when the row is written (checked in the
+    use case, not by a CHECK constraint, so deleting a client — which nulls
+    `client_id` — can never be blocked by its activity history)."""
+
+    __tablename__ = "lead_activities"
+    __table_args__ = (
+        Index("ix_lead_activities_lead_occurred", "lead_id", "occurred_at"),
+        Index("ix_lead_activities_client_id", "client_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    lead_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("leads.id", ondelete="CASCADE"), nullable=True
+    )
+    client_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("clients.id", ondelete="SET NULL"), nullable=True
+    )
+    kind: Mapped[str] = mapped_column(String(20))
+    occurred_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ)
+    summary: Mapped[str] = mapped_column()
     created_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())

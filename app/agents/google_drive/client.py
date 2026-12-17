@@ -74,12 +74,13 @@ class DriveClient:
             body["parents"] = [parent_folder_id]
         if target_mime_type:
             body["mimeType"] = target_mime_type
-        return await call_google_api(
+        result: dict[str, Any] = await call_google_api(
             lambda: service.files()
             .create(body=body, media_body=media, fields="id,name,webViewLink")
             .execute(),
             action="drive.files.create",
         )
+        return result
 
     async def find_folder_by_name(self, user_id: uuid.UUID, name: str) -> str | None:
         service = await self._google_clients.drive(user_id)
@@ -109,12 +110,13 @@ class DriveClient:
     ) -> dict[str, Any]:
         service = await self._google_clients.drive(user_id)
         media = MediaInMemoryUpload(content, mimetype=mime_type)
-        return await call_google_api(
+        result: dict[str, Any] = await call_google_api(
             lambda: service.files()
             .create(body={"name": name}, media_body=media, fields="id,name")
             .execute(),
             action="drive.files.create_binary",
         )
+        return result
 
     async def download_binary_file(self, user_id: uuid.UUID, file_id: str) -> tuple[bytes, str]:
         service = await self._google_clients.drive(user_id)
@@ -139,7 +141,7 @@ class DriveClient:
         self, user_id: uuid.UUID, file_id: str, email: str, role: str
     ) -> dict[str, Any]:
         service = await self._google_clients.drive(user_id)
-        return await call_google_api(
+        result: dict[str, Any] = await call_google_api(
             lambda: service.permissions()
             .create(
                 fileId=file_id,
@@ -150,3 +152,4 @@ class DriveClient:
             .execute(),
             action="drive.permissions.create",
         )
+        return result
