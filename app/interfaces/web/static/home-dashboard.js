@@ -36,9 +36,22 @@
   });
 
   // ── Zone B: cash flow ────────────────────────────────────────────────
-  function kpi(label, value, note, tone) {
+  const KPI_ICONS = {
+    balance: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+    income: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    month: '<path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/>',
+    low: '<path d="M3 7l6 6 4-4 8 8"/><path d="M21 11v6h-6"/>',
+    breakeven: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>',
+  };
+
+  function kpi(label, value, note, tone, icon) {
     const card = el("div", `home-kpi${tone ? ` home-kpi--${tone}` : ""}`);
-    card.append(el("div", "home-kpi-label", label), el("div", "home-kpi-value", value));
+    const head = el("div", "home-kpi-label");
+    if (icon) {
+      head.insertAdjacentHTML("afterbegin", `<svg class="home-kpi-icon" viewBox="0 0 24 24" aria-hidden="true">${KPI_ICONS[icon]}</svg>`);
+    }
+    head.append(label);
+    card.append(head, el("div", "home-kpi-value", value));
     if (note) card.append(el("div", "home-kpi-note", note));
     return card;
   }
@@ -54,12 +67,14 @@
           formatShekel(daily.opening_balance),
           daily.balance_entered ? "לפי יתרת הבנק + תנועות מאז" : "לא הוזנה יתרת בנק",
           daily.opening_balance < 0 ? "danger" : "",
+          "balance",
         ),
         kpi(
           "הכנסות צפויות · 14 יום",
           formatShekel(daily.expected_income),
           daily.overdue.length ? `כולל ${formatShekel(daily.overdue_total)} באיחור` : "לפי מעקב הכנסות",
           "good",
+          "income",
         ),
       );
     }
@@ -71,6 +86,7 @@
           formatShekel(month.projected_balance),
           `תחזית ${month.month}`,
           month.projected_balance < 0 ? "danger" : "",
+          "month",
         ),
       );
     }
@@ -81,11 +97,12 @@
           formatShekel(daily.lowest_balance),
           daily.lowest_balance_day ? formatDayLabel(daily.lowest_balance_day) : "",
           daily.lowest_balance < 0 ? "danger" : "",
+          "low",
         ),
       );
     }
     if (forecast) {
-      kpis.push(kpi("הכנסה נדרשת לאיזון", formatShekel(forecast.current.breakeven_income), `החודש · ${forecast.current.month}`));
+      kpis.push(kpi("הכנסה נדרשת לאיזון", formatShekel(forecast.current.breakeven_income), `החודש · ${forecast.current.month}`, "", "breakeven"));
     }
     $("home-finance-kpis").replaceChildren(...kpis);
     const source = daily || (forecast && forecast.forecast);
@@ -132,57 +149,64 @@
   }
 
   function renderDay() {
-    const body = $("home-day-body");
-    if (state.events === null && state.board === undefined) return;
+    if (state.events === null) return;
     const now = new Date();
-    const blocks = [];
-
-    if (state.events !== null) {
-      const today = state.events
-        .filter((e) => sameLocalDay(e.start, now))
-        .filter((e) => !e.end || !e.end.includes("T") || new Date(e.end) > now);
-      const group = el("div", "home-day-group");
-      group.append(el("h3", "home-day-title", today.length ? `פגישות היום (${today.length})` : "פגישות היום"));
-      if (!today.length) group.append(empty("אין עוד פגישות היום."));
-      const conflicted = new Set(state.conflicts.flat().map((e) => e.id));
-      for (const event of today) {
-        const row = el("div", `home-day-row${conflicted.has(event.id) ? " home-day-row--conflict" : ""}`);
-        const time = event.start.includes("T") ? formatEventTime(event.start, event.end) : "כל היום";
-        row.append(el("span", "home-day-time", time), el("span", "home-day-text", event.summary));
-        if (state.keys) {
-          row.append(eventTag(event, state.keys));
-          row.classList.add(`home-day-row--${eventKind(event, state.keys)}`);
-        }
-        group.append(row);
-      }
-      if (state.conflicts.length) {
-        group.append(el("div", "home-day-alert", `${state.conflicts.length} התנגשויות ביומן ב־7 הימים הקרובים`));
-      }
-      blocks.push(group);
+    const today = state.events
+      .filter((e) => sameLocalDay(e.start, now))
+      .filter((e) => !e.end || !e.end.includes("T") || new Date(e.end) > now);
+    const blocks = [el("div", "home-card-sub", today.length ? `${today.length} פגישות שנשארו היום` : "אין עוד פגישות היום")];
+    const conflicted = new Set(state.conflicts.flat().map((e) => e.id));
+    for (const event of today) {
+      const kind = state.keys ? eventKind(event, state.keys) : "personal";
+      const row = el("div", `home-day-row home-day-row--${kind}${conflicted.has(event.id) ? " home-day-row--conflict" : ""}`);
+      const time = event.start.includes("T")
+        ? new Date(event.start).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })
+        : "כל היום";
+      row.append(el("span", "home-day-time", time), el("span", "home-day-text", event.summary));
+      if (state.keys) row.append(eventTag(event, state.keys));
+      blocks.push(row);
     }
-
-    if (state.board) {
-      const soon = now.getTime() + DUE_SOON_HOURS * 3600000;
-      const due = trelloCards(state.board)
-        .filter(({ card }) => card.due && !card.due_complete && new Date(card.due).getTime() <= soon)
-        .sort((a, b) => new Date(a.card.due) - new Date(b.card.due));
-      const overdue = due.filter(({ card }) => new Date(card.due) < now).length;
-      const group = el("div", "home-day-group");
-      group.append(
-        el("h3", "home-day-title", overdue ? `משימות דחופות · ${overdue} באיחור` : "משימות דחופות"),
-      );
-      if (!due.length) group.append(empty("אין משימות באיחור או ב־48 השעות הקרובות."));
-      for (const { card, list } of due.slice(0, 6)) {
-        const row = el("div", "home-day-row");
-        const text = el("span", "home-day-text");
-        text.append(cardLink(card, "home-link"), el("span", "home-day-sub", list));
-        row.append(dueBadge(card), text);
-        group.append(row);
-      }
-      if (due.length > 6) group.append(el("div", "home-day-more", `ועוד ${due.length - 6}`));
-      blocks.push(group);
+    if (state.conflicts.length) {
+      blocks.push(el("div", "home-day-alert", `${state.conflicts.length} התנגשויות ביומן ב־7 הימים הקרובים`));
     }
-    body.replaceChildren(...blocks);
+    $("home-day-body").replaceChildren(...blocks);
+  }
+
+  function dueWord(due, now) {
+    const d = new Date(due);
+    if (d < now) return ["באיחור", "late"];
+    const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((day(d) - day(now)) / 86400000);
+    if (diff === 0) return ["היום", "today"];
+    if (diff === 1) return ["מחר", "soon"];
+    return [formatTrelloDue(due), "soon"];
+  }
+
+  function renderUrgent() {
+    const body = $("home-urgent-body");
+    if (!state.board) {
+      body.replaceChildren(empty("טרלו לא מחובר או לא זמין כרגע."));
+      return;
+    }
+    const now = new Date();
+    const soon = now.getTime() + DUE_SOON_HOURS * 3600000;
+    const due = trelloCards(state.board)
+      .filter(({ card }) => card.due && !card.due_complete && new Date(card.due).getTime() <= soon)
+      .sort((a, b) => new Date(a.card.due) - new Date(b.card.due));
+    if (!due.length) {
+      body.replaceChildren(empty("אין משימות באיחור או ב־48 השעות הקרובות."));
+      return;
+    }
+    const rows = due.slice(0, 6).map(({ card, list }) => {
+      const row = el("div", "home-day-row");
+      const text = el("span", "home-day-text");
+      text.append(cardLink(card, "home-link"), el("span", "home-day-sub", list));
+      const [word, tone] = dueWord(card.due, now);
+      row.append(text, el("span", `home-due home-due--${tone}`, word));
+      return row;
+    });
+    if (due.length > 6) rows.push(el("div", "home-day-more", `ועוד ${due.length - 6}`));
+    body.replaceChildren(...rows);
   }
 
   document.addEventListener("idea:calendar", (e) => {
@@ -236,7 +260,7 @@
       fill.style.width = `${Math.round((done / total) * 100)}%`;
       meter.append(fill);
       const meta = el("div", "home-project-meta");
-      meta.append(el("span", "", list), el("span", "", `${done}/${total} סעיפים`));
+      meta.append(el("span", "", `${list} · ${done}/${total} סעיפים`), el("strong", "home-project-pct", `${Math.round((done / total) * 100)}%`));
       row.append(head, meter, meta);
       return row;
     });
@@ -247,7 +271,7 @@
   document.addEventListener("idea:trello", (e) => {
     state.board = e.detail;
     renderProjects();
-    renderDay();
+    renderUrgent();
   });
 
   // ── Zone D: active clients ───────────────────────────────────────────

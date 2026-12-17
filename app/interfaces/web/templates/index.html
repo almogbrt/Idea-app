@@ -185,50 +185,61 @@
         </div>
       </form>
 
+      <figure class="home-hero-image home-only">
+        <img src="/static/img/idea-hero.jpg?v={{ build_id }}" alt="IDEA, הדרך שלך למציאות" width="1774" height="887" />
+      </figure>
+        <section id="home-finance" class="home-finance home-only" aria-label="תזרים">
+          <div id="home-finance-kpis" class="home-kpis"></div>
+          <p id="home-finance-message" class="home-card-empty">טוען נתוני תזרים…</p>
+          <p class="home-finance-meta"><span id="home-finance-updated"></span> <button type="button" class="home-card-link" data-goto="finance">למסך הכספים</button></p>
+        </section>
       <div id="chat-window"></div>
       </section>
 
       <div id="home-grid" class="home-grid" data-pages="home">
-        <section id="home-finance" class="home-card home-card--wide" aria-labelledby="home-finance-title">
+        <section id="home-urgent" class="home-card home-card--third" aria-labelledby="home-urgent-title">
           <div class="home-card-head">
-            <h2 id="home-finance-title">תזרים</h2>
-            <span id="home-finance-updated" class="home-card-meta"></span>
-            <button type="button" class="home-card-link" data-goto="finance">למסך הכספים</button>
+            <svg class="home-card-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/></svg>
+            <h2 id="home-urgent-title">משימות דחופות</h2>
+            <button type="button" class="home-card-link" data-goto="tasks">לכל המשימות</button>
           </div>
-          <div id="home-finance-kpis" class="home-kpis"></div>
-          <p id="home-finance-message" class="home-card-empty">טוען נתוני תזרים…</p>
+          <div id="home-urgent-body" class="home-card-body"><p class="home-card-empty">טוען…</p></div>
         </section>
-        <section id="home-day" class="home-card home-card--half" aria-labelledby="home-day-title">
+        <section id="home-day" class="home-card home-card--third" aria-labelledby="home-day-title">
           <div class="home-card-head">
+            <svg class="home-card-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
             <h2 id="home-day-title">היום שלי</h2>
             <button type="button" class="home-card-link" data-goto="calendar">ליומן</button>
           </div>
           <div id="home-day-body" class="home-card-body"><p class="home-card-empty">טוען…</p></div>
         </section>
-        <section id="home-projects" class="home-card home-card--half" aria-labelledby="home-projects-title">
-          <div class="home-card-head">
-            <h2 id="home-projects-title">פרויקטים ומשימות</h2>
-            <a id="home-projects-board" class="home-card-link" target="_blank" rel="noopener" hidden>פתח בטרלו</a>
-            <button type="button" class="home-card-link" data-goto="tasks">לכל המשימות</button>
-          </div>
-          <div id="home-projects-body" class="home-card-body"><p class="home-card-empty">טוען…</p></div>
-        </section>
-        <section id="home-clients" class="home-card home-card--clients" aria-labelledby="home-clients-title">
-          <div class="home-card-head">
-            <h2 id="home-clients-title">לקוחות פעילים</h2>
-            <button type="button" class="home-card-link" data-goto="clients">לכל הלקוחות</button>
-          </div>
-          <div id="home-clients-body" class="home-clients"><p class="home-card-empty">טוען…</p></div>
-        </section>
       {% if growth_enabled %}
-      <section id="growth-home" class="cash-panel home-card home-card--growth" aria-live="polite" hidden>
-        <div class="cash-panel-header">
+      <section id="growth-home" class="cash-panel home-card home-card--third" aria-live="polite" hidden>
+        <div class="cash-panel-header home-card-head">
+          <svg class="home-card-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
           <h2 id="growth-home-title">צמיחה</h2>
         </div>
         <div id="growth-home-points" class="cash-panel-points growth-home-points"></div>
         <div id="growth-home-message" class="cash-panel-message" hidden></div>
       </section>
       {% endif %}
+        <section id="home-projects" class="home-card home-card--half" aria-labelledby="home-projects-title">
+          <div class="home-card-head">
+            <svg class="home-card-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>
+            <h2 id="home-projects-title">פרויקטים ומשימות</h2>
+            <a id="home-projects-board" class="home-card-link" target="_blank" rel="noopener" hidden>פתח בטרלו</a>
+            <button type="button" class="home-card-link" data-goto="tasks">לכל המשימות</button>
+          </div>
+          <div id="home-projects-body" class="home-card-body"><p class="home-card-empty">טוען…</p></div>
+        </section>
+        <section id="home-clients" class="home-card home-card--half" aria-labelledby="home-clients-title">
+          <div class="home-card-head">
+            <svg class="home-card-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7"/></svg>
+            <h2 id="home-clients-title">לקוחות פעילים</h2>
+            <button type="button" class="home-card-link" data-goto="clients">לכל הלקוחות</button>
+          </div>
+          <div id="home-clients-body" class="home-clients"><p class="home-card-empty">טוען…</p></div>
+        </section>
       </div>
 
       <section id="clients-section" data-pages="clients">
