@@ -1,8 +1,8 @@
-# Every-5-minutes check for due task/client reminders (needs to be tighter
-# than hourly so the "task ending in 10 minutes" email actually lands with
-# some lead time — worst case with a 5-minute sweep is ~5 minutes' notice,
-# not 10). The Cloud Run service is deployed publicly reachable
-# (service_accounts.tf / deploy.sh grant `roles/run.invoker` to `allUsers` —
+# Every-15-minutes check for due task/client reminders (tighter than hourly
+# so the "task ending soon" email lands 5-20 minutes ahead — see
+# SWEEP_INTERVAL in check_reminders.py). Not 5 minutes: that kept Neon awake
+# 24/7 and used up its free compute. The Cloud Run service is deployed
+# publicly reachable (service_accounts.tf / deploy.sh grant `roles/run.invoker` to `allUsers` —
 # auth happens inside the app, not via Cloud Run IAM), so this hits the
 # internal endpoint over plain HTTPS with a shared-secret header rather than
 # an OIDC token.
@@ -16,7 +16,7 @@ resource "google_cloud_scheduler_job" "check_reminders" {
   name      = "${var.service_name}-check-reminders"
   project   = var.project_id
   region    = var.region
-  schedule  = "*/5 * * * *"
+  schedule  = "*/15 * * * *"
   time_zone = "Etc/UTC"
 
   http_target {

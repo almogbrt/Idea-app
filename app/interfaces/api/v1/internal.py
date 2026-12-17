@@ -1,5 +1,5 @@
 """Endpoints meant to be called by trusted infrastructure, not a logged-in
-user — Cloud Scheduler, every 5 minutes to check due reminders and once a
+user — Cloud Scheduler, every 15 minutes to check due reminders and once a
 day to send the accountability review.
 
 There is no session here, so authentication is a shared secret header

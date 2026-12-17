@@ -22,17 +22,28 @@ from app.domain.entities import NotificationKind, Task, TaskStatus, User
 logger = get_logger(__name__)
 
 DUE_SOON_WINDOW = timedelta(hours=24)
-ENDING_SOON_WINDOW = timedelta(minutes=10)
+SWEEP_INTERVAL = timedelta(minutes=15)
+"""Cadence Cloud Scheduler runs this sweep at (deploy/terraform/scheduler.tf).
+Kept at 15 minutes, not 5, so the Neon compute can auto-suspend between
+sweeps instead of staying awake 24/7. The two nudge windows below are
+SWEEP_INTERVAL + 5 minutes so a nudge always lands 5-20 minutes ahead."""
+
+ENDING_SOON_WINDOW = SWEEP_INTERVAL + timedelta(minutes=5)
 """How far ahead of a task's end time (`due_at`) to send the "time's almost
 up" email — checked on whatever cadence Cloud Scheduler runs this sweep at,
 so the actual lead time seen is anywhere from ENDING_SOON_WINDOW down to
 (ENDING_SOON_WINDOW - sweep interval)."""
 
-CALENDAR_NUDGE_WINDOW = timedelta(minutes=10)
+CALENDAR_NUDGE_WINDOW = SWEEP_INTERVAL + timedelta(minutes=5)
 """How far ahead of a calendar event's start time to send the "starting
-soon" nudge — same reasoning as ENDING_SOON_WINDOW: with a 5-minute sweep,
+soon" nudge — same reasoning as ENDING_SOON_WINDOW: with a 15-minute sweep,
 actual lead time seen is anywhere from CALENDAR_NUDGE_WINDOW down to
 (CALENDAR_NUDGE_WINDOW - sweep interval), never zero."""
+
+
+def _minutes_left(due_at: datetime, now: datetime) -> int:
+    """Whole minutes until `due_at`, at least 1, for the ending-soon email."""
+    return max(1, int((due_at - now).total_seconds() // 60))
 
 
 def _calendar_related_id(user_id: uuid.UUID, event_id: str) -> uuid.UUID:
@@ -104,7 +115,8 @@ class CheckRemindersUseCase:
                     task.id,
                     title=f"נגמר הזמן בעוד מעט: {task.title}",
                     body=(
-                        f'פחות מ-10 דקות למשימה "{task.title}" '
+                        f"נשארו {_minutes_left(task.due_at, now)} דקות "
+                        f'למשימה "{task.title}" '
                         f"(סיום ב-{task.due_at:%H:%M})."
                     ),
                 )
