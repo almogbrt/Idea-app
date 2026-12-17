@@ -35,7 +35,6 @@ from app.application.ports.secret_manager import SecretManagerPort
 from app.application.use_cases.authenticate_user import AuthenticateUserUseCase
 from app.application.use_cases.cash_flow import CashFlowUseCase
 from app.application.use_cases.check_reminders import CheckRemindersUseCase
-from app.application.use_cases.finance_overview import FinanceOverviewUseCase
 from app.application.use_cases.growth_crm import GrowthCrmUseCase
 from app.application.use_cases.growth_deals import GrowthDealsUseCase
 from app.application.use_cases.manage_calendar import ManageCalendarUseCase
@@ -90,9 +89,6 @@ from app.infrastructure.db.repositories.growth_deals_repository import (
     SqlAlchemyGrowthDealsRepository,
 )
 from app.infrastructure.db.repositories.growth_repository import SqlAlchemyGrowthRepository
-from app.infrastructure.db.repositories.income_client_link_repository import (
-    SqlAlchemyIncomeClientLinkRepository,
-)
 from app.infrastructure.db.repositories.memory_repository import SqlAlchemyMemoryRepository
 from app.infrastructure.db.repositories.notification_repository import (
     SqlAlchemyNotificationRepository,
@@ -110,7 +106,6 @@ from app.infrastructure.db.repositories.whatsapp_message_repository import (
 from app.infrastructure.db.session import create_engine, create_session_factory
 from app.infrastructure.google.api_client_factory import GoogleApiClientFactory
 from app.infrastructure.google.oauth import GoogleOAuthClient
-from app.infrastructure.green_invoice.client import GreenInvoiceClient
 from app.infrastructure.llm.anthropic_gateway import AnthropicLLMGateway
 from app.infrastructure.llm.openai_embeddings import OpenAIEmbeddingGateway
 from app.infrastructure.secrets.env_secret_manager import EnvSecretManager
@@ -164,7 +159,6 @@ class RequestScopedServices:
     manage_daily_plan: ManageDailyPlanUseCase
     manage_focus_sessions: ManageFocusSessionUseCase
     daily_plan_metrics: DailyPlanMetricsUseCase
-    finance_overview: FinanceOverviewUseCase
     cash_flow: CashFlowUseCase
     trello_tasks: TrelloTasksUseCase | None = None
     growth_crm: GrowthCrmUseCase | None = None
@@ -233,11 +227,6 @@ class Container:
                 if settings.gcp_project_id
                 else None
             ),
-        )
-        self.green_invoice_client = GreenInvoiceClient(
-            api_id=settings.green_invoice_api_id,
-            api_secret=settings.green_invoice_api_secret,
-            base_url=settings.green_invoice_base_url,
         )
         self.whatsapp_service = WhatsAppService(
             session_factory=self.session_factory, client=self.whatsapp_client
@@ -309,12 +298,6 @@ class Container:
             oauth_token_repository=oauth_tokens,
             allowed_owner_email=self.settings.owner_email or None,
         )
-        finance_overview = FinanceOverviewUseCase(
-            self.green_invoice_client,
-            clients_repo,
-            self.cache,
-            SqlAlchemyIncomeClientLinkRepository(session),
-        )
         growth_repo = (
             SqlAlchemyGrowthRepository(session) if self.settings.growth_enabled else None
         )
@@ -371,7 +354,6 @@ class Container:
             daily_plan_metrics=DailyPlanMetricsUseCase(
                 daily_plans_repo, focus_sessions_repo, daily_plan_swaps_repo, tasks_repo
             ),
-            finance_overview=finance_overview,
             cash_flow=CashFlowUseCase(self.cash_flow_port, self.cash_flow_forecast_port),
             trello_tasks=TrelloTasksUseCase(tasks_repo, self.trello_client),
             growth_crm=growth_crm,
