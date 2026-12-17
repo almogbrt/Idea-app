@@ -2484,3 +2484,62 @@ body[data-app-mode="focus"] #topbar {
 .month-day-event--idea {
   font-weight: 700;
 }
+
+/* ---------- Page tabs (dashboard split into screens) ---------- */
+
+.page-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 8px 0 10px;
+  margin: -12px 0 14px;
+  background: var(--bg);
+}
+
+.page-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.page-tab {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel-bg);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.page-tab:hover {
+  background: var(--panel-bg-hover);
+  color: var(--text);
+}
+
+.page-tab.active {
+  background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+  border-color: transparent;
+  color: #fff;
+}
+
+body[data-app-mode="focus"] .page-tabs {
+  display: none;
+}
+
+#dashboard-view > .page-off {
+  display: none !important;
+}
+
+@media (max-width: 720px) {
+  .page-tab {
+    padding: 7px 13px;
+    font-size: 13.5px;
+  }
+}

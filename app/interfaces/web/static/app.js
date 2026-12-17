@@ -257,9 +257,24 @@ function relativeTime(isoString) {
 }
 
 function setNavActive(name) {
-  document.querySelectorAll(".nav-item").forEach((el) => {
+  document.querySelectorAll(".nav-item, .page-tab").forEach((el) => {
     el.classList.toggle("active", el.dataset.nav === name);
   });
+  const tab = document.querySelector(`.page-tab[data-nav="${name}"]`);
+  if (tab) tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+// The dashboard is split into pages (home, tasks, clients, calendar,
+// finance): each top-level block lists the pages it belongs to in
+// data-pages, so switching a page shows only its blocks instead of
+// scrolling one long screen.
+function showDashboardPage(page) {
+  setAppMode("dashboard");
+  els.dashboardView.dataset.page = page;
+  els.dashboardView.querySelectorAll(":scope > [data-pages]").forEach((el) => {
+    el.classList.toggle("page-off", !el.dataset.pages.split(" ").includes(page));
+  });
+  window.scrollTo({ top: 0 });
 }
 
 function setAppMode(mode) {
@@ -509,10 +524,10 @@ if (SpeechRecognitionCtor) {
   });
 }
 
-document.querySelectorAll(".nav-item").forEach((item) => {
+document.querySelectorAll(".nav-item, .page-tab").forEach((item) => {
   if (item.tagName === "A") return; // real links (e.g. Gmail) navigate on their own
   item.addEventListener("click", () => {
-    const target = item.dataset.nav;
+    const target = item.dataset.nav === "chat" ? "home" : item.dataset.nav;
     setNavActive(target);
     closeSidebar();
     if (target === "my-day") {
@@ -525,24 +540,18 @@ document.querySelectorAll(".nav-item").forEach((item) => {
       window.GrowthModule.open();
       return;
     }
-    setAppMode("dashboard");
-    const sectionMap = {
-      chat: "chat-form",
-      tasks: "trello-section",
-      clients: "clients-section",
-      calendar: "calendar-section",
-      finance: "finance-section",
-    };
-    if (sectionMap[target]) {
-      document.getElementById(sectionMap[target]).scrollIntoView({ behavior: "smooth", block: "start" });
-      if (target === "chat") els.chatInput.focus();
-      if (target === "finance") {
-        loadCashFlow();
-        loadCashFlowForecast();
-        loadDailyCashFlow();
-      }
-    } else {
+    const pages = ["home", "tasks", "clients", "calendar", "finance"];
+    if (!pages.includes(target)) {
+      showDashboardPage("home");
       addBubble("assistant", "האזור הזה עוד לא זמין — בקרוב.");
+      return;
+    }
+    showDashboardPage(target);
+    if (item.dataset.nav === "chat") els.chatInput.focus();
+    if (target === "finance") {
+      loadCashFlow();
+      loadCashFlowForecast();
+      loadDailyCashFlow();
     }
   });
 });
@@ -2040,8 +2049,7 @@ function renderCashPanel(forecast, current, outlook) {
 }
 
 els.cashPanelDetails.addEventListener("click", () => {
-  document.getElementById("finance-section").scrollIntoView({ behavior: "smooth", block: "start" });
-  loadCashFlow();
+  document.querySelector('.page-tab[data-nav="finance"]').click();
 });
 
 // Live data: the sheet is read fresh on every request (no server cache), so
@@ -2975,6 +2983,7 @@ async function endFocusSession(exitReason, stuckReason) {
     activeFocusSession = null;
     focusCurrentTask = null;
     setAppMode("my-day");
+    setNavActive("my-day");
     await refreshMyDay();
   } catch (err) {
     alert(err.message);
@@ -3133,7 +3142,8 @@ window.addEventListener("appinstalled", () => {
 });
 
 (async function init() {
-  setAppMode("dashboard");
+  showDashboardPage("home");
+  setNavActive("home");
   await checkAuth();
   refreshWorkspace();
   setInterval(tickTaskTimers, 1000);

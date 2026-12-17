@@ -56,6 +56,10 @@
       </button>
 
       <nav class="nav-list">
+        <button class="nav-item" data-nav="home">
+          <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+          <span>ראשי</span>
+        </button>
         <button class="nav-item" data-nav="my-day">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
           <span>היום שלי</span>
@@ -144,14 +148,23 @@
         </div>
       </header>
 
+      <nav id="page-tabs" class="page-tabs" aria-label="מסכים">
+        <button type="button" class="page-tab" data-nav="home">ראשי</button>
+        <button type="button" class="page-tab" data-nav="my-day">היום שלי</button>
+        <button type="button" class="page-tab" data-nav="tasks">משימות</button>
+        <button type="button" class="page-tab" data-nav="clients">לקוחות</button>
+        {% if growth_enabled %}<button type="button" class="page-tab" data-nav="growth">צמיחה</button>{% endif %}
+        <button type="button" class="page-tab" data-nav="calendar">יומן</button>
+        <button type="button" class="page-tab" data-nav="finance">כספים</button>
+      </nav>
 
-      <div id="dashboard-view">
-      <section id="greeting">
+      <div id="dashboard-view" data-page="home">
+      <section id="greeting" data-pages="home">
         <h1 id="greeting-text"><span id="greeting-phrase">בוקר טוב</span>, <span id="greeting-name">אורח</span></h1>
         <p class="greeting-sub" id="greeting-sub">אני כאן כדי להוציא דברים מהכוח אל הפועל.</p>
       </section>
 
-      <form id="chat-form">
+      <form id="chat-form" data-pages="home">
         <div class="chat-box">
           <input id="chat-input" type="text" placeholder="איך אפשר לעזור לך היום?" autocomplete="off" />
           <button type="button" id="voice-input-btn" class="icon-btn icon-btn--ghost" title="הקלטה קולית" hidden>
@@ -166,9 +179,9 @@
         </div>
       </form>
 
-      <div id="chat-window"></div>
+      <div id="chat-window" data-pages="home"></div>
 
-      <section id="clients-section">
+      <section id="clients-section" data-pages="clients">
         <div class="section-heading">
           <h2>לקוחות</h2>
           <button id="new-client-btn" class="btn btn--ghost">
@@ -182,7 +195,7 @@
         </div>
       </section>
 
-      <section id="cash-panel" class="cash-panel" aria-live="polite">
+      <section id="cash-panel" class="cash-panel" data-pages="home" aria-live="polite">
         <div class="cash-panel-header">
           <h2 id="cash-panel-title">תזרים</h2>
           <span id="cash-panel-updated" class="cash-panel-updated"></span>
@@ -194,7 +207,7 @@
         <div id="cash-panel-message" class="cash-panel-message">טוען נתוני תזרים…</div>
       </section>
       {% if growth_enabled %}
-      <section id="growth-home" class="cash-panel" aria-live="polite" hidden>
+      <section id="growth-home" class="cash-panel" data-pages="home" aria-live="polite" hidden>
         <div class="cash-panel-header">
           <h2 id="growth-home-title">צמיחה</h2>
         </div>
@@ -202,7 +215,7 @@
         <div id="growth-home-message" class="cash-panel-message" hidden></div>
       </section>
       {% endif %}
-      <section id="trello-section" class="dashboard-window">
+      <section id="trello-section" class="dashboard-window" data-pages="tasks">
         <div class="section-heading">
           <h2>משימות מטרלו</h2>
           <div class="section-heading-actions">
@@ -220,7 +233,7 @@
       <!-- Old in-app task categories — replaced by Trello (the single source
            of truth for tasks). Kept in the DOM, hidden, because My Day and
            the client-card health indicator still read the internal tasks. -->
-      <div id="legacy-tasks" hidden>
+      <div id="legacy-tasks" data-pages="none" hidden>
       <div id="tasks-progress-card" class="dashboard-window">
         <div class="section-heading">
           <h2>עמידה ביעדים החודש</h2>
@@ -294,7 +307,7 @@
       </div>
 
       </div>
-      <section id="calendar-section">
+      <section id="calendar-section" data-pages="home calendar">
         <div class="section-heading">
           <h2>5 השעות הקרובות</h2>
           <div class="section-heading-actions">
@@ -315,7 +328,7 @@
         </div>
       </section>
 
-      <section id="daily-cash" class="cash-panel daily-cash" aria-live="polite" hidden>
+      <section id="daily-cash" class="cash-panel daily-cash" data-pages="finance" aria-live="polite" hidden>
         <div class="cash-panel-header">
           <h2>14 הימים הקרובים</h2>
           <span id="daily-cash-updated" class="cash-panel-updated"></span>
@@ -338,7 +351,7 @@
         <div id="daily-cash-message" class="cash-panel-message" hidden></div>
       </section>
 
-      <section id="finance-section">
+      <section id="finance-section" data-pages="finance">
         <div class="section-heading">
           <h2>תזרים ותחזית</h2>
         </div>
