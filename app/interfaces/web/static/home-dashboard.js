@@ -334,6 +334,8 @@
     });
   });
 
+  modal.addEventListener("client-tab", (e) => select(e.detail));
+
   new MutationObserver(() => {
     if (!modal.hidden) select("details");
   }).observe(modal, { attributes: true, attributeFilter: ["hidden"] });

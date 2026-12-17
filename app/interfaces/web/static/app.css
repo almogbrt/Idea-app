@@ -3829,3 +3829,49 @@ body[data-app-mode="focus"] .page-tabs {
 #growth-home .cash-point-value {
   font-size: 17px;
 }
+
+/* Clients list: quick "new task" button on each client card. */
+.client-card-wrap {
+  position: relative;
+  display: grid;
+}
+
+.client-card-add {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--brand-purple-ink, #7a3d8e);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.client-card-add svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.client-card-add:hover,
+.client-card-add:focus-visible {
+  border-color: currentColor;
+  background: #f4ecf7;
+}
+
+@media (max-width: 600px) {
+  .client-card-add {
+    min-height: 32px;
+  }
+}
