@@ -35,6 +35,7 @@ from app.application.ports.secret_manager import SecretManagerPort
 from app.application.use_cases.authenticate_user import AuthenticateUserUseCase
 from app.application.use_cases.cash_flow import CashFlowUseCase
 from app.application.use_cases.check_reminders import CheckRemindersUseCase
+from app.application.use_cases.growth_budget import GrowthBudgetUseCase
 from app.application.use_cases.growth_crm import GrowthCrmUseCase
 from app.application.use_cases.growth_deals import GrowthDealsUseCase
 from app.application.use_cases.manage_calendar import ManageCalendarUseCase
@@ -85,6 +86,9 @@ from app.infrastructure.db.repositories.focus_session_repository import (
     SqlAlchemyFocusSessionRepository,
 )
 from app.infrastructure.db.repositories.goal_repository import SqlAlchemyGoalRepository
+from app.infrastructure.db.repositories.growth_budget_repository import (
+    SqlAlchemyGrowthBudgetRepository,
+)
 from app.infrastructure.db.repositories.growth_deals_repository import (
     SqlAlchemyGrowthDealsRepository,
 )
@@ -163,6 +167,7 @@ class RequestScopedServices:
     trello_tasks: TrelloTasksUseCase | None = None
     growth_crm: GrowthCrmUseCase | None = None
     growth_deals: GrowthDealsUseCase | None = None
+    growth_budget: GrowthBudgetUseCase | None = None
 
 
 class Container:
@@ -366,6 +371,11 @@ class Container:
                     projects_repo,
                 )
                 if growth_crm is not None and growth_repo is not None
+                else None
+            ),
+            growth_budget=(
+                GrowthBudgetUseCase(SqlAlchemyGrowthBudgetRepository(session), growth_repo)
+                if growth_repo is not None
                 else None
             ),
         )

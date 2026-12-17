@@ -623,3 +623,63 @@ class DealCostModel(Base):
     amount_net: Mapped[Decimal] = mapped_column(_MONEY)
     description: Mapped[str | None] = mapped_column(nullable=True)
     created_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())
+
+
+class MarketingExpenseModel(Base):
+    """A marketing cost of a growth program: a commitment (amount + VAT, due
+    on `charge_date`) and what was actually paid. Archived, never deleted."""
+
+    __tablename__ = "marketing_expenses"
+    __table_args__ = (
+        Index("ix_marketing_expenses_user_program", "user_id", "program_id"),
+        Index("ix_marketing_expenses_campaign_id", "campaign_id"),
+        Index("ix_marketing_expenses_user_charge", "user_id", "charge_date"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    program_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("growth_programs.id"))
+    campaign_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("campaigns.id", ondelete="SET NULL"), nullable=True
+    )
+    expense_type: Mapped[str] = mapped_column(String(20))
+    description: Mapped[str | None] = mapped_column(nullable=True)
+    period_start: Mapped[date] = mapped_column(Date)
+    period_end: Mapped[date] = mapped_column(Date)
+    amount_net: Mapped[Decimal] = mapped_column(_MONEY)
+    vat_amount: Mapped[Decimal] = mapped_column(_MONEY, server_default="0")
+    charge_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    paid_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    paid_amount: Mapped[Decimal | None] = mapped_column(_MONEY, nullable=True)
+    reference: Mapped[str | None] = mapped_column(nullable=True)
+    external_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    archived_at: Mapped[datetime | None] = mapped_column(_TIMESTAMPTZ, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        _TIMESTAMPTZ, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class GrowthTargetModel(Base):
+    """One cell (metric × period) of one version of a program's targets.
+    Append-only: a change writes a new version."""
+
+    __tablename__ = "growth_targets"
+    __table_args__ = (
+        UniqueConstraint(
+            "program_id", "version", "metric", "period", name="uq_growth_targets_version_cell"
+        ),
+        Index("ix_growth_targets_program_version", "program_id", "version"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    program_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("growth_programs.id", ondelete="CASCADE")
+    )
+    metric: Mapped[str] = mapped_column(String(40))
+    period: Mapped[str] = mapped_column(String(20))
+    target_value: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
+    version: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str | None] = mapped_column(nullable=True)
+    created_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())
