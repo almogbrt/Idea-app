@@ -267,6 +267,8 @@ function setAppMode(mode) {
   els.dashboardView.hidden = mode !== "dashboard";
   els.myDayView.hidden = mode !== "my-day";
   els.focusView.hidden = mode !== "focus";
+  const growthView = document.getElementById("growth-view");
+  if (growthView) growthView.hidden = mode !== "growth";
 }
 
 function closeSidebar() {
@@ -516,6 +518,11 @@ document.querySelectorAll(".nav-item").forEach((item) => {
     if (target === "my-day") {
       setAppMode("my-day");
       refreshMyDay();
+      return;
+    }
+    if (target === "growth" && window.GrowthModule) {
+      setAppMode("growth");
+      window.GrowthModule.open();
       return;
     }
     setAppMode("dashboard");

@@ -11,6 +11,7 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="/static/app.css?v={{ build_id }}" />
+  {% if growth_enabled %}<link rel="stylesheet" href="/static/growth.css?v={{ build_id }}" />{% endif %}
   <link rel="manifest" href="/static/manifest.json" />
   <meta name="theme-color" content="#7c3fb8" />
   <link rel="icon" href="/static/icon-v2-192.png" />
@@ -69,6 +70,12 @@
           <span>לקוחות</span>
           <span class="nav-badge" id="nav-badge-clients">0</span>
         </button>
+        {% if growth_enabled %}
+        <button class="nav-item" data-nav="growth">
+          <svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+          <span>צמיחה</span>
+        </button>
+        {% endif %}
         <button class="nav-item" data-nav="calendar">
           <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
           <span>יומן</span>
@@ -371,6 +378,8 @@
       </section>
 
       </div>
+
+      {% if growth_enabled %}<div id="growth-view" hidden></div>{% endif %}
 
       <div id="my-day-view" hidden>
         <section id="my-day-header">
@@ -710,6 +719,13 @@
     </div>
   </div>
 
+  {% if growth_enabled %}
+  <div id="growth-modal" class="modal" hidden>
+    <div class="modal-card modal-card--wide"></div>
+  </div>
+  {% endif %}
+
   <script src="/static/app.js?v={{ build_id }}"></script>
+  {% if growth_enabled %}<script src="/static/growth.js?v={{ build_id }}"></script>{% endif %}
 </body>
 </html>

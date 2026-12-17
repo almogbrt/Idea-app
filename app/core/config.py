@@ -109,6 +109,10 @@ class Settings(BaseSettings):
     trello_token: str = ""
     trello_board_id: str = ""
 
+    # GROWTH module (leads/CRM). On by default; GROWTH_ENABLED=false hides its
+    # screen and API without a code change (e.g. as a quick rollback).
+    growth_enabled: bool = True
+
     @field_validator("google_oauth_scopes")
     @classmethod
     def _normalize_scopes(cls, v: str) -> str:

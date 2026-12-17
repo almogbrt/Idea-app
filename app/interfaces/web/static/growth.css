@@ -1,0 +1,390 @@
+/* GROWTH module — only what the existing design system doesn't already cover.
+   Colors, radius and shadow come from the app.css variables. */
+
+#growth-view[hidden] {
+  display: none;
+}
+
+.growth-header,
+.growth-panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px 22px 22px;
+  margin-bottom: 20px;
+}
+
+.growth-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.growth-title h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.growth-program-picker {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.growth-program-picker select,
+.growth-toolbar input,
+.growth-toolbar select,
+.growth-form input,
+.growth-form select,
+.growth-form textarea {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13.5px;
+  font-family: inherit;
+  outline: none;
+}
+
+.growth-toolbar input:focus,
+.growth-toolbar select:focus,
+.growth-form input:focus,
+.growth-form select:focus,
+.growth-form textarea:focus {
+  border-color: var(--purple);
+}
+
+.growth-program-meta {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.growth-tabs {
+  display: flex;
+  gap: 6px;
+  margin-top: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.growth-tabs button {
+  padding: 8px 14px;
+  border-radius: 9px 9px 0 0;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: 2px solid transparent;
+}
+
+.growth-tabs button.active {
+  color: var(--purple);
+  border-bottom-color: var(--purple);
+}
+
+.growth-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.growth-toolbar input[type="search"] {
+  flex: 1 1 220px;
+}
+
+.growth-toolbar .btn--primary {
+  margin-inline-start: auto;
+}
+
+.growth-inline-label,
+.growth-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.growth-muted {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.growth-small {
+  font-size: 11.5px;
+  margin: 2px 0 0;
+}
+
+.growth-leads {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.growth-lead-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 2fr) auto repeat(5, minmax(90px, 1fr));
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  text-align: start;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-bg);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.growth-lead-row:hover {
+  background: var(--panel-bg-hover);
+}
+
+.growth-campaign-row {
+  grid-template-columns: minmax(160px, 2fr) auto repeat(3, minmax(90px, 1fr)) auto;
+  cursor: default;
+}
+
+.growth-lead-row--archived {
+  opacity: 0.55;
+}
+
+.growth-lead-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.growth-lead-meta {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.growth-due {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.growth-chip {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--purple-bg);
+  color: var(--purple-dark);
+  white-space: nowrap;
+}
+
+.growth-chip--warn,
+.growth-status--lost,
+.growth-status--not_relevant {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.growth-status--won {
+  background: var(--green-bg);
+  color: var(--green);
+}
+
+.growth-status--new {
+  background: var(--blue-bg);
+  color: var(--blue);
+}
+
+.growth-status--proposal_sent,
+.growth-status--negotiation {
+  background: var(--gold-bg);
+  color: var(--gold);
+}
+
+.growth-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.growth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.growth-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.growth-modal-card h4 {
+  margin: 18px 0 8px;
+  font-size: 14px;
+}
+
+.growth-detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.growth-detail-head h3 {
+  margin: 0 0 6px;
+}
+
+.growth-detail-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.growth-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.growth-dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 14px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.growth-dl dt {
+  color: var(--text-muted);
+}
+
+.growth-dl dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.growth-pre {
+  white-space: pre-wrap;
+}
+
+.growth-alert {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--gold-border);
+  background: var(--gold-bg);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.growth-alert-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.growth-timeline {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.growth-timeline li {
+  border-inline-start: 2px solid var(--border);
+  padding-inline-start: 10px;
+}
+
+.growth-funnel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.growth-funnel-row {
+  display: grid;
+  grid-template-columns: 120px 1fr 130px 70px;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.growth-funnel-bar {
+  height: 14px;
+  border-radius: 999px;
+  background: var(--purple-bg);
+  overflow: hidden;
+}
+
+.growth-funnel-bar span {
+  display: block;
+  height: 100%;
+  background: var(--purple);
+  border-radius: 999px;
+}
+
+.growth-toast {
+  position: fixed;
+  bottom: 22px;
+  inset-inline-start: 50%;
+  transform: translateX(50%);
+  background: var(--text);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  z-index: 80;
+  box-shadow: var(--shadow);
+}
+
+.growth-toast--error {
+  background: var(--danger);
+}
+
+.growth-toast[hidden] {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .growth-lead-row,
+  .growth-campaign-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .growth-lead-row .growth-lead-meta {
+    grid-column: 1 / -1;
+  }
+
+  .growth-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .growth-form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .growth-funnel-row {
+    grid-template-columns: 90px 1fr;
+  }
+
+  .growth-funnel-num {
+    grid-column: 2;
+  }
+
+  .growth-toolbar .btn--primary {
+    width: 100%;
+  }
+}
