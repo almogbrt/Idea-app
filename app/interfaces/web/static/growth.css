@@ -477,3 +477,122 @@
     grid-template-columns: 1fr auto;
   }
 }
+
+/* --- stage 3: budget and targets --------------------------------------- */
+.growth-budget-windows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.growth-budget-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-bg);
+}
+
+.growth-budget-card--over {
+  border-color: var(--danger);
+}
+
+.growth-budget-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.growth-budget-line {
+  display: grid;
+  grid-template-columns: 70px 1fr auto;
+  gap: 4px 8px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.growth-budget-line .growth-bar {
+  grid-column: 1 / -1;
+}
+
+.growth-budget-total {
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  font-weight: 600;
+}
+
+.growth-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.growth-bar span {
+  display: block;
+  height: 100%;
+  background: var(--green);
+}
+
+.growth-bar--over span {
+  background: var(--danger);
+}
+
+.growth-budget-campaign {
+  grid-template-columns: minmax(140px, 2fr) repeat(3, minmax(90px, 1fr));
+}
+
+.growth-budget-campaign .growth-bar {
+  grid-column: 1 / -1;
+}
+
+.growth-expense-row {
+  grid-template-columns: minmax(150px, 2fr) auto repeat(4, minmax(90px, 1fr));
+}
+
+.growth-table-wrap {
+  overflow-x: auto;
+  margin-bottom: 12px;
+}
+
+.growth-targets {
+  border-collapse: collapse;
+  min-width: 100%;
+  font-size: 13px;
+}
+
+.growth-targets th,
+.growth-targets td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.growth-targets input {
+  width: 110px;
+}
+
+.growth-version {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.growth-version summary {
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .growth-expense-row,
+  .growth-budget-campaign {
+    grid-template-columns: 1fr auto;
+  }
+
+  .growth-targets input {
+    width: 84px;
+  }
+}
