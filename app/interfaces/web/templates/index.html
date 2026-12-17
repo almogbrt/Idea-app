@@ -193,6 +193,15 @@
         <div id="daily-cash-summary" class="daily-cash-summary"></div>
         <div id="cash-panel-message" class="cash-panel-message">טוען נתוני תזרים…</div>
       </section>
+      {% if growth_enabled %}
+      <section id="growth-home" class="cash-panel" aria-live="polite" hidden>
+        <div class="cash-panel-header">
+          <h2 id="growth-home-title">צמיחה</h2>
+        </div>
+        <div id="growth-home-points" class="cash-panel-points growth-home-points"></div>
+        <div id="growth-home-message" class="cash-panel-message" hidden></div>
+      </section>
+      {% endif %}
       <section id="trello-section" class="dashboard-window">
         <div class="section-heading">
           <h2>משימות מטרלו</h2>
@@ -729,6 +738,7 @@
   {% if growth_enabled %}<script src="/static/growth.js?v={{ build_id }}"></script>
   <script src="/static/growth-deals.js?v={{ build_id }}"></script>
   <script src="/static/growth-budget.js?v={{ build_id }}"></script>
-  <script src="/static/growth-dashboard.js?v={{ build_id }}"></script>{% endif %}
+  <script src="/static/growth-dashboard.js?v={{ build_id }}"></script>
+  <script src="/static/growth-home.js?v={{ build_id }}"></script>{% endif %}
 </body>
 </html>

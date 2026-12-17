@@ -734,3 +734,47 @@
     grid-template-columns: 100px 1fr auto;
   }
 }
+
+/* Home-screen GROWTH summary (growth-home.js): two tiles in the cash panel look. */
+.growth-home-points {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 720px) {
+  .growth-home-points {
+    grid-template-columns: 1fr;
+  }
+}
+.growth-home-point {
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  width: 100%;
+}
+.growth-home-point:hover {
+  background: var(--panel-bg-hover);
+}
+.growth-home-point:focus-visible {
+  outline: 2px solid #257de0;
+  outline-offset: 2px;
+}
+.growth-home-point .cash-point-value {
+  font-size: 20px;
+}
+.growth-home-meter {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--border);
+  margin-top: 8px;
+  overflow: hidden;
+}
+.growth-home-meter span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #257de0;
+}
+.growth-home-meter--over span {
+  background: var(--danger);
+}
