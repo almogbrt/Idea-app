@@ -85,14 +85,24 @@ class GrowthAlertsUseCase:
         self._notifications = notifications
         self._cache = cache
 
+    async def _already_ran(self, now: datetime) -> bool:
+        """Hourly lock in the cache. If the cache is down, run anyway: every
+        alert is keyed and raised once, so an extra run adds no duplicates."""
+        assert self._cache is not None
+        try:
+            if await self._cache.get(RUN_LOCK_KEY) is not None:
+                return True
+            await self._cache.set(RUN_LOCK_KEY, now.isoformat(), ttl_seconds=RUN_INTERVAL_SECONDS)
+        except Exception as exc:
+            logger.warning("growth_alerts_lock_unavailable", error=type(exc).__name__)
+        return False
+
     async def execute(self, now: datetime | None = None, force: bool = False) -> int:
         """Returns how many new notifications were raised. Skips (returns 0)
         if it already ran within the hour, unless `force`."""
         now = now or datetime.now(UTC)
-        if not force and self._cache is not None:
-            if await self._cache.get(RUN_LOCK_KEY) is not None:
-                return 0
-            await self._cache.set(RUN_LOCK_KEY, now.isoformat(), ttl_seconds=RUN_INTERVAL_SECONDS)
+        if not force and self._cache is not None and await self._already_ran(now):
+            return 0
         raised = 0
         for user in await self._users.list_all():
             for program in await self._growth.list_programs(user.id):
