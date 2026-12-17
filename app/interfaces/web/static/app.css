@@ -3758,3 +3758,74 @@ body[data-app-mode="focus"] .page-tabs {
   font-size: 12.5px;
   min-height: 2.6em;
 }
+
+/* GROWTH card: deal value against the program target. */
+#growth-home .growth-home-points {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.growth-home-goal {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  background: none;
+  border: 0;
+  padding: 0 0 var(--space-sm);
+  font: inherit;
+  color: var(--text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.growth-home-goal svg {
+  width: 112px;
+  height: 112px;
+  flex-shrink: 0;
+}
+
+.growth-home-ring-track {
+  fill: none;
+  stroke: var(--bg-secondary);
+  stroke-width: 11;
+}
+
+.growth-home-ring-fill {
+  fill: none;
+  stroke: var(--status-success);
+  stroke-width: 11;
+  stroke-linecap: round;
+}
+
+.growth-home-goal-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.growth-home-goal-text strong {
+  font-family: var(--font-heading);
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.growth-home-goal-text span {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.growth-home-goal-text small {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.growth-home-goal--empty {
+  font-size: 13px;
+  color: var(--text-secondary);
+  padding: var(--space-sm) 0;
+}
+
+#growth-home .cash-point-value {
+  font-size: 17px;
+}
