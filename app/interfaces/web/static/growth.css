@@ -652,31 +652,31 @@
 
 .growth-chart-axis {
   font-size: 10px;
-  fill: #666666;
+  fill: var(--text-muted);
 }
 
 .growth-chart-line {
   fill: none;
-  stroke: #257de0;
+  stroke: var(--brand-primary);
   stroke-width: 2;
   stroke-linejoin: round;
 }
 
 .growth-chart-target {
   fill: none;
-  stroke: #666666;
+  stroke: var(--text-muted);
   stroke-width: 1.5;
   stroke-dasharray: 5 4;
 }
 
 .growth-chart-dot {
-  fill: #257de0;
+  fill: var(--brand-primary);
   stroke: #ffffff;
   stroke-width: 2;
 }
 
 .growth-chart-bar {
-  fill: #257de0;
+  fill: var(--brand-primary);
   stroke: none;
 }
 
@@ -686,7 +686,7 @@
 }
 
 .growth-chart-hit:hover {
-  fill: rgba(37, 125, 224, 0.08);
+  fill: var(--blue-bg);
 }
 
 .growth-chart-legend {
@@ -694,7 +694,7 @@
   gap: 10px;
   align-items: center;
   font-size: 12px;
-  color: #666666;
+  color: var(--text-muted);
   margin-top: 4px;
 }
 
@@ -703,11 +703,11 @@
   display: inline-block;
   width: 18px;
   height: 0;
-  border-top: 2px solid #257de0;
+  border-top: 2px solid var(--brand-primary);
 }
 
 .growth-legend-target {
-  border-top: 2px dashed #666666;
+  border-top: 2px dashed var(--text-muted);
 }
 
 .growth-review-row {
@@ -756,7 +756,7 @@
   background: var(--panel-bg-hover);
 }
 .growth-home-point:focus-visible {
-  outline: 2px solid #257de0;
+  outline: 2px solid var(--brand-primary);
   outline-offset: 2px;
 }
 .growth-home-point .cash-point-value {
@@ -773,7 +773,7 @@
   display: block;
   height: 100%;
   border-radius: 4px;
-  background: #257de0;
+  background: var(--brand-primary);
 }
 .growth-home-meter--over span {
   background: var(--danger);

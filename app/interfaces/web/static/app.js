@@ -256,10 +256,29 @@ function relativeTime(isoString) {
   return `לפני ${days} ימים`;
 }
 
+const PAGE_TITLES = {
+  home: "ראשי",
+  chat: "שיחה עם אידית",
+  "my-day": "היום שלי",
+  tasks: "משימות",
+  clients: "לקוחות",
+  growth: "צמיחה · GROWTH60",
+  calendar: "יומן",
+  finance: "כספים",
+};
+
 function setNavActive(name) {
   document.querySelectorAll(".nav-item, .page-tab").forEach((el) => {
-    el.classList.toggle("active", el.dataset.nav === name);
+    const on = el.dataset.nav === name;
+    el.classList.toggle("active", on);
+    if (on) el.setAttribute("aria-current", "page");
+    else el.removeAttribute("aria-current");
   });
+  const title = PAGE_TITLES[name];
+  if (title) {
+    document.getElementById("page-title").textContent = title;
+    document.title = `${title} · IDEA OS`;
+  }
   const tab = document.querySelector(`.page-tab[data-nav="${name}"]`);
   if (tab) tab.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
@@ -3141,7 +3160,43 @@ window.addEventListener("appinstalled", () => {
   deferredInstallPrompt = null;
 });
 
+function renderPageDate() {
+  const now = new Date();
+  const gregorian = now.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  let hebrew = "";
+  try {
+    hebrew = now.toLocaleDateString("he-IL-u-ca-hebrew", { day: "numeric", month: "long" });
+  } catch {
+    hebrew = "";
+  }
+  document.getElementById("page-date").textContent = hebrew ? `${gregorian} · ${hebrew}` : gregorian;
+}
+
+// Desktop sidebar: collapse to icons, and remember the choice.
+const SIDEBAR_COLLAPSED_KEY = "idea-os.sidebar-collapsed";
+function applySidebarCollapsed(collapsed) {
+  els.shell.classList.toggle("sidebar-collapsed", collapsed);
+  const btn = document.getElementById("sidebar-collapse-btn");
+  btn.setAttribute("aria-expanded", String(!collapsed));
+  btn.setAttribute("aria-label", collapsed ? "הרחבת התפריט" : "כיווץ התפריט");
+}
+document.getElementById("sidebar-collapse-btn").addEventListener("click", () => {
+  const collapsed = !els.shell.classList.contains("sidebar-collapsed");
+  applySidebarCollapsed(collapsed);
+  try {
+    localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? "1" : "0");
+  } catch {
+    // Private mode: the choice just isn't remembered.
+  }
+});
+try {
+  applySidebarCollapsed(localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1");
+} catch {
+  applySidebarCollapsed(false);
+}
+
 (async function init() {
+  renderPageDate();
   showDashboardPage("home");
   setNavActive("home");
   await checkAuth();
