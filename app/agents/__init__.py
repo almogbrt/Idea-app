@@ -9,6 +9,7 @@ the orchestrator, intent router, or API layer needs to change.
 
 from __future__ import annotations
 
+from app.agents.growth.service import GrowthAgentService
 from app.agents.project_management.service import WorkspaceService
 from app.agents.whatsapp.service import WhatsAppService
 from app.application.ports.trello_port import TrelloPort
@@ -22,6 +23,7 @@ def register_all_agents(
     whatsapp_service: WhatsAppService,
     trello: TrelloPort,
     registry: AgentRegistry,
+    growth_service: GrowthAgentService | None = None,
 ) -> None:
     from app.agents.gmail.agent import GmailAgent
     from app.agents.google_calendar.agent import GoogleCalendarAgent
@@ -38,3 +40,7 @@ def register_all_agents(
     registry.register(ProjectManagementAgent(workspace_service))
     registry.register(WhatsAppAgent(whatsapp_service))
     registry.register(TrelloAgent(trello))
+    if growth_service is not None:
+        from app.agents.growth.agent import GrowthAgent
+
+        registry.register(GrowthAgent(growth_service))

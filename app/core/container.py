@@ -29,6 +29,7 @@ from app.agents.google_sheets.cash_flow_forecast_adapter import (
     GoogleSheetsCashFlowForecastAdapter,
 )
 from app.agents.google_sheets.client import SheetsClient
+from app.agents.growth.service import GrowthAgentService
 from app.agents.project_management.service import WorkspaceService
 from app.agents.whatsapp.service import WhatsAppService
 from app.application.ports.secret_manager import SecretManagerPort
@@ -417,6 +418,11 @@ class Container:
             self.whatsapp_service,
             self.trello_client,
             self.agent_registry,
+            growth_service=(
+                GrowthAgentService(self.session_factory, self.trello_client)
+                if self.settings.growth_enabled
+                else None
+            ),
         )
         logger.info("agents_bootstrapped", agents=self.agent_registry.list_agents())
 
