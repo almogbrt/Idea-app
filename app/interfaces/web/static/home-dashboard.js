@@ -202,9 +202,11 @@
       for (const event of today) {
         const row = el("div", `home-day-row${conflicted.has(event.id) ? " home-day-row--conflict" : ""}`);
         const time = event.start.includes("T") ? formatEventTime(event.start, event.end) : "כל היום";
-        const project = state.keys ? classifyEvent(event, state.keys) : "";
         row.append(el("span", "home-day-time", time), el("span", "home-day-text", event.summary));
-        if (project) row.append(el("span", `calendar-item-tag calendar-item-tag--${project === "IDEA" ? "idea" : "personal"}`, project));
+        if (state.keys) {
+          row.append(eventTag(event, state.keys));
+          row.classList.add(`home-day-row--${eventKind(event, state.keys)}`);
+        }
         group.append(row);
       }
       if (state.conflicts.length) {

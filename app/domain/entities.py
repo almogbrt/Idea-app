@@ -353,6 +353,8 @@ class CalendarEvent:
     end: str
     description: str | None = None
     html_link: str | None = None
+    color_id: str | None = None
+    """Google's event colorId ("1"–"11"); None means the calendar's own colour."""
 
 
 @dataclass(slots=True)

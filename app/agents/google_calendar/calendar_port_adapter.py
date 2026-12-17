@@ -18,6 +18,7 @@ def _to_entity(raw: dict[str, Any]) -> CalendarEvent:
         end=end.get("dateTime") or end.get("date", ""),
         description=raw.get("description"),
         html_link=raw.get("htmlLink"),
+        color_id=raw.get("colorId"),
     )
 
 

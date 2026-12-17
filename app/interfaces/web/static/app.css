@@ -3492,3 +3492,121 @@ body[data-app-mode="focus"] .page-tabs {
   font-size: 22px;
   font-weight: 800;
 }
+
+/* ── Tasks and calendar (redesign stage 7) ────────────────────────── */
+/* Calendar colour convention: yellow personal, purple IDEA, green clients.
+   The tag always carries the word too, so colour is never the only cue. */
+.calendar-item-tag--personal {
+  background: var(--gold-bg);
+  color: #6E4600;
+}
+
+.calendar-item-tag--idea {
+  background: var(--purple-bg);
+  color: var(--brand-purple-ink);
+}
+
+.calendar-item-tag--client {
+  background: var(--green-bg);
+  color: var(--status-success);
+}
+
+.calendar-item {
+  border-inline-start: 4px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+
+.calendar-item--personal { border-inline-start-color: #E2B54A; }
+.calendar-item--idea { border-inline-start-color: var(--brand-secondary); }
+.calendar-item--client { border-inline-start-color: var(--brand-sage); }
+
+.month-day-event--idea {
+  color: var(--brand-purple-ink);
+}
+
+.month-day-event--client {
+  color: var(--status-success);
+  font-weight: 700;
+}
+
+#calendar-section,
+#trello-section {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+}
+
+/* Kanban: the tasks page has the whole screen, so the columns use it. */
+.trello-board {
+  grid-auto-columns: minmax(260px, 1fr);
+  gap: var(--space-md);
+}
+
+.trello-list {
+  background: var(--bg-secondary);
+  border: 0;
+  border-radius: var(--radius-lg);
+  padding: var(--space-sm) var(--space-sm) var(--space-xs);
+}
+
+#dashboard-view[data-page="tasks"] .trello-list,
+#dashboard-view[data-page="tasks"] .trello-board--compact .trello-list {
+  max-height: calc(100vh - 260px);
+}
+
+.trello-list-title {
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  position: sticky;
+  top: calc(-1 * var(--space-sm));
+  background: var(--bg-secondary);
+  padding: 6px 4px;
+  margin: 0 0 6px;
+  z-index: 1;
+}
+
+.trello-card {
+  border-color: var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.trello-card:hover {
+  border-color: var(--brand-primary);
+}
+
+.trello-card-title {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.trello-due--overdue {
+  color: var(--status-danger);
+  background: var(--danger-bg);
+}
+
+.trello-due--overdue {
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+/* My Day screen: the same cards as the rest of the app. */
+#my-day-view > section:not(#my-day-header) {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+  margin-bottom: var(--space-md);
+}
+
+#my-day-view .section-heading h2 {
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 700;
+}

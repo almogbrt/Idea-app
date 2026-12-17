@@ -1636,6 +1636,27 @@ function classifyEvent(event, keys) {
   return "אישי";
 }
 
+// Colour convention: yellow personal, purple IDEA, green clients. An event
+// coloured in Google Calendar follows its colour (Banana/Tangerine,
+// Grape/Lavender, Basil/Sage); an uncoloured one falls back to the name
+// match above, where IDEA covers both IDEA and client meetings.
+const EVENT_COLOR_KIND = { 5: "personal", 6: "personal", 3: "idea", 1: "idea", 10: "client", 2: "client" };
+const EVENT_KIND_LABELS = { personal: "אישי", idea: "IDEA", client: "לקוח" };
+
+function eventKind(event, keys) {
+  const byColor = EVENT_COLOR_KIND[event.color_id];
+  if (byColor) return byColor;
+  return classifyEvent(event, keys) === "IDEA" ? "idea" : "personal";
+}
+
+function eventTag(event, keys) {
+  const kind = eventKind(event, keys);
+  const tag = document.createElement("span");
+  tag.className = `calendar-item-tag calendar-item-tag--${kind}`;
+  tag.textContent = EVENT_KIND_LABELS[kind];
+  return tag;
+}
+
 let calendarKeys = new Set(["idea"]);
 async function refreshCalendarKeys() {
   try {
@@ -1693,10 +1714,8 @@ async function loadCalendar() {
       const summary = document.createElement("span");
       summary.className = "calendar-item-summary";
       summary.textContent = event.summary;
-      const project = classifyEvent(event, calendarKeys);
-      const tag = document.createElement("span");
-      tag.className = `calendar-item-tag calendar-item-tag--${project === "IDEA" ? "idea" : "personal"}`;
-      tag.textContent = project;
+      const tag = eventTag(event, calendarKeys);
+      row.classList.add(`calendar-item--${eventKind(event, calendarKeys)}`);
       const deleteBtn = document.createElement("button");
       deleteBtn.className = "icon-btn calendar-item-delete";
       deleteBtn.title = "מחק פגישה";
@@ -2468,7 +2487,7 @@ async function renderMonthView() {
     for (const event of shown) {
       const eventEl = document.createElement("div");
       eventEl.className = "month-day-event";
-      if (classifyEvent(event, calendarKeys) === "IDEA") eventEl.classList.add("month-day-event--idea");
+      eventEl.classList.add(`month-day-event--${eventKind(event, calendarKeys)}`);
       eventEl.textContent = event.summary;
       cell.appendChild(eventEl);
     }

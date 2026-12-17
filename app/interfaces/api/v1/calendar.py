@@ -26,6 +26,7 @@ def _event_view(event: CalendarEvent) -> CalendarEventView:
         end=event.end,
         description=event.description,
         html_link=event.html_link,
+        color_id=event.color_id,
     )
 
 
