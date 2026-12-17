@@ -266,9 +266,8 @@ class GrowthDealsUseCase:
         credited_at: date,
         reference: str | None,
     ) -> DealDetail:
-        """A credit entered by hand (e.g. before the credit note exists in
-        Green Invoice). Reduces the deal's value; a Green Invoice credit
-        note linked later can be reconciled with it like a manual receipt."""
+        """A credit (refund or discount) entered by hand. Reduces the deal's
+        value and so its open balance."""
         deal = await self._deal_or_raise(user_id, deal_id)
         if amount_net <= 0:
             raise ValidationError("סכום הזיכוי חייב להיות חיובי.")
