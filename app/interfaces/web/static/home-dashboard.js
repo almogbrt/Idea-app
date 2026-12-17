@@ -43,59 +43,6 @@
     return card;
   }
 
-  function trendChart(days) {
-    const values = days.map((d) => d.closing_balance);
-    const W = 640;
-    const H = 150;
-    const PAD_X = 8;
-    const PAD_Y = 14;
-    const min = Math.min(0, ...values);
-    const max = Math.max(0, ...values);
-    const span = max - min || 1;
-    // RTL: the first day sits on the right, like the rest of the screen.
-    const x = (i) => W - PAD_X - (i * (W - 2 * PAD_X)) / Math.max(1, values.length - 1);
-    const y = (v) => PAD_Y + ((max - v) * (H - 2 * PAD_Y)) / span;
-    const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.setAttribute("preserveAspectRatio", "none");
-    svg.setAttribute("role", "img");
-    const low = Math.min(...values);
-    svg.setAttribute(
-      "aria-label",
-      `יתרה יומית ל־${values.length} ימים, מ־${formatShekel(values[0])} עד ${formatShekel(values[values.length - 1])}, שפל ${formatShekel(low)}`,
-    );
-    const zero = document.createElementNS(ns, "line");
-    zero.setAttribute("x1", PAD_X);
-    zero.setAttribute("x2", W - PAD_X);
-    zero.setAttribute("y1", y(0));
-    zero.setAttribute("y2", y(0));
-    zero.setAttribute("class", "home-chart-zero");
-    const points = values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
-    const area = document.createElementNS(ns, "path");
-    area.setAttribute("d", `M${points[0]} L${points.join(" L")} L${x(values.length - 1)},${y(0)} L${x(0)},${y(0)} Z`);
-    area.setAttribute("class", "home-chart-area");
-    const line = document.createElementNS(ns, "polyline");
-    line.setAttribute("points", points.join(" "));
-    line.setAttribute("class", "home-chart-line");
-    svg.append(area, zero, line);
-    values.forEach((v, i) => {
-      if (v >= 0 && i !== 0) return;
-      const dot = document.createElementNS(ns, "circle");
-      dot.setAttribute("cx", x(i));
-      dot.setAttribute("cy", y(v));
-      dot.setAttribute("r", 4);
-      dot.setAttribute("class", v < 0 ? "home-chart-dot home-chart-dot--neg" : "home-chart-dot");
-      svg.append(dot);
-    });
-    const wrap = el("div", "home-chart-wrap");
-    const axis = el("div", "home-chart-axis");
-    axis.append(el("span", "", `היום · ${formatDayLabel(days[0].day)}`), el("span", "", formatDayLabel(days[days.length - 1].day)));
-    const legend = el("div", "home-chart-legend", "יתרה בסוף כל יום · הקו המקווקו הוא אפס");
-    wrap.append(svg, axis, legend);
-    return wrap;
-  }
-
   function renderFinance() {
     const { daily, forecast } = state;
     if (daily === undefined && forecast === undefined) return;
@@ -141,7 +88,6 @@
       kpis.push(kpi("הכנסה נדרשת לאיזון", formatShekel(forecast.current.breakeven_income), `החודש · ${forecast.current.month}`));
     }
     $("home-finance-kpis").replaceChildren(...kpis);
-    $("home-finance-chart").replaceChildren(daily && daily.days.length > 1 ? trendChart(daily.days) : "");
     const source = daily || (forecast && forecast.forecast);
     if (source) {
       const time = new Date(source.fetched_at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });

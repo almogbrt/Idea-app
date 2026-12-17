@@ -2863,59 +2863,6 @@ body[data-app-mode="focus"] .page-tabs {
   margin-top: 2px;
 }
 
-/* Trend chart */
-.home-chart:empty {
-  display: none;
-}
-
-.home-chart-wrap {
-  margin-top: var(--space-md);
-}
-
-.home-chart-wrap svg {
-  display: block;
-  width: 100%;
-  height: 150px;
-  overflow: visible;
-}
-
-.home-chart-line {
-  fill: none;
-  stroke: var(--brand-primary);
-  stroke-width: 2.5;
-  vector-effect: non-scaling-stroke;
-  stroke-linejoin: round;
-}
-
-.home-chart-area {
-  fill: var(--brand-sage);
-  opacity: 0.22;
-}
-
-.home-chart-zero {
-  stroke: var(--status-danger);
-  stroke-width: 1;
-  stroke-dasharray: 5 4;
-  vector-effect: non-scaling-stroke;
-}
-
-.home-chart-dot {
-  fill: var(--brand-primary);
-}
-
-.home-chart-dot--neg {
-  fill: var(--status-danger);
-}
-
-.home-chart-axis,
-.home-chart-legend {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12.5px;
-  color: var(--text-secondary);
-  margin-top: 4px;
-}
-
 /* My day */
 .home-card-body {
   display: flex;
