@@ -65,6 +65,11 @@
   };
   const PAGE_SIZE = 50;
 
+  // Extension points used by growth-deals.js (stage 2) — keeps each stage in
+  // its own file while sharing one shell, one modal and one set of helpers.
+  const extraTabs = [];
+  const leadDetailHooks = [];
+
   const state = {
     initialized: false,
     tab: "leads",
@@ -146,6 +151,8 @@
 
   const post = (path, body) => call(path, { method: "POST", body: JSON.stringify(body || {}) });
   const patch = (path, body) => call(path, { method: "PATCH", body: JSON.stringify(body) });
+  const put = (path, body) => call(path, { method: "PUT", body: JSON.stringify(body) });
+  const del = (path) => call(path, { method: "DELETE" });
 
   // --- modal ---------------------------------------------------------------
   function openModal(html, wide) {
@@ -180,6 +187,7 @@
           <button type="button" data-tab="leads">לידים</button>
           <button type="button" data-tab="funnel">משפך</button>
           <button type="button" data-tab="campaigns">קמפיינים</button>
+          ${extraTabs.map((t) => `<button type="button" data-tab="${esc(t.id)}">${esc(t.label)}</button>`).join("")}
         </nav>
       </section>
       <section class="growth-panel" id="growth-tab-body"></section>
@@ -245,7 +253,9 @@
     document.querySelectorAll("#growth-view [data-tab]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.tab === tab);
     });
-    if (tab === "leads") renderLeadsTab();
+    const extra = extraTabs.find((t) => t.id === tab);
+    if (extra) extra.render(document.getElementById("growth-tab-body"));
+    else if (tab === "leads") renderLeadsTab();
     else if (tab === "funnel") renderFunnelTab();
     else renderCampaignsTab();
   }
@@ -561,6 +571,8 @@
             <p class="growth-muted growth-small">המרה בלי לקוח מקושר או נבחר יוצרת לקוח חדש מפרטי הליד. פרויקט נוצר רק אם סימנת.</p>
           </div>
 
+          <div id="gd-extra"></div>
+
           <h4>מעקב בטרלו</h4>
           <div class="growth-form">
             ${
@@ -695,6 +707,8 @@
         await refresh("הליד קושר ללקוח");
       }),
     );
+    const extra = card.querySelector("#gd-extra");
+    leadDetailHooks.forEach((hook) => hook(extra, lead, () => refresh()));
   }
 
   // --- funnel tab ----------------------------------------------------------
@@ -894,5 +908,31 @@
     if (modal && event.target === modal) closeModal();
   });
 
-  window.GrowthModule = { open };
+  window.GrowthModule = {
+    open,
+    registerTab: (id, label, renderFn) => extraTabs.push({ id, label, render: renderFn }),
+    onLeadDetail: (hook) => leadDetailHooks.push(hook),
+    kit: {
+      state,
+      call,
+      post,
+      patch,
+      put,
+      del,
+      esc,
+      fmtMoney,
+      fmtDate,
+      options,
+      toast,
+      openModal,
+      closeModal,
+      loadClients,
+      nullIfBlank,
+      campaignOptions,
+      campaignName,
+      currentProgram,
+      openLeadDetail,
+      SOURCE_LABELS,
+    },
+  };
 })();
