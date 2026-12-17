@@ -121,6 +121,8 @@ def _serialize(overview: FinanceOverview) -> str:
                     "status": r.status,
                     "green_invoice_client_id": r.green_invoice_client_id,
                     "matched_client_id": str(r.matched_client_id) if r.matched_client_id else None,
+                    "document_type": r.document_type,
+                    "document_number": r.document_number,
                 }
                 for r in overview.income
             ],
@@ -160,6 +162,8 @@ def _deserialize(raw: str) -> FinanceOverview:
                 matched_client_id=(
                     uuid.UUID(item["matched_client_id"]) if item["matched_client_id"] else None
                 ),
+                document_type=item.get("document_type"),
+                document_number=item.get("document_number"),
             )
             for item in data["income"]
         ],

@@ -6,9 +6,9 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.ports.client_repository import ClientRepositoryPort
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import ConflictError, NotFoundError
 from app.domain.entities import Client
-from app.infrastructure.db.models import ClientModel
+from app.infrastructure.db.models import ClientModel, DealModel
 
 
 class SqlAlchemyClientRepository(ClientRepositoryPort):
@@ -69,6 +69,16 @@ class SqlAlchemyClientRepository(ClientRepositoryPort):
         row = await self._session.get(ClientModel, client_id)
         if row is None:
             raise NotFoundError("Client not found", details={"client_id": str(client_id)})
+        # GROWTH deals keep financial history; deleting their client would
+        # orphan payments. Archive the deals / keep the client instead.
+        deals = await self._session.scalar(
+            select(func.count()).select_from(DealModel).where(DealModel.client_id == client_id)
+        )
+        if deals:
+            raise ConflictError(
+                "ללקוח יש עסקאות עם היסטוריה כספית ולכן אי אפשר למחוק אותו.",
+                details={"client_id": str(client_id), "deals": int(deals)},
+            )
         await self._session.delete(row)
         await self._session.flush()
 

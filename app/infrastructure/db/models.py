@@ -500,3 +500,131 @@ class LeadActivityModel(Base):
     occurred_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ)
     summary: Mapped[str] = mapped_column()
     created_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())
+
+
+# --- GROWTH stage 2: catalog, deals, schedule, payment links, costs ---------
+class GrowthServiceModel(Base):
+    __tablename__ = "growth_services"
+    __table_args__ = (UniqueConstraint("user_id", "code", name="uq_growth_services_user_code"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    code: Mapped[str] = mapped_column(String(64))
+    name: Mapped[str] = mapped_column(String(255))
+    list_price_net: Mapped[Decimal | None] = mapped_column(_MONEY, nullable=True)
+    billing: Mapped[str] = mapped_column(String(20), server_default="one_time")
+    default_months: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    created_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())
+
+
+class DealModel(Base):
+    """`client_id` is NO ACTION (not SET NULL / CASCADE): a client with deals
+    can't be deleted by accident; the use case answers 409 first."""
+
+    __tablename__ = "deals"
+    __table_args__ = (
+        Index("ix_deals_user_status", "user_id", "status"),
+        Index("ix_deals_user_closed", "user_id", "closed_at"),
+        Index("ix_deals_client_id", "client_id"),
+        Index("ix_deals_lead_id", "lead_id"),
+        Index("ix_deals_program_id", "program_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    client_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("clients.id"))
+    lead_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("leads.id", ondelete="SET NULL"), nullable=True
+    )
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("projects.id", ondelete="SET NULL"), nullable=True
+    )
+    program_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("growth_programs.id", ondelete="SET NULL"), nullable=True
+    )
+    service_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("growth_services.id", ondelete="SET NULL"), nullable=True
+    )
+    campaign_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("campaigns.id", ondelete="SET NULL"), nullable=True
+    )
+    source: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    title: Mapped[str] = mapped_column(String(255))
+    price_net: Mapped[Decimal] = mapped_column(_MONEY)
+    vat_rate: Mapped[Decimal] = mapped_column(Numeric(5, 4), server_default="0.18")
+    status: Mapped[str] = mapped_column(String(20), server_default="open")
+    expected_close_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    closed_at: Mapped[datetime | None] = mapped_column(_TIMESTAMPTZ, nullable=True)
+    payment_terms: Mapped[str | None] = mapped_column(nullable=True)
+    cancelled_at: Mapped[datetime | None] = mapped_column(_TIMESTAMPTZ, nullable=True)
+    cancel_reason: Mapped[str | None] = mapped_column(nullable=True)
+    notes: Mapped[str | None] = mapped_column(nullable=True)
+    trello_card_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    archived_at: Mapped[datetime | None] = mapped_column(_TIMESTAMPTZ, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        _TIMESTAMPTZ, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class DealPaymentScheduleModel(Base):
+    __tablename__ = "deal_payment_schedule"
+    __table_args__ = (Index("ix_deal_payment_schedule_deal_due", "deal_id", "due_date"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    deal_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("deals.id", ondelete="CASCADE"))
+    due_date: Mapped[date] = mapped_column(Date)
+    amount_net: Mapped[Decimal] = mapped_column(_MONEY)
+    description: Mapped[str | None] = mapped_column(nullable=True)
+
+
+class PaymentLinkModel(Base):
+    """One document (or manual entry) allocated to one deal. The unique key
+    blocks linking the same external document to the same deal twice;
+    allocation across deals is capped at the document's amount in code."""
+
+    __tablename__ = "payment_links"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "source", "external_id", "deal_id", name="uq_payment_links_external"
+        ),
+        Index("ix_payment_links_deal_id", "deal_id"),
+        Index("ix_payment_links_user_external", "user_id", "source", "external_id"),
+        Index("ix_payment_links_user_paid", "user_id", "paid_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    deal_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("deals.id"))
+    schedule_item_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("deal_payment_schedule.id", ondelete="SET NULL"), nullable=True
+    )
+    kind: Mapped[str] = mapped_column(String(20))
+    source: Mapped[str] = mapped_column(String(20))
+    external_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    document_type: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    document_number: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    amount_gross: Mapped[Decimal] = mapped_column(_MONEY)
+    amount_net: Mapped[Decimal] = mapped_column(_MONEY)
+    paid_at: Mapped[date] = mapped_column(Date)
+    reference: Mapped[str | None] = mapped_column(nullable=True)
+    reconciled_with_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("payment_links.id", ondelete="SET NULL"), nullable=True
+    )
+    archived_at: Mapped[datetime | None] = mapped_column(_TIMESTAMPTZ, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())
+
+
+class DealCostModel(Base):
+    __tablename__ = "deal_costs"
+    __table_args__ = (Index("ix_deal_costs_deal_id", "deal_id"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    deal_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("deals.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(20))
+    hours: Mapped[Decimal | None] = mapped_column(Numeric(8, 2), nullable=True)
+    hourly_value: Mapped[Decimal | None] = mapped_column(_MONEY, nullable=True)
+    amount_net: Mapped[Decimal] = mapped_column(_MONEY)
+    description: Mapped[str | None] = mapped_column(nullable=True)
+    created_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())

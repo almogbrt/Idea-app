@@ -37,6 +37,7 @@ from app.application.use_cases.cash_flow import CashFlowUseCase
 from app.application.use_cases.check_reminders import CheckRemindersUseCase
 from app.application.use_cases.finance_overview import FinanceOverviewUseCase
 from app.application.use_cases.growth_crm import GrowthCrmUseCase
+from app.application.use_cases.growth_deals import GrowthDealsUseCase
 from app.application.use_cases.manage_calendar import ManageCalendarUseCase
 from app.application.use_cases.manage_conversation import ManageConversationUseCase
 from app.application.use_cases.manage_daily_plan import (
@@ -85,6 +86,9 @@ from app.infrastructure.db.repositories.focus_session_repository import (
     SqlAlchemyFocusSessionRepository,
 )
 from app.infrastructure.db.repositories.goal_repository import SqlAlchemyGoalRepository
+from app.infrastructure.db.repositories.growth_deals_repository import (
+    SqlAlchemyGrowthDealsRepository,
+)
 from app.infrastructure.db.repositories.growth_repository import SqlAlchemyGrowthRepository
 from app.infrastructure.db.repositories.income_client_link_repository import (
     SqlAlchemyIncomeClientLinkRepository,
@@ -164,6 +168,7 @@ class RequestScopedServices:
     cash_flow: CashFlowUseCase
     trello_tasks: TrelloTasksUseCase | None = None
     growth_crm: GrowthCrmUseCase | None = None
+    growth_deals: GrowthDealsUseCase | None = None
 
 
 class Container:
@@ -304,6 +309,20 @@ class Container:
             oauth_token_repository=oauth_tokens,
             allowed_owner_email=self.settings.owner_email or None,
         )
+        finance_overview = FinanceOverviewUseCase(
+            self.green_invoice_client,
+            clients_repo,
+            self.cache,
+            SqlAlchemyIncomeClientLinkRepository(session),
+        )
+        growth_repo = (
+            SqlAlchemyGrowthRepository(session) if self.settings.growth_enabled else None
+        )
+        growth_crm = (
+            GrowthCrmUseCase(growth_repo, clients_repo, projects_repo, self.trello_client)
+            if growth_repo is not None
+            else None
+        )
 
         return RequestScopedServices(
             orchestrator=orchestrator,
@@ -352,22 +371,20 @@ class Container:
             daily_plan_metrics=DailyPlanMetricsUseCase(
                 daily_plans_repo, focus_sessions_repo, daily_plan_swaps_repo, tasks_repo
             ),
-            finance_overview=FinanceOverviewUseCase(
-                self.green_invoice_client,
-                clients_repo,
-                self.cache,
-                SqlAlchemyIncomeClientLinkRepository(session),
-            ),
+            finance_overview=finance_overview,
             cash_flow=CashFlowUseCase(self.cash_flow_port, self.cash_flow_forecast_port),
             trello_tasks=TrelloTasksUseCase(tasks_repo, self.trello_client),
-            growth_crm=(
-                GrowthCrmUseCase(
-                    SqlAlchemyGrowthRepository(session),
+            growth_crm=growth_crm,
+            growth_deals=(
+                GrowthDealsUseCase(
+                    SqlAlchemyGrowthDealsRepository(session),
+                    growth_repo,
+                    growth_crm,
                     clients_repo,
                     projects_repo,
-                    self.trello_client,
+                    finance_overview,
                 )
-                if self.settings.growth_enabled
+                if growth_crm is not None and growth_repo is not None
                 else None
             ),
         )

@@ -160,6 +160,8 @@ def _parse_income(item: dict[str, Any]) -> IncomeRecord | None:
         description=str(description) if description is not None else None,
         status=str(item.get("status", "")),
         green_invoice_client_id=str(client_id) if client_id is not None else None,
+        document_type=doc_type if isinstance(doc_type, int) else None,
+        document_number=str(number) if (number := item.get("number")) is not None else None,
     )
 
 

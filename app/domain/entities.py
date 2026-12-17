@@ -431,6 +431,10 @@ class IncomeRecord:
     """Green Invoice's own client id — a stable key for manual client
     linking, unlike `client_name` which breaks if the client is renamed."""
     matched_client_id: uuid.UUID | None = None
+    document_type: int | None = None
+    """Green Invoice document type (e.g. 305 invoice, 320 invoice-receipt,
+    330 credit, 400 receipt). Lets GROWTH tell collection from invoicing."""
+    document_number: str | None = None
 
 
 @dataclass(slots=True)
