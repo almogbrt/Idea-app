@@ -163,12 +163,13 @@
       </nav>
 
       <div id="dashboard-view" data-page="home">
-      <section id="greeting" data-pages="home">
+      <section id="home-hero" class="home-hero" data-pages="home">
+      <div id="greeting">
         <h2 id="greeting-text"><span id="greeting-phrase">בוקר טוב</span>, <span id="greeting-name">אורח</span></h2>
         <p class="greeting-sub" id="greeting-sub">אני כאן כדי להוציא דברים מהכוח אל הפועל.</p>
-      </section>
+      </div>
 
-      <form id="chat-form" data-pages="home">
+      <form id="chat-form">
         <div class="chat-box">
           <input id="chat-input" type="text" placeholder="איך אפשר לעזור לך היום?" autocomplete="off" />
           <button type="button" id="voice-input-btn" class="icon-btn icon-btn--ghost" title="הקלטה קולית" hidden>
@@ -183,7 +184,52 @@
         </div>
       </form>
 
-      <div id="chat-window" data-pages="home"></div>
+      <div id="chat-window"></div>
+      </section>
+
+      <div id="home-grid" class="home-grid" data-pages="home">
+        <section id="home-finance" class="home-card home-card--wide" aria-labelledby="home-finance-title">
+          <div class="home-card-head">
+            <h2 id="home-finance-title">תזרים</h2>
+            <span id="home-finance-updated" class="home-card-meta"></span>
+            <button type="button" class="home-card-link" data-goto="finance">למסך הכספים</button>
+          </div>
+          <div id="home-finance-kpis" class="home-kpis"></div>
+          <div id="home-finance-chart" class="home-chart"></div>
+          <p id="home-finance-message" class="home-card-empty">טוען נתוני תזרים…</p>
+        </section>
+        <section id="home-day" class="home-card home-card--half" aria-labelledby="home-day-title">
+          <div class="home-card-head">
+            <h2 id="home-day-title">היום שלי</h2>
+            <button type="button" class="home-card-link" data-goto="calendar">ליומן</button>
+          </div>
+          <div id="home-day-body" class="home-card-body"><p class="home-card-empty">טוען…</p></div>
+        </section>
+        <section id="home-projects" class="home-card home-card--half" aria-labelledby="home-projects-title">
+          <div class="home-card-head">
+            <h2 id="home-projects-title">פרויקטים ומשימות</h2>
+            <a id="home-projects-board" class="home-card-link" target="_blank" rel="noopener" hidden>פתח בטרלו</a>
+            <button type="button" class="home-card-link" data-goto="tasks">לכל המשימות</button>
+          </div>
+          <div id="home-projects-body" class="home-card-body"><p class="home-card-empty">טוען…</p></div>
+        </section>
+        <section id="home-clients" class="home-card home-card--clients" aria-labelledby="home-clients-title">
+          <div class="home-card-head">
+            <h2 id="home-clients-title">לקוחות פעילים</h2>
+            <button type="button" class="home-card-link" data-goto="clients">לכל הלקוחות</button>
+          </div>
+          <div id="home-clients-body" class="home-clients"><p class="home-card-empty">טוען…</p></div>
+        </section>
+      {% if growth_enabled %}
+      <section id="growth-home" class="cash-panel home-card home-card--growth" aria-live="polite" hidden>
+        <div class="cash-panel-header">
+          <h2 id="growth-home-title">צמיחה</h2>
+        </div>
+        <div id="growth-home-points" class="cash-panel-points growth-home-points"></div>
+        <div id="growth-home-message" class="cash-panel-message" hidden></div>
+      </section>
+      {% endif %}
+      </div>
 
       <section id="clients-section" data-pages="clients">
         <div class="section-heading">
@@ -199,7 +245,7 @@
         </div>
       </section>
 
-      <section id="cash-panel" class="cash-panel" data-pages="home" aria-live="polite">
+      <section id="cash-panel" class="cash-panel" data-pages="finance" aria-live="polite">
         <div class="cash-panel-header">
           <h2 id="cash-panel-title">תזרים</h2>
           <span id="cash-panel-updated" class="cash-panel-updated"></span>
@@ -210,15 +256,6 @@
         <div id="daily-cash-summary" class="daily-cash-summary"></div>
         <div id="cash-panel-message" class="cash-panel-message">טוען נתוני תזרים…</div>
       </section>
-      {% if growth_enabled %}
-      <section id="growth-home" class="cash-panel" data-pages="home" aria-live="polite" hidden>
-        <div class="cash-panel-header">
-          <h2 id="growth-home-title">צמיחה</h2>
-        </div>
-        <div id="growth-home-points" class="cash-panel-points growth-home-points"></div>
-        <div id="growth-home-message" class="cash-panel-message" hidden></div>
-      </section>
-      {% endif %}
       <section id="trello-section" class="dashboard-window" data-pages="tasks">
         <div class="section-heading">
           <h2>משימות מטרלו</h2>
@@ -311,7 +348,7 @@
       </div>
 
       </div>
-      <section id="calendar-section" data-pages="home calendar">
+      <section id="calendar-section" data-pages="calendar">
         <div class="section-heading">
           <h2>5 השעות הקרובות</h2>
           <div class="section-heading-actions">
@@ -752,6 +789,7 @@
   {% endif %}
 
   <script src="/static/app.js?v={{ build_id }}"></script>
+  <script src="/static/home-dashboard.js?v={{ build_id }}"></script>
   {% if growth_enabled %}<script src="/static/growth.js?v={{ build_id }}"></script>
   <script src="/static/growth-deals.js?v={{ build_id }}"></script>
   <script src="/static/growth-budget.js?v={{ build_id }}"></script>

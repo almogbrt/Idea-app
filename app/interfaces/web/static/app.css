@@ -2716,3 +2716,409 @@ body[data-app-mode="focus"] .page-tabs {
     line-height: 28px;
   }
 }
+
+/* ── Home dashboard (redesign stage 3) ─────────────────────────────── */
+.home-hero {
+  margin-bottom: var(--space-lg);
+}
+
+/* The cash panel lives on the finance page now, so its "to details" button
+   would only point at the page it's already on. */
+#cash-panel-details {
+  display: none;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.home-card {
+  grid-column: span 12;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+  min-width: 0;
+}
+
+.home-grid > .cash-panel.home-card {
+  margin: 0;
+}
+
+@media (min-width: 1024px) {
+  .home-card--half {
+    grid-column: span 6;
+  }
+  .home-card--clients {
+    grid-column: span 7;
+  }
+  .home-card--growth {
+    grid-column: span 5;
+  }
+}
+
+.home-card-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm) var(--space-md);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-md);
+}
+
+.home-card-head h2 {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.home-card-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.home-card-link {
+  margin-inline-start: auto;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--brand-purple-ink);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.home-card-link + .home-card-link {
+  margin-inline-start: var(--space-md);
+}
+
+.home-card-link:hover {
+  text-decoration: underline;
+}
+
+.home-card-empty {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.home-card-empty[hidden] {
+  display: none;
+}
+
+/* KPIs */
+.home-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-sm);
+}
+
+.home-kpi {
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  border-inline-start: 4px solid var(--brand-sage);
+}
+
+.home-kpi--good {
+  border-inline-start-color: var(--status-success);
+}
+
+.home-kpi--danger {
+  background: var(--danger-bg);
+  border-inline-start-color: var(--status-danger);
+}
+
+.home-kpi-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.home-kpi-value {
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  margin-top: 2px;
+  direction: ltr;
+  text-align: right;
+}
+
+.home-kpi--danger .home-kpi-value {
+  color: var(--status-danger);
+}
+
+.home-kpi-note {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+/* Trend chart */
+.home-chart:empty {
+  display: none;
+}
+
+.home-chart-wrap {
+  margin-top: var(--space-md);
+}
+
+.home-chart-wrap svg {
+  display: block;
+  width: 100%;
+  height: 150px;
+  overflow: visible;
+}
+
+.home-chart-line {
+  fill: none;
+  stroke: var(--brand-primary);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+
+.home-chart-area {
+  fill: var(--brand-sage);
+  opacity: 0.22;
+}
+
+.home-chart-zero {
+  stroke: var(--status-danger);
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.home-chart-dot {
+  fill: var(--brand-primary);
+}
+
+.home-chart-dot--neg {
+  fill: var(--status-danger);
+}
+
+.home-chart-axis,
+.home-chart-legend {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+/* My day */
+.home-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.home-day-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0 0 6px;
+  color: var(--text-secondary);
+}
+
+.home-day-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--divider);
+}
+
+.home-day-row--conflict {
+  background: var(--gold-bg);
+  border-radius: var(--radius-sm);
+  padding-inline: 8px;
+}
+
+.home-day-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 14px;
+  min-width: 92px;
+  direction: ltr;
+  text-align: right;
+}
+
+.home-day-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.home-day-sub {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.home-day-alert {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--status-warning);
+  background: var(--gold-bg);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+}
+
+.home-day-more {
+  font-size: 13px;
+  color: var(--text-secondary);
+  padding-top: 6px;
+}
+
+.home-link {
+  color: var(--text-primary);
+  font-weight: 600;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-link:hover {
+  color: var(--brand-purple-ink);
+  text-decoration: underline;
+}
+
+/* Projects */
+.home-card-body > .home-project + .home-project {
+  border-top: 1px solid var(--divider);
+  padding-top: var(--space-md);
+}
+
+.home-project {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.home-project-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.home-project-name {
+  flex: 1;
+}
+
+.home-meter {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+
+.home-meter > span {
+  display: block;
+  height: 100%;
+  background: var(--brand-primary);
+  border-radius: inherit;
+}
+
+.home-project-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+/* Clients */
+.home-clients {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--space-sm);
+}
+
+.home-client {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.home-client:hover {
+  background: var(--bg-secondary);
+}
+
+.home-client-logo {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+}
+
+.home-client-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.home-client-name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-client-sub {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.home-client-status {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.home-client-status--green {
+  color: var(--status-success);
+  background: var(--green-bg);
+}
+
+.home-client-status--yellow {
+  color: var(--status-warning);
+  background: var(--gold-bg);
+}
+
+.home-client-status--red {
+  color: var(--status-danger);
+  background: var(--danger-bg);
+}
+
+@media (max-width: 600px) {
+  .home-card {
+    padding: var(--space-md);
+  }
+  .home-kpi-value {
+    font-size: 20px;
+  }
+}

@@ -1268,6 +1268,12 @@ els.tasksOperationalClientFilter.addEventListener("change", renderTasksList);
 els.tasksManagerialUrgencyFilter.addEventListener("change", renderTasksList);
 els.tasksOperationalUrgencyFilter.addEventListener("change", renderTasksList);
 
+// The home dashboard widgets (home-dashboard.js) render from the data the
+// loaders below already fetch, so the home screen adds no API calls.
+function emitHomeData(name, detail) {
+  document.dispatchEvent(new CustomEvent(`idea:${name}`, { detail }));
+}
+
 async function loadTasks() {
   try {
     const [tasks, clientsList] = await Promise.all([apiFetch("/tasks"), apiFetch("/clients")]);
@@ -1517,6 +1523,7 @@ async function loadClients() {
       projectsByClient.get(p.client_id).push(p);
     }
     els.clientsEmpty.hidden = clientsList.length > 0;
+    emitHomeData("clients", { clients: clientsList, tasks, projects });
     const buildCard = (c) => {
       const card = document.createElement("button");
       card.type = "button";
@@ -1671,6 +1678,7 @@ async function loadCalendar() {
     ]);
     const conflicts = findCalendarConflicts(weekEvents);
     renderCalendarConflicts(conflicts);
+    emitHomeData("calendar", { events: weekEvents, conflicts, keys: calendarKeys });
     const conflicted = new Set(conflicts.flat().map((e) => e.id));
     const events = weekEvents.filter((e) => new Date(e.start) < listEnd);
     els.calendarList.innerHTML = "";
@@ -1811,6 +1819,7 @@ async function fetchAndRenderCashFlowForecast() {
     const forecast = await apiFetch("/finance/cash-flow/forecast");
     if (!forecast || !forecast.months.length) {
       els.forecastBlock.hidden = true;
+      emitHomeData("forecast", null);
       showCashPanelMessage("גיליון התזרים לא מוגדר, או שהטאב \"תזרים חודשי\" לא נמצא בו.");
       return;
     }
@@ -1864,6 +1873,7 @@ async function fetchAndRenderCashFlowForecast() {
     );
     els.forecastBlock.hidden = false;
     renderCashPanel(forecast, current, outlook);
+    emitHomeData("forecast", { forecast, current });
     cashFlowForecastShown = true;
   } catch (err) {
     // A momentary failure shouldn't wipe numbers that are already on screen:
@@ -1913,9 +1923,11 @@ async function fetchAndRenderDailyCashFlow() {
     const daily = await apiFetch(`/finance/cash-flow/daily?today=${localIsoDate()}`);
     if (!daily) {
       els.dailyCash.hidden = true;
+      emitHomeData("daily", null);
       return;
     }
     renderDailyCashFlow(daily);
+    emitHomeData("daily", daily);
     dailyCashShown = true;
   } catch (err) {
     if (dailyCashShown) {
@@ -2302,6 +2314,7 @@ async function loadTrelloBoard() {
   try {
     const board = await apiFetch("/trello/board");
     trelloBoardCache = board;
+    emitHomeData("trello", board);
     if (!board) {
       els.trelloBoard.replaceChildren();
       els.trelloEmpty.hidden = false;
