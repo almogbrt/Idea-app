@@ -546,7 +546,7 @@ if (SpeechRecognitionCtor) {
 document.querySelectorAll(".nav-item, .page-tab").forEach((item) => {
   if (item.tagName === "A") return; // real links (e.g. Gmail) navigate on their own
   item.addEventListener("click", () => {
-    const target = item.dataset.nav === "chat" ? "home" : item.dataset.nav;
+    const target = item.dataset.nav;
     setNavActive(target);
     closeSidebar();
     if (target === "my-day") {
@@ -559,14 +559,14 @@ document.querySelectorAll(".nav-item, .page-tab").forEach((item) => {
       window.GrowthModule.open();
       return;
     }
-    const pages = ["home", "tasks", "clients", "calendar", "finance"];
+    const pages = ["home", "chat", "tasks", "clients", "calendar", "finance"];
     if (!pages.includes(target)) {
       showDashboardPage("home");
       addBubble("assistant", "האזור הזה עוד לא זמין — בקרוב.");
       return;
     }
     showDashboardPage(target);
-    if (item.dataset.nav === "chat") els.chatInput.focus();
+    if (target === "chat") els.chatInput.focus();
     if (target === "finance") {
       loadCashFlow();
       loadCashFlowForecast();

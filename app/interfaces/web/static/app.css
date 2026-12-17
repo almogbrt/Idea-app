@@ -3610,3 +3610,71 @@ body[data-app-mode="focus"] .page-tabs {
   font-size: 17px;
   font-weight: 700;
 }
+
+/* ── Chat with Edith (redesign stage 8) ───────────────────────────── */
+.bubble {
+  border-radius: var(--radius-lg);
+  font-size: 15px;
+  box-shadow: var(--shadow-sm);
+}
+
+.bubble.user {
+  background: var(--brand-primary);
+  color: #fff;
+  border-start-start-radius: var(--radius-sm);
+}
+
+.bubble.assistant {
+  background: var(--bg-surface);
+  border-color: var(--border-color);
+  border-start-end-radius: var(--radius-sm);
+}
+
+.tool-trace {
+  color: var(--text-secondary);
+}
+
+/* On home the conversation stays a short strip above the widgets. */
+#dashboard-view[data-page="home"] #chat-window:not(:empty) {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+/* The chat page is the conversation: messages fill the screen and the
+   input stays at the bottom. */
+#dashboard-view[data-page="chat"] .home-hero {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 150px);
+  margin-bottom: 0;
+}
+
+#dashboard-view[data-page="chat"] #greeting {
+  order: 0;
+}
+
+#dashboard-view[data-page="chat"] #chat-window {
+  order: 1;
+  flex: 1;
+  border-bottom: 0;
+  margin-bottom: var(--space-md);
+}
+
+#dashboard-view[data-page="chat"] #chat-window:empty::before {
+  content: "אפשר לבקש מאידית לקבוע פגישה, לפתוח משימה בטרלו, לבדוק את התזרים או לסכם את היום.";
+  margin: auto;
+  max-width: 420px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+#dashboard-view[data-page="chat"] #chat-form {
+  order: 2;
+  position: sticky;
+  bottom: var(--space-md);
+  z-index: 5;
+}
+
+#dashboard-view[data-page="chat"] .chat-box {
+  box-shadow: var(--shadow-md);
+}
