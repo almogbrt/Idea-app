@@ -683,3 +683,33 @@ class GrowthTargetModel(Base):
     version: Mapped[int] = mapped_column(Integer)
     note: Mapped[str | None] = mapped_column(nullable=True)
     created_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())
+
+
+class GrowthReviewModel(Base):
+    """A weekly review. `metrics` is a snapshot frozen when it is finalized."""
+
+    __tablename__ = "growth_reviews"
+    __table_args__ = (
+        UniqueConstraint("program_id", "week_start", name="uq_growth_reviews_program_week"),
+        Index("ix_growth_reviews_user_program", "user_id", "program_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    program_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("growth_programs.id", ondelete="CASCADE")
+    )
+    week_start: Mapped[date] = mapped_column(Date)
+    week_end: Mapped[date] = mapped_column(Date)
+    day_index: Mapped[int] = mapped_column(Integer)
+    checkpoint: Mapped[str] = mapped_column(String(10), server_default="none")
+    metrics: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    targets_version: Mapped[int] = mapped_column(Integer, server_default="0")
+    conclusions: Mapped[str | None] = mapped_column(nullable=True)
+    decisions: Mapped[list[Any]] = mapped_column(JSONB, default=list, server_default="[]")
+    status: Mapped[str] = mapped_column(String(10), server_default="draft")
+    finalized_at: Mapped[datetime | None] = mapped_column(_TIMESTAMPTZ, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        _TIMESTAMPTZ, server_default=func.now(), onupdate=func.now()
+    )

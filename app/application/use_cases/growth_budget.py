@@ -149,7 +149,7 @@ class GrowthBudgetUseCase:
             targets_version=targets.version,
             windows=[budget_window(w, expenses, targets) for w in program_windows(program)],
             campaigns=campaign_rows,
-            commitments=commitments(expenses, today, _upcoming_days(program)),
+            commitments=commitments(expenses, today, upcoming_days(program)),
         )
 
     # --- targets ------------------------------------------------------------
@@ -219,7 +219,7 @@ class GrowthBudgetUseCase:
             raise ValidationError("הסכום ששולם גבוה מסכום החיוב כולל מע״מ.")
 
 
-def _upcoming_days(program: GrowthProgram) -> int:
+def upcoming_days(program: GrowthProgram) -> int:
     value = program.settings.get(UPCOMING_DAYS_SETTING)
     if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 90:
         return value

@@ -143,5 +143,12 @@ class GrowthRepositoryPort(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    async def list_activities_for_leads(
+        self, user_id: uuid.UUID, lead_ids: list[uuid.UUID]
+    ) -> list[LeadActivity]:
+        """Every activity of the given leads, for the KPI service."""
+        raise NotImplementedError
+
+    @abstractmethod
     async def list_activities(self, user_id: uuid.UUID, lead_id: uuid.UUID) -> list[LeadActivity]:
         raise NotImplementedError

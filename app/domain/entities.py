@@ -80,6 +80,14 @@ class NotificationKind(StrEnum):
     TASK_TIMER_EXPIRED = "task_timer_expired"
     CALENDAR_EVENT_STARTING = "calendar_event_starting"
     DAILY_REVIEW = "daily_review"
+    GROWTH_BUDGET_OVERRUN = "growth_budget_overrun"
+    GROWTH_CPL_OVER_TARGET = "growth_cpl_over_target"
+    GROWTH_LEAD_UNTREATED = "growth_lead_untreated"
+    GROWTH_FOLLOW_UP_DUE = "growth_follow_up_due"
+    GROWTH_COLLECTION_OVERDUE = "growth_collection_overdue"
+    GROWTH_COMMITMENT_UPCOMING = "growth_commitment_upcoming"
+    GROWTH_TARGET_GAP = "growth_target_gap"
+    GROWTH_WEEKLY_REVIEW = "growth_weekly_review"
 
 
 class WhatsAppDirection(StrEnum):

@@ -596,3 +596,141 @@
     width: 84px;
   }
 }
+
+/* --- stage 4: dashboard and weekly review -------------------------------- */
+.growth-kpi small {
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.growth-attain {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 640px;
+}
+
+.growth-attain .growth-budget-line {
+  grid-template-columns: 130px 1fr auto;
+}
+
+.growth-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 12px;
+}
+
+.growth-chart {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.growth-chart figcaption {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.growth-chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.growth-chart svg {
+  fill: none;
+  stroke: none;
+}
+
+.growth-chart-grid {
+  stroke: #e6e6e6;
+  stroke-width: 1;
+}
+
+.growth-chart-axis {
+  font-size: 10px;
+  fill: #666666;
+}
+
+.growth-chart-line {
+  fill: none;
+  stroke: #257de0;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.growth-chart-target {
+  fill: none;
+  stroke: #666666;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.growth-chart-dot {
+  fill: #257de0;
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+.growth-chart-bar {
+  fill: #257de0;
+  stroke: none;
+}
+
+.growth-chart-hit {
+  fill: transparent;
+  stroke: none;
+}
+
+.growth-chart-hit:hover {
+  fill: rgba(37, 125, 224, 0.08);
+}
+
+.growth-chart-legend {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 12px;
+  color: #666666;
+  margin-top: 4px;
+}
+
+.growth-legend-line,
+.growth-legend-target {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  border-top: 2px solid #257de0;
+}
+
+.growth-legend-target {
+  border-top: 2px dashed #666666;
+}
+
+.growth-review-row {
+  grid-template-columns: minmax(160px, 2fr) auto auto minmax(90px, 1fr);
+}
+
+.growth-decision {
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.growth-gaps {
+  margin: 0 0 8px;
+  padding-inline-start: 18px;
+  font-size: 13px;
+}
+
+@media (max-width: 900px) {
+  .growth-review-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .growth-attain .growth-budget-line {
+    grid-template-columns: 100px 1fr auto;
+  }
+}
