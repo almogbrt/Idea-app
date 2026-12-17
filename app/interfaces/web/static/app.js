@@ -256,10 +256,44 @@ function relativeTime(isoString) {
   return `לפני ${days} ימים`;
 }
 
+const PAGE_TITLES = {
+  home: "ראשי",
+  chat: "שיחה עם אידית",
+  "my-day": "היום שלי",
+  tasks: "משימות",
+  clients: "לקוחות",
+  growth: "צמיחה · GROWTH60",
+  calendar: "יומן",
+  finance: "כספים",
+};
+
 function setNavActive(name) {
-  document.querySelectorAll(".nav-item").forEach((el) => {
-    el.classList.toggle("active", el.dataset.nav === name);
+  document.querySelectorAll(".nav-item, .page-tab").forEach((el) => {
+    const on = el.dataset.nav === name;
+    el.classList.toggle("active", on);
+    if (on) el.setAttribute("aria-current", "page");
+    else el.removeAttribute("aria-current");
   });
+  const title = PAGE_TITLES[name];
+  if (title) {
+    document.getElementById("page-title").textContent = title;
+    document.title = `${title} · IDEA OS`;
+  }
+  const tab = document.querySelector(`.page-tab[data-nav="${name}"]`);
+  if (tab) tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+// The dashboard is split into pages (home, tasks, clients, calendar,
+// finance): each top-level block lists the pages it belongs to in
+// data-pages, so switching a page shows only its blocks instead of
+// scrolling one long screen.
+function showDashboardPage(page) {
+  setAppMode("dashboard");
+  els.dashboardView.dataset.page = page;
+  els.dashboardView.querySelectorAll(":scope > [data-pages]").forEach((el) => {
+    el.classList.toggle("page-off", !el.dataset.pages.split(" ").includes(page));
+  });
+  window.scrollTo({ top: 0 });
 }
 
 function setAppMode(mode) {
@@ -509,7 +543,7 @@ if (SpeechRecognitionCtor) {
   });
 }
 
-document.querySelectorAll(".nav-item").forEach((item) => {
+document.querySelectorAll(".nav-item, .page-tab").forEach((item) => {
   if (item.tagName === "A") return; // real links (e.g. Gmail) navigate on their own
   item.addEventListener("click", () => {
     const target = item.dataset.nav;
@@ -525,24 +559,18 @@ document.querySelectorAll(".nav-item").forEach((item) => {
       window.GrowthModule.open();
       return;
     }
-    setAppMode("dashboard");
-    const sectionMap = {
-      chat: "chat-form",
-      tasks: "trello-section",
-      clients: "clients-section",
-      calendar: "calendar-section",
-      finance: "finance-section",
-    };
-    if (sectionMap[target]) {
-      document.getElementById(sectionMap[target]).scrollIntoView({ behavior: "smooth", block: "start" });
-      if (target === "chat") els.chatInput.focus();
-      if (target === "finance") {
-        loadCashFlow();
-        loadCashFlowForecast();
-        loadDailyCashFlow();
-      }
-    } else {
+    const pages = ["home", "chat", "tasks", "clients", "calendar", "finance"];
+    if (!pages.includes(target)) {
+      showDashboardPage("home");
       addBubble("assistant", "האזור הזה עוד לא זמין — בקרוב.");
+      return;
+    }
+    showDashboardPage(target);
+    if (target === "chat") els.chatInput.focus();
+    if (target === "finance") {
+      loadCashFlow();
+      loadCashFlowForecast();
+      loadDailyCashFlow();
     }
   });
 });
@@ -1240,6 +1268,12 @@ els.tasksOperationalClientFilter.addEventListener("change", renderTasksList);
 els.tasksManagerialUrgencyFilter.addEventListener("change", renderTasksList);
 els.tasksOperationalUrgencyFilter.addEventListener("change", renderTasksList);
 
+// The home dashboard widgets (home-dashboard.js) render from the data the
+// loaders below already fetch, so the home screen adds no API calls.
+function emitHomeData(name, detail) {
+  document.dispatchEvent(new CustomEvent(`idea:${name}`, { detail }));
+}
+
 async function loadTasks() {
   try {
     const [tasks, clientsList] = await Promise.all([apiFetch("/tasks"), apiFetch("/clients")]);
@@ -1489,6 +1523,7 @@ async function loadClients() {
       projectsByClient.get(p.client_id).push(p);
     }
     els.clientsEmpty.hidden = clientsList.length > 0;
+    emitHomeData("clients", { clients: clientsList, tasks, projects });
     const buildCard = (c) => {
       const card = document.createElement("button");
       card.type = "button";
@@ -1601,6 +1636,27 @@ function classifyEvent(event, keys) {
   return "אישי";
 }
 
+// Colour convention: yellow personal, purple IDEA, green clients. An event
+// coloured in Google Calendar follows its colour (Banana/Tangerine,
+// Grape/Lavender, Basil/Sage); an uncoloured one falls back to the name
+// match above, where IDEA covers both IDEA and client meetings.
+const EVENT_COLOR_KIND = { 5: "personal", 6: "personal", 3: "idea", 1: "idea", 10: "client", 2: "client" };
+const EVENT_KIND_LABELS = { personal: "אישי", idea: "IDEA", client: "לקוח" };
+
+function eventKind(event, keys) {
+  const byColor = EVENT_COLOR_KIND[event.color_id];
+  if (byColor) return byColor;
+  return classifyEvent(event, keys) === "IDEA" ? "idea" : "personal";
+}
+
+function eventTag(event, keys) {
+  const kind = eventKind(event, keys);
+  const tag = document.createElement("span");
+  tag.className = `calendar-item-tag calendar-item-tag--${kind}`;
+  tag.textContent = EVENT_KIND_LABELS[kind];
+  return tag;
+}
+
 let calendarKeys = new Set(["idea"]);
 async function refreshCalendarKeys() {
   try {
@@ -1643,6 +1699,7 @@ async function loadCalendar() {
     ]);
     const conflicts = findCalendarConflicts(weekEvents);
     renderCalendarConflicts(conflicts);
+    emitHomeData("calendar", { events: weekEvents, conflicts, keys: calendarKeys });
     const conflicted = new Set(conflicts.flat().map((e) => e.id));
     const events = weekEvents.filter((e) => new Date(e.start) < listEnd);
     els.calendarList.innerHTML = "";
@@ -1657,10 +1714,8 @@ async function loadCalendar() {
       const summary = document.createElement("span");
       summary.className = "calendar-item-summary";
       summary.textContent = event.summary;
-      const project = classifyEvent(event, calendarKeys);
-      const tag = document.createElement("span");
-      tag.className = `calendar-item-tag calendar-item-tag--${project === "IDEA" ? "idea" : "personal"}`;
-      tag.textContent = project;
+      const tag = eventTag(event, calendarKeys);
+      row.classList.add(`calendar-item--${eventKind(event, calendarKeys)}`);
       const deleteBtn = document.createElement("button");
       deleteBtn.className = "icon-btn calendar-item-delete";
       deleteBtn.title = "מחק פגישה";
@@ -1783,6 +1838,7 @@ async function fetchAndRenderCashFlowForecast() {
     const forecast = await apiFetch("/finance/cash-flow/forecast");
     if (!forecast || !forecast.months.length) {
       els.forecastBlock.hidden = true;
+      emitHomeData("forecast", null);
       showCashPanelMessage("גיליון התזרים לא מוגדר, או שהטאב \"תזרים חודשי\" לא נמצא בו.");
       return;
     }
@@ -1836,6 +1892,7 @@ async function fetchAndRenderCashFlowForecast() {
     );
     els.forecastBlock.hidden = false;
     renderCashPanel(forecast, current, outlook);
+    emitHomeData("forecast", { forecast, current });
     cashFlowForecastShown = true;
   } catch (err) {
     // A momentary failure shouldn't wipe numbers that are already on screen:
@@ -1885,9 +1942,11 @@ async function fetchAndRenderDailyCashFlow() {
     const daily = await apiFetch(`/finance/cash-flow/daily?today=${localIsoDate()}`);
     if (!daily) {
       els.dailyCash.hidden = true;
+      emitHomeData("daily", null);
       return;
     }
     renderDailyCashFlow(daily);
+    emitHomeData("daily", daily);
     dailyCashShown = true;
   } catch (err) {
     if (dailyCashShown) {
@@ -2040,8 +2099,7 @@ function renderCashPanel(forecast, current, outlook) {
 }
 
 els.cashPanelDetails.addEventListener("click", () => {
-  document.getElementById("finance-section").scrollIntoView({ behavior: "smooth", block: "start" });
-  loadCashFlow();
+  document.querySelector('.page-tab[data-nav="finance"]').click();
 });
 
 // Live data: the sheet is read fresh on every request (no server cache), so
@@ -2275,6 +2333,7 @@ async function loadTrelloBoard() {
   try {
     const board = await apiFetch("/trello/board");
     trelloBoardCache = board;
+    emitHomeData("trello", board);
     if (!board) {
       els.trelloBoard.replaceChildren();
       els.trelloEmpty.hidden = false;
@@ -2428,7 +2487,7 @@ async function renderMonthView() {
     for (const event of shown) {
       const eventEl = document.createElement("div");
       eventEl.className = "month-day-event";
-      if (classifyEvent(event, calendarKeys) === "IDEA") eventEl.classList.add("month-day-event--idea");
+      eventEl.classList.add(`month-day-event--${eventKind(event, calendarKeys)}`);
       eventEl.textContent = event.summary;
       cell.appendChild(eventEl);
     }
@@ -2975,6 +3034,7 @@ async function endFocusSession(exitReason, stuckReason) {
     activeFocusSession = null;
     focusCurrentTask = null;
     setAppMode("my-day");
+    setNavActive("my-day");
     await refreshMyDay();
   } catch (err) {
     alert(err.message);
@@ -3132,8 +3192,45 @@ window.addEventListener("appinstalled", () => {
   deferredInstallPrompt = null;
 });
 
+function renderPageDate() {
+  const now = new Date();
+  const gregorian = now.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  let hebrew = "";
+  try {
+    hebrew = now.toLocaleDateString("he-IL-u-ca-hebrew", { day: "numeric", month: "long" });
+  } catch {
+    hebrew = "";
+  }
+  document.getElementById("page-date").textContent = hebrew ? `${gregorian} · ${hebrew}` : gregorian;
+}
+
+// Desktop sidebar: collapse to icons, and remember the choice.
+const SIDEBAR_COLLAPSED_KEY = "idea-os.sidebar-collapsed";
+function applySidebarCollapsed(collapsed) {
+  els.shell.classList.toggle("sidebar-collapsed", collapsed);
+  const btn = document.getElementById("sidebar-collapse-btn");
+  btn.setAttribute("aria-expanded", String(!collapsed));
+  btn.setAttribute("aria-label", collapsed ? "הרחבת התפריט" : "כיווץ התפריט");
+}
+document.getElementById("sidebar-collapse-btn").addEventListener("click", () => {
+  const collapsed = !els.shell.classList.contains("sidebar-collapsed");
+  applySidebarCollapsed(collapsed);
+  try {
+    localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? "1" : "0");
+  } catch {
+    // Private mode: the choice just isn't remembered.
+  }
+});
+try {
+  applySidebarCollapsed(localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1");
+} catch {
+  applySidebarCollapsed(false);
+}
+
 (async function init() {
-  setAppMode("dashboard");
+  renderPageDate();
+  showDashboardPage("home");
+  setNavActive("home");
   await checkAuth();
   refreshWorkspace();
   setInterval(tickTaskTimers, 1000);

@@ -1,35 +1,71 @@
-/* Light, young/modern "brand" theme: bold Rubik type, a soft lilac page
-   background, on the actual IDEA OS brand colors sampled from the logo
-   (deep orchid-purple, sage green, near-black wordmark). */
+/* IDEA OS design system. Brand tokens first (the official IDEA palette),
+   then the semantic names the rest of the stylesheet already uses, mapped
+   onto them, so every screen picks up the brand from one place. */
 :root {
   color-scheme: light;
-  --bg: #f3ebfc;
-  --sidebar-bg: #faf6ff;
-  --panel-bg: #ffffff;
-  --panel-bg-hover: #f1e3fc;
-  --border: #e3d3f3;
-  --text: #241a33;
-  --text-muted: #6f5f82;
-  --text-faint: #a999bd;
-  --purple: #7c3fb8;
-  --purple-dark: #632f96;
-  --purple-bg: #f1e7fa;
-  --green: #4c9a4c;
-  --green-soft: #b8d9b0;
-  --green-bg: #e7f3e6;
-  --gold: #c98a2e;
-  --gold-bg: #fbf1de;
-  --gold-border: #eddcb5;
-  --blue: #4a7fc9;
-  --blue-bg: #e9f0fb;
-  --orange: #c98a2e;
-  --orange-bg: #fbf1de;
-  --danger: #b3261e;
-  --danger-strong: #d64545;
-  --danger-bg: #fdecec;
-  --danger-border: #f6c8c5;
-  --radius: 14px;
-  --shadow: 0 1px 2px rgba(43, 31, 61, 0.05), 0 4px 16px rgba(124, 63, 184, 0.07);
+
+  /* Brand */
+  --brand-primary: #145255;
+  --brand-secondary: #AC6DBF; /* decorative only: 3.7:1 on white */
+  --brand-purple-ink: #7A3D8E; /* text, links, primary buttons: 7.3:1 */
+  --brand-sage: #A5C39C;
+  --brand-sage-light: #B8C8B0;
+  --bg-main: #E6E3D6;
+  --bg-surface: #FFFFFF;
+  --bg-secondary: #F4F2EA;
+  --text-primary: #145255;
+  --text-secondary: #3D6366;
+  --border-color: #CFC9B6;
+  /* Status colours pass AA on white and on their tints, not on the cream
+     page: status text only ever sits on a card or a chip. */
+  --status-success: #287A50;
+  --status-warning: #986000;
+  --status-danger: #B42318;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 2px 8px rgba(20, 82, 85, 0.05);
+  --shadow-md: 0 6px 24px rgba(20, 82, 85, 0.08);
+  --font-heading: "Heebo", "Assistant", system-ui, sans-serif;
+  --font-body: "Assistant", "Heebo", system-ui, sans-serif;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --sidebar-width: 240px;
+  --sidebar-collapsed: 72px;
+  --focus-ring: 0 0 0 3px rgba(122, 61, 142, 0.45);
+
+  /* Semantic names used across app.css and growth.css */
+  --bg: var(--bg-main);
+  --sidebar-bg: var(--brand-primary);
+  --panel-bg: var(--bg-surface);
+  --panel-bg-hover: var(--bg-secondary);
+  --border: var(--border-color);
+  --divider: #E8E6DD;
+  --text: var(--text-primary);
+  --text-muted: var(--text-secondary);
+  --text-faint: #5E7A7C; /* 4.6:1 on white */
+  --purple: var(--brand-purple-ink);
+  --purple-dark: #5E2C6E;
+  --purple-bg: #F1E7F5;
+  --green: var(--status-success);
+  --green-soft: var(--brand-sage);
+  --green-bg: #DDEFDF;
+  --gold: var(--status-warning);
+  --gold-bg: #FBEBD3;
+  --gold-border: #EBCF9F;
+  --blue: var(--brand-primary);
+  --blue-bg: #E3EEEC;
+  --orange: var(--status-warning);
+  --orange-bg: #FBEBD3;
+  --danger: var(--status-danger);
+  --danger-strong: var(--status-danger);
+  --danger-bg: #F9DEDC;
+  --danger-border: #F0B9B4;
+  --radius: var(--radius-lg);
+  --shadow: var(--shadow-sm);
 }
 
 * {
@@ -38,7 +74,9 @@
 
 body {
   margin: 0;
-  font-family: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
@@ -48,8 +86,31 @@ h1,
 h2,
 h3,
 h4 {
-  font-weight: 800;
+  font-family: var(--font-heading);
+  font-weight: 700;
   letter-spacing: -0.2px;
+}
+
+/* Numbers line up in columns everywhere they are shown. */
+.num,
+table td,
+.finance-stat-value,
+.cash-point-value {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-purple-ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 
 svg {
@@ -76,8 +137,9 @@ input {
   color: inherit;
 }
 
+/* RTL shell: the sidebar is the first child, so it sits on the right. */
 #shell {
-  direction: ltr;
+  direction: rtl;
   display: flex;
   min-height: 100vh;
   width: 100%;
@@ -91,22 +153,23 @@ input {
 /* ---------- Sidebar ---------- */
 
 #sidebar {
-  width: 250px;
+  width: var(--sidebar-width);
   flex-shrink: 0;
   background: var(--sidebar-bg);
-  border-inline-end: 1px solid var(--border);
+  color: #fff;
   display: flex;
   flex-direction: column;
-  padding: 20px 16px;
+  padding: 18px 14px;
   gap: 6px;
   position: fixed;
   top: 0;
   bottom: 0;
-  left: 0;
+  right: 0;
   z-index: 80;
-  transform: translateX(-100%);
-  transition: transform 0.22s ease;
-  box-shadow: 4px 0 28px rgba(43, 31, 61, 0.18);
+  overflow-y: auto;
+  transform: translateX(100%);
+  transition: transform 0.22s ease, width 0.18s ease;
+  box-shadow: -4px 0 28px rgba(20, 82, 85, 0.25);
 }
 
 /* On desktop the nav is a fellow flex child that's always visible — only
@@ -122,6 +185,8 @@ input {
     z-index: auto;
     transform: none;
     box-shadow: none;
+    position: sticky;
+    height: 100vh;
   }
 
   #sidebar-backdrop {
@@ -138,70 +203,103 @@ input {
 }
 
 .logo-block {
-  padding: 4px 8px 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 4px 16px;
+}
+
+.logo-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebar-collapse-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+
+.sidebar-collapse-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .logo-img {
-  width: 64px;
-  height: 64px;
+  width: 48px;
+  height: 48px;
   object-fit: contain;
   border-radius: 50%;
   background: #000;
   padding: 3px;
   box-sizing: border-box;
   display: block;
-  margin-bottom: 10px;
+  flex-shrink: 0;
 }
 
 .logo-wordmark {
-  font-size: 21px;
-  font-weight: 900;
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff;
   letter-spacing: 0.2px;
 }
 
 .logo-accent {
-  color: var(--green);
+  color: var(--brand-sage);
 }
 
 .logo-sub {
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--brand-sage-light);
   margin-top: 2px;
 }
 
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  min-height: 44px;
   padding: 10px 12px;
-  border-radius: 10px;
-  font-size: 14px;
-  color: var(--text-muted);
-  text-align: right;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
+  text-align: start;
   text-decoration: none;
   width: 100%;
+  white-space: nowrap;
+}
+
+.nav-item svg {
+  width: 20px;
+  height: 20px;
 }
 
 .nav-item:hover {
-  background: var(--panel-bg-hover);
-  color: var(--text);
-}
-
-.nav-item--primary {
-  background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+  background: rgba(255, 255, 255, 0.1);
   color: #fff;
-  font-weight: 600;
-  margin-bottom: 14px;
-}
-
-.nav-item--primary:hover {
-  filter: brightness(1.08);
-  background: linear-gradient(135deg, var(--purple), var(--purple-dark));
 }
 
 .nav-item.active {
-  background: var(--panel-bg-hover);
-  color: var(--text);
+  background: #fff;
+  color: var(--brand-primary);
+  font-weight: 700;
+}
+
+.nav-item:focus-visible {
+  outline-color: #fff;
+}
+
+.nav-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.14);
+  margin: 8px 12px;
 }
 
 .nav-list {
@@ -212,18 +310,23 @@ input {
 
 .nav-badge {
   margin-inline-start: auto;
-  background: var(--purple-bg);
-  color: var(--purple);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
   font-size: 11px;
   font-weight: 700;
   padding: 1px 7px;
   border-radius: 999px;
 }
 
+.nav-item.active .nav-badge {
+  background: var(--purple-bg);
+  color: var(--purple);
+}
+
 .sidebar-footer {
   margin-top: auto;
   padding-top: 14px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .user-chip {
@@ -235,20 +338,20 @@ input {
 }
 
 .user-chip:hover {
-  background: var(--panel-bg-hover);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .avatar {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--purple), var(--green-soft));
+  background: var(--brand-sage-light);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
   font-size: 14px;
-  color: #fff;
+  color: var(--brand-primary);
   flex-shrink: 0;
 }
 
@@ -258,16 +361,16 @@ input {
 }
 
 .user-role {
-  font-size: 11px;
-  color: var(--text-muted);
+  font-size: 12px;
+  color: var(--brand-sage-light);
 }
 
 .version-row {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
-  color: var(--text-faint);
+  font-size: 12px;
+  color: var(--brand-sage-light);
   padding: 10px 8px 0;
 }
 
@@ -288,7 +391,7 @@ input {
   flex: 1;
   min-width: 0;
   width: 100%;
-  max-width: 920px;
+  max-width: 1680px;
   margin-inline: auto;
   padding: 20px 32px 48px;
   display: flex;
@@ -465,15 +568,15 @@ input {
   margin-bottom: 18px;
 }
 
-#greeting h1 {
-  font-size: 28px;
-  font-weight: 900;
+#greeting h2 {
+  font-size: 24px;
+  font-weight: 800;
   letter-spacing: -0.4px;
   margin: 0 0 6px;
 }
 
 .greeting-sub {
-  color: var(--green);
+  color: var(--text-muted);
   font-size: 15px;
   margin: 0;
   font-weight: 500;
@@ -1262,7 +1365,7 @@ input {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--purple), var(--green-soft));
+  background: var(--brand-primary);
   color: #fff;
   font-weight: 700;
   font-size: 12px;
@@ -1306,7 +1409,7 @@ input {
   height: 48px;
   margin: 0 auto 10px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--purple), var(--green-soft));
+  background: var(--brand-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1416,7 +1519,7 @@ input {
   display: block;
   position: fixed;
   inset: 0;
-  background: rgba(20, 16, 26, 0.45);
+  background: rgba(20, 82, 85, 0.45);
   z-index: 70;
   opacity: 0;
   pointer-events: none;
@@ -1839,7 +1942,7 @@ input {
     padding: 16px 16px 18px;
   }
 
-  #greeting h1 {
+  #greeting h2 {
     font-size: 21px;
   }
 
@@ -1882,7 +1985,7 @@ input {
 
 /* ---------- My Day ---------- */
 
-#my-day-header h1 {
+#my-day-header h2 {
   font-size: 22px;
   margin: 0 0 20px;
 }
@@ -2483,4 +2586,1246 @@ body[data-app-mode="focus"] #topbar {
 
 .month-day-event--idea {
   font-weight: 700;
+}
+
+/* ---------- Page tabs (dashboard split into screens) ---------- */
+
+.page-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 8px 0 10px;
+  margin: -12px 0 14px;
+  background: var(--bg);
+}
+
+.page-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.page-tab {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel-bg);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.page-tab:hover {
+  background: var(--panel-bg-hover);
+  color: var(--text);
+}
+
+.page-tab.active {
+  background: var(--brand-primary);
+  border-color: transparent;
+  color: #fff;
+}
+
+body[data-app-mode="focus"] .page-tabs {
+  display: none;
+}
+
+#dashboard-view > .page-off {
+  display: none !important;
+}
+
+@media (max-width: 720px) {
+  .page-tab {
+    padding: 7px 13px;
+    font-size: 13.5px;
+  }
+}
+
+/* ---------- Collapsible sidebar (desktop) ---------- */
+
+@media (min-width: 1100px) {
+  .sidebar-collapse-btn {
+    display: flex;
+  }
+
+  /* With the sidebar always on screen the page tabs only repeat it. */
+  .page-tabs {
+    display: none;
+  }
+
+  .hamburger-btn {
+    display: none;
+  }
+
+  #shell.sidebar-collapsed #sidebar {
+    width: var(--sidebar-collapsed);
+    padding-inline: 12px;
+  }
+
+  #shell.sidebar-collapsed .logo-text,
+  #shell.sidebar-collapsed .logo-img,
+  #shell.sidebar-collapsed .nav-item span,
+  #shell.sidebar-collapsed .user-chip-text,
+  #shell.sidebar-collapsed .version-row,
+  #shell.sidebar-collapsed .nav-divider {
+    display: none;
+  }
+
+  #shell.sidebar-collapsed .logo-block,
+  #shell.sidebar-collapsed .nav-item,
+  #shell.sidebar-collapsed .user-chip {
+    justify-content: center;
+  }
+
+  #shell.sidebar-collapsed .nav-item {
+    padding-inline: 0;
+  }
+
+  #shell.sidebar-collapsed .sidebar-collapse-btn svg {
+    transform: scaleX(-1);
+  }
+}
+
+/* ---------- Top bar: page title and date ---------- */
+
+.page-heading {
+  min-width: 0;
+}
+
+.page-heading h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 800;
+}
+
+.page-date {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 720px) {
+  .page-heading h1 {
+    font-size: 22px;
+    line-height: 28px;
+  }
+}
+
+/* ── Home dashboard (redesign stage 3) ─────────────────────────────── */
+.home-hero {
+  margin-bottom: var(--space-lg);
+}
+
+/* The cash panel lives on the finance page now, so its "to details" button
+   would only point at the page it's already on. */
+#cash-panel-details {
+  display: none;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.home-card {
+  grid-column: span 12;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+  min-width: 0;
+}
+
+.home-grid > .cash-panel.home-card {
+  margin: 0;
+}
+
+@media (min-width: 1024px) {
+  .home-card--half {
+    grid-column: span 6;
+  }
+  .home-card--clients {
+    grid-column: span 7;
+  }
+  .home-card--growth {
+    grid-column: span 5;
+  }
+}
+
+.home-card-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm) var(--space-md);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-md);
+}
+
+.home-card-head h2 {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.home-card-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.home-card-link {
+  margin-inline-start: auto;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--brand-purple-ink);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.home-card-link + .home-card-link {
+  margin-inline-start: var(--space-md);
+}
+
+.home-card-link:hover {
+  text-decoration: underline;
+}
+
+.home-card-empty {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.home-card-empty[hidden] {
+  display: none;
+}
+
+/* KPIs */
+.home-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-sm);
+}
+
+.home-kpi {
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  border-inline-start: 4px solid var(--brand-sage);
+}
+
+.home-kpi--good {
+  border-inline-start-color: var(--status-success);
+}
+
+.home-kpi--danger {
+  background: var(--danger-bg);
+  border-inline-start-color: var(--status-danger);
+}
+
+.home-kpi-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.home-kpi-value {
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  margin-top: 2px;
+  direction: ltr;
+  text-align: right;
+}
+
+.home-kpi--danger .home-kpi-value {
+  color: var(--status-danger);
+}
+
+.home-kpi-note {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+/* My day */
+.home-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.home-day-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0 0 6px;
+  color: var(--text-secondary);
+}
+
+.home-day-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--divider);
+}
+
+.home-day-row--conflict {
+  background: var(--gold-bg);
+  border-radius: var(--radius-sm);
+  padding-inline: 8px;
+}
+
+.home-day-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 14px;
+  min-width: 92px;
+  direction: ltr;
+  text-align: right;
+}
+
+.home-day-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.home-day-sub {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.home-day-alert {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--status-warning);
+  background: var(--gold-bg);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+}
+
+.home-day-more {
+  font-size: 13px;
+  color: var(--text-secondary);
+  padding-top: 6px;
+}
+
+.home-link {
+  color: var(--text-primary);
+  font-weight: 600;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-link:hover {
+  color: var(--brand-purple-ink);
+  text-decoration: underline;
+}
+
+/* Projects */
+.home-card-body > .home-project + .home-project {
+  border-top: 1px solid var(--divider);
+  padding-top: var(--space-md);
+}
+
+.home-project {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.home-project-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.home-project-name {
+  flex: 1;
+}
+
+.home-meter {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+
+.home-meter > span {
+  display: block;
+  height: 100%;
+  background: var(--brand-primary);
+  border-radius: inherit;
+}
+
+.home-project-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+/* Clients */
+.home-clients {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--space-sm);
+}
+
+.home-client {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.home-client:hover {
+  background: var(--bg-secondary);
+}
+
+.home-client-logo {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+}
+
+.home-client-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.home-client-name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-client-sub {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.home-client-status {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.home-client-status--green {
+  color: var(--status-success);
+  background: var(--green-bg);
+}
+
+.home-client-status--yellow {
+  color: var(--status-warning);
+  background: var(--gold-bg);
+}
+
+.home-client-status--red {
+  color: var(--status-danger);
+  background: var(--danger-bg);
+}
+
+@media (max-width: 600px) {
+  .home-card {
+    padding: var(--space-md);
+  }
+  .home-kpi-value {
+    font-size: 20px;
+  }
+}
+
+/* ── Finance screen (redesign stage 4) ─────────────────────────────── */
+/* The monthly points and the 14-day summary read as one row of KPIs. */
+#cash-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+}
+
+#cash-panel > .cash-panel-header,
+#cash-panel > .cash-panel-message {
+  grid-column: 1 / -1;
+}
+
+#cash-panel > .cash-panel-points,
+#cash-panel > .daily-cash-summary {
+  display: contents;
+}
+
+.cash-point,
+.finance-stat {
+  background: var(--bg-secondary);
+  border: 0;
+  border-inline-start: 4px solid var(--brand-sage);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+
+.cash-point--good,
+.finance-stat--income {
+  border-inline-start-color: var(--status-success);
+}
+
+.cash-point--danger {
+  background: var(--danger-bg);
+  border-inline-start-color: var(--status-danger);
+}
+
+.finance-stat--expense {
+  border-inline-start-color: var(--status-danger);
+}
+
+.cash-panel-header h2,
+#finance-section .section-heading h2,
+.daily-cash h2 {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.cash-panel-updated,
+.cash-panel-link {
+  font-size: 13px;
+}
+
+.cash-panel-link {
+  color: var(--brand-purple-ink);
+  font-weight: 600;
+}
+
+#finance-section {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+#finance-section .finance-stat {
+  min-width: 150px;
+}
+
+.forecast-subheading {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+/* Tables: sticky header, tabular numbers, current period marked. */
+.forecast-table-wrap {
+  max-height: 520px;
+  overflow: auto;
+}
+
+.forecast-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+
+.forecast-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.forecast-row--current td {
+  background: var(--blue-bg);
+  color: var(--text-primary);
+}
+
+.forecast-row--current td:first-child {
+  box-shadow: inset -4px 0 0 var(--brand-primary);
+}
+
+#finance-section .forecast-row--current td:first-child::after {
+  content: " · החודש";
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.forecast-cell--negative {
+  color: var(--status-danger);
+  background: var(--danger-bg);
+  font-weight: 700;
+}
+
+
+#finance-section .finance-summary:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-sm);
+}
+
+/* ── Clients and client file (redesign stage 5) ───────────────────── */
+#clients-section {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+}
+
+.clients-grid {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--space-md);
+}
+
+.client-card {
+  padding: 40px 14px 18px;
+  background: var(--bg-surface);
+  border-color: var(--border-color);
+  border-radius: var(--radius-lg);
+  color: var(--text-primary);
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+.client-card:hover {
+  background: var(--bg-surface);
+  border-color: var(--brand-primary);
+  box-shadow: var(--shadow-md);
+}
+
+/* Health as a labelled pill, not a colour-only dot. */
+.client-card-health {
+  top: 12px;
+  inset-inline-start: 12px;
+  inset-inline-end: auto;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.client-card-health--green {
+  background: var(--green-bg);
+  color: var(--status-success);
+}
+
+.client-card-health--green::after {
+  content: "בשליטה";
+}
+
+.client-card-health--yellow {
+  background: var(--gold-bg);
+  color: var(--status-warning);
+}
+
+.client-card-health--yellow::after {
+  content: "יעד קרוב";
+}
+
+.client-card-health--red {
+  background: var(--danger-bg);
+  color: var(--status-danger);
+}
+
+.client-card-health--red::after {
+  content: "באיחור";
+}
+
+.client-card-name {
+  font-family: var(--font-heading);
+  font-size: 16px;
+}
+
+.client-card-tasks {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* Client file */
+.modal-card--wide {
+  width: min(760px, 94vw);
+}
+
+.client-modal-header {
+  padding-bottom: var(--space-md);
+}
+
+.client-tabs {
+  display: flex;
+  gap: var(--space-xs);
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: var(--space-md);
+  overflow-x: auto;
+}
+
+.client-tab {
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: 10px 14px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.client-tab:hover {
+  color: var(--text-primary);
+}
+
+.client-tab[aria-selected="true"] {
+  color: var(--text-primary);
+  border-bottom-color: var(--brand-primary);
+}
+
+.client-panel[hidden] {
+  display: none !important;
+}
+
+.client-modal-history.client-panel {
+  margin-top: 0;
+}
+
+.client-modal-history h4 {
+  font-family: var(--font-heading);
+  font-size: 15px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-primary);
+}
+
+/* Field edges need 3:1 against the card (WCAG 1.4.11). */
+.client-modal-fields input,
+.client-modal-fields textarea,
+.client-modal-history select,
+.client-modal-new-task input {
+  background: var(--bg-surface);
+  border: 1px solid #7F8E88;
+  border-radius: var(--radius-sm);
+}
+
+#client-modal-name {
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+/* ── Tasks and calendar (redesign stage 7) ────────────────────────── */
+/* Calendar colour convention: yellow personal, purple IDEA, green clients.
+   The tag always carries the word too, so colour is never the only cue. */
+.calendar-item-tag--personal {
+  background: var(--gold-bg);
+  color: #6E4600;
+}
+
+.calendar-item-tag--idea {
+  background: var(--purple-bg);
+  color: var(--brand-purple-ink);
+}
+
+.calendar-item-tag--client {
+  background: var(--green-bg);
+  color: var(--status-success);
+}
+
+.calendar-item {
+  border-inline-start: 4px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+
+.calendar-item--personal { border-inline-start-color: #E2B54A; }
+.calendar-item--idea { border-inline-start-color: var(--brand-secondary); }
+.calendar-item--client { border-inline-start-color: var(--brand-sage); }
+
+.month-day-event--idea {
+  color: var(--brand-purple-ink);
+}
+
+.month-day-event--client {
+  color: var(--status-success);
+  font-weight: 700;
+}
+
+#calendar-section,
+#trello-section {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+}
+
+/* Kanban: the tasks page has the whole screen, so the columns use it. */
+.trello-board {
+  grid-auto-columns: minmax(260px, 1fr);
+  gap: var(--space-md);
+}
+
+.trello-list {
+  background: var(--bg-secondary);
+  border: 0;
+  border-radius: var(--radius-lg);
+  padding: var(--space-sm) var(--space-sm) var(--space-xs);
+}
+
+#dashboard-view[data-page="tasks"] .trello-list,
+#dashboard-view[data-page="tasks"] .trello-board--compact .trello-list {
+  max-height: calc(100vh - 260px);
+}
+
+.trello-list-title {
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  position: sticky;
+  top: calc(-1 * var(--space-sm));
+  background: var(--bg-secondary);
+  padding: 6px 4px;
+  margin: 0 0 6px;
+  z-index: 1;
+}
+
+.trello-card {
+  border-color: var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.trello-card:hover {
+  border-color: var(--brand-primary);
+}
+
+.trello-card-title {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.trello-due--overdue {
+  color: var(--status-danger);
+  background: var(--danger-bg);
+}
+
+.trello-due--overdue {
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+/* My Day screen: the same cards as the rest of the app. */
+#my-day-view > section:not(#my-day-header) {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+  margin-bottom: var(--space-md);
+}
+
+#my-day-view .section-heading h2 {
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* ── Chat with Edith (redesign stage 8) ───────────────────────────── */
+.bubble {
+  border-radius: var(--radius-lg);
+  font-size: 15px;
+  box-shadow: var(--shadow-sm);
+}
+
+.bubble.user {
+  background: var(--brand-primary);
+  color: #fff;
+  border-start-start-radius: var(--radius-sm);
+}
+
+.bubble.assistant {
+  background: var(--bg-surface);
+  border-color: var(--border-color);
+  border-start-end-radius: var(--radius-sm);
+}
+
+.tool-trace {
+  color: var(--text-secondary);
+}
+
+/* On home the conversation stays a short strip above the widgets. */
+#dashboard-view[data-page="home"] #chat-window:not(:empty) {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+/* The chat page is the conversation: messages fill the screen and the
+   input stays at the bottom. */
+#dashboard-view[data-page="chat"] .home-hero {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 150px);
+  margin-bottom: 0;
+}
+
+#dashboard-view[data-page="chat"] #greeting {
+  order: 0;
+}
+
+#dashboard-view[data-page="chat"] #chat-window {
+  order: 1;
+  flex: 1;
+  border-bottom: 0;
+  margin-bottom: var(--space-md);
+}
+
+#dashboard-view[data-page="chat"] #chat-window:empty::before {
+  content: "אפשר לבקש מאידית לקבוע פגישה, לפתוח משימה בטרלו, לבדוק את התזרים או לסכם את היום.";
+  margin: auto;
+  max-width: 420px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+#dashboard-view[data-page="chat"] #chat-form {
+  order: 2;
+  position: sticky;
+  bottom: var(--space-md);
+  z-index: 5;
+}
+
+#dashboard-view[data-page="chat"] .chat-box {
+  box-shadow: var(--shadow-md);
+}
+
+/* ── Home in the style of the approved mockup ─────────────────────── */
+/* Hero: chat bar and the five cash KPIs on the right, the IDEA image on
+   the left (RTL), the conversation full width under them. */
+#dashboard-view[data-page="home"] .home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 30%);
+  grid-template-areas:
+    "greet greet"
+    "chat  img"
+    "kpis  img"
+    "win   win";
+  gap: var(--space-md) var(--space-lg);
+}
+
+#dashboard-view[data-page="home"] #greeting { grid-area: greet; margin-bottom: 0; }
+#dashboard-view[data-page="home"] #chat-form { grid-area: chat; }
+#dashboard-view[data-page="home"] .home-finance { grid-area: kpis; }
+#dashboard-view[data-page="home"] #chat-window { grid-area: win; }
+.home-hero-image { grid-area: img; }
+
+#dashboard-view:not([data-page="home"]) .home-only {
+  display: none;
+}
+
+.home-hero-image {
+  margin: 0;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+  min-height: 180px;
+}
+
+.home-hero-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* The logo sits on the image's left; keep it whole when the box crops. */
+  object-position: left center;
+}
+
+#dashboard-view[data-page="home"] .chat-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  min-height: 64px;
+}
+
+.home-finance .home-kpis {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.home-finance .home-kpi {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-inline-start-width: 1px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 14px 16px;
+}
+
+.home-finance .home-kpi--danger {
+  background: var(--bg-surface);
+  border-color: var(--danger-border);
+}
+
+.home-kpi-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.home-kpi-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: var(--status-success);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.home-kpi--danger .home-kpi-icon {
+  stroke: var(--status-danger);
+}
+
+.home-finance-meta {
+  display: flex;
+  justify-content: space-between;
+  margin: 6px 2px 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.home-finance-meta .home-card-link {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* Cards */
+@media (min-width: 1024px) {
+  .home-card--third { grid-column: span 4; }
+  .home-card--half { grid-column: span 6; }
+}
+
+.home-card-head {
+  align-items: center;
+}
+
+.home-card-icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: var(--brand-purple-ink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#growth-home .cash-panel-header {
+  margin-bottom: var(--space-md);
+}
+
+.home-card-sub {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: -8px;
+}
+
+#home-day .home-card-body,
+#home-urgent .home-card-body {
+  gap: 0;
+}
+
+.home-day-row {
+  padding: 10px 0;
+}
+
+.home-day-row::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--border-color);
+  display: none;
+}
+
+#home-day .home-day-row::before { display: block; }
+#home-day .home-day-row--personal::before { background: #E2B54A; }
+#home-day .home-day-row--idea::before { background: var(--brand-secondary); }
+#home-day .home-day-row--client::before { background: var(--status-success); }
+
+#home-day .home-day-time {
+  order: -1;
+  min-width: 52px;
+}
+
+#home-day .home-day-row::before {
+  order: 3;
+}
+
+.home-due {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+.home-due--late,
+.home-due--today {
+  color: var(--status-danger);
+  background: var(--danger-bg);
+}
+
+.home-due--soon {
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+}
+
+.home-meter {
+  height: 7px;
+}
+
+.home-meter > span {
+  background: var(--status-success);
+}
+
+.home-project-pct {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+/* Tablet: image beside the chat, KPIs wrap below. */
+@media (max-width: 1279px) {
+  .home-finance .home-kpis {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+}
+
+/* Phone: one column, the image after the KPIs. */
+@media (max-width: 767px) {
+  #dashboard-view[data-page="home"] .home-hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "greet" "chat" "kpis" "img" "win";
+  }
+  .home-hero-image {
+    aspect-ratio: 2 / 1;
+    min-height: 0;
+  }
+  .home-finance .home-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.home-finance .home-kpi-value {
+  font-size: 22px;
+}
+
+.home-finance .home-kpi-label {
+  font-size: 12.5px;
+  min-height: 2.6em;
+}
+
+/* GROWTH card: deal value against the program target. */
+#growth-home .growth-home-points {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.growth-home-goal {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  background: none;
+  border: 0;
+  padding: 0 0 var(--space-sm);
+  font: inherit;
+  color: var(--text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.growth-home-goal svg {
+  width: 112px;
+  height: 112px;
+  flex-shrink: 0;
+}
+
+.growth-home-ring-track {
+  fill: none;
+  stroke: var(--bg-secondary);
+  stroke-width: 11;
+}
+
+.growth-home-ring-fill {
+  fill: none;
+  stroke: var(--status-success);
+  stroke-width: 11;
+  stroke-linecap: round;
+}
+
+.growth-home-goal-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.growth-home-goal-text strong {
+  font-family: var(--font-heading);
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.growth-home-goal-text span {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.growth-home-goal-text small {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.growth-home-goal--empty {
+  font-size: 13px;
+  color: var(--text-secondary);
+  padding: var(--space-sm) 0;
+}
+
+#growth-home .cash-point-value {
+  font-size: 17px;
 }

@@ -7,13 +7,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Assistant:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="/static/app.css?v={{ build_id }}" />
   {% if growth_enabled %}<link rel="stylesheet" href="/static/growth.css?v={{ build_id }}" />{% endif %}
   <link rel="manifest" href="/static/manifest.json" />
-  <meta name="theme-color" content="#7c3fb8" />
+  <meta name="theme-color" content="#145255" />
   <link rel="icon" href="/static/icon-v2-192.png" />
   <link rel="apple-touch-icon" href="/static/apple-touch-icon-v2.png" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -45,51 +45,61 @@
     <div id="sidebar-backdrop"></div>
     <aside id="sidebar">
       <div class="logo-block">
-        <img src="/static/idea-logo.svg" alt="IDEA OS" class="logo-img" />
-        <div class="logo-wordmark">IDEA <span class="logo-accent">OS</span></div>
-        <div class="logo-sub">By Edith</div>
+        <img src="/static/idea-logo.svg" alt="" class="logo-img" />
+        <div class="logo-text">
+          <div class="logo-wordmark">IDEA <span class="logo-accent">OS</span></div>
+          <div class="logo-sub">By Edith</div>
+        </div>
+        <button type="button" id="sidebar-collapse-btn" class="sidebar-collapse-btn" aria-label="כיווץ התפריט" aria-expanded="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
       </div>
 
-      <button id="new-chat-btn" class="nav-item nav-item--primary" data-nav="chat">
-        <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-        <span>שיחה חדשה</span>
-      </button>
-
-      <nav class="nav-list">
-        <button class="nav-item" data-nav="my-day">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      <nav class="nav-list" aria-label="ניווט ראשי">
+        <button class="nav-item" data-nav="home" title="ראשי">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+          <span>ראשי</span>
+        </button>
+        <button id="new-chat-btn" class="nav-item" data-nav="chat" title="שיחה עם אידית">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <span>שיחה עם אידית</span>
+        </button>
+        <button class="nav-item" data-nav="my-day" title="היום שלי">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
           <span>היום שלי</span>
         </button>
-        <button class="nav-item" data-nav="tasks">
-          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 12l2 2 4-4"/></svg>
+        <button class="nav-item" data-nav="tasks" title="משימות">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 12l2 2 4-4"/></svg>
           <span>משימות</span>
           <span class="nav-badge" id="nav-badge-tasks">0</span>
         </button>
-        <button class="nav-item" data-nav="clients">
-          <svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
+        <div class="nav-divider" role="separator"></div>
+        <button class="nav-item" data-nav="clients" title="לקוחות">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
           <span>לקוחות</span>
           <span class="nav-badge" id="nav-badge-clients">0</span>
         </button>
         {% if growth_enabled %}
-        <button class="nav-item" data-nav="growth">
-          <svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
-          <span>צמיחה</span>
+        <button class="nav-item" data-nav="growth" title="צמיחה · GROWTH60">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+          <span>צמיחה · GROWTH60</span>
         </button>
         {% endif %}
-        <button class="nav-item" data-nav="calendar">
-          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <button class="nav-item" data-nav="calendar" title="יומן">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
           <span>יומן</span>
         </button>
-        <button class="nav-item" data-nav="finance">
-          <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <button class="nav-item" data-nav="finance" title="כספים">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
           <span>כספים</span>
         </button>
-        <a class="nav-item" href="https://mail.google.com/" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>
+        <div class="nav-divider" role="separator"></div>
+        <a class="nav-item" href="https://mail.google.com/" target="_blank" rel="noopener" title="מיילים">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>
           <span>מיילים</span>
         </a>
-        <a class="nav-item" href="https://drive.google.com/drive/folders/1iPkMB036LTJPYOYkScIEwUZZARxmgz1F" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <a class="nav-item" href="https://drive.google.com/drive/folders/1iPkMB036LTJPYOYkScIEwUZZARxmgz1F" target="_blank" rel="noopener" title="IDEA בדרייב">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
           <span>IDEA בדרייב</span>
         </a>
       </nav>
@@ -109,21 +119,22 @@
     <main id="main">
       <header id="topbar">
         <div class="topbar-start">
-          <button id="sidebar-toggle" class="icon-btn hamburger-btn" title="תפריט">
-            <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          <button id="sidebar-toggle" class="icon-btn hamburger-btn" aria-label="פתיחת התפריט">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
           </button>
-          <div id="auth-status"></div>
+          <div class="page-heading">
+            <h1 id="page-title">ראשי</h1>
+            <div id="page-date" class="page-date"></div>
+          </div>
         </div>
         <div class="topbar-icons">
           <button id="install-app-btn" class="btn btn--ghost btn--small" hidden>
             <svg viewBox="0 0 24 24"><path d="M12 3v12M12 15l-4-4M12 15l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
             התקנת אפליקציה
           </button>
-          <button class="icon-btn" title="חיפוש">
-            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-          </button>
+          <div id="auth-status"></div>
           <div class="notifications-wrap">
-            <button id="notifications-btn" class="icon-btn" title="התראות">
+            <button id="notifications-btn" class="icon-btn" aria-label="התראות" aria-haspopup="true">
               <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
               <span id="notifications-badge" class="notif-badge" hidden>0</span>
             </button>
@@ -138,18 +149,26 @@
               </div>
             </div>
           </div>
-          <button class="icon-btn" title="עזרה">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 2-3 4"/><path d="M12 17h.01"/></svg>
-          </button>
         </div>
       </header>
 
+      <nav id="page-tabs" class="page-tabs" aria-label="מסכים">
+        <button type="button" class="page-tab" data-nav="home">ראשי</button>
+        <button type="button" class="page-tab" data-nav="chat">אידית</button>
+        <button type="button" class="page-tab" data-nav="my-day">היום שלי</button>
+        <button type="button" class="page-tab" data-nav="tasks">משימות</button>
+        <button type="button" class="page-tab" data-nav="clients">לקוחות</button>
+        {% if growth_enabled %}<button type="button" class="page-tab" data-nav="growth">צמיחה</button>{% endif %}
+        <button type="button" class="page-tab" data-nav="calendar">יומן</button>
+        <button type="button" class="page-tab" data-nav="finance">כספים</button>
+      </nav>
 
-      <div id="dashboard-view">
-      <section id="greeting">
-        <h1 id="greeting-text"><span id="greeting-phrase">בוקר טוב</span>, <span id="greeting-name">אורח</span></h1>
+      <div id="dashboard-view" data-page="home">
+      <section id="home-hero" class="home-hero" data-pages="home chat">
+      <div id="greeting">
+        <h2 id="greeting-text"><span id="greeting-phrase">בוקר טוב</span>, <span id="greeting-name">אורח</span></h2>
         <p class="greeting-sub" id="greeting-sub">אני כאן כדי להוציא דברים מהכוח אל הפועל.</p>
-      </section>
+      </div>
 
       <form id="chat-form">
         <div class="chat-box">
@@ -166,9 +185,64 @@
         </div>
       </form>
 
+      <figure class="home-hero-image home-only">
+        <img src="/static/img/idea-hero.jpg?v={{ build_id }}" alt="IDEA, הדרך שלך למציאות" width="1774" height="887" />
+      </figure>
+        <section id="home-finance" class="home-finance home-only" aria-label="תזרים">
+          <div id="home-finance-kpis" class="home-kpis"></div>
+          <p id="home-finance-message" class="home-card-empty">טוען נתוני תזרים…</p>
+          <p class="home-finance-meta"><span id="home-finance-updated"></span> <button type="button" class="home-card-link" data-goto="finance">למסך הכספים</button></p>
+        </section>
       <div id="chat-window"></div>
+      </section>
 
-      <section id="clients-section">
+      <div id="home-grid" class="home-grid" data-pages="home">
+        <section id="home-urgent" class="home-card home-card--third" aria-labelledby="home-urgent-title">
+          <div class="home-card-head">
+            <svg class="home-card-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/></svg>
+            <h2 id="home-urgent-title">משימות דחופות</h2>
+            <button type="button" class="home-card-link" data-goto="tasks">לכל המשימות</button>
+          </div>
+          <div id="home-urgent-body" class="home-card-body"><p class="home-card-empty">טוען…</p></div>
+        </section>
+        <section id="home-day" class="home-card home-card--third" aria-labelledby="home-day-title">
+          <div class="home-card-head">
+            <svg class="home-card-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <h2 id="home-day-title">היום שלי</h2>
+            <button type="button" class="home-card-link" data-goto="calendar">ליומן</button>
+          </div>
+          <div id="home-day-body" class="home-card-body"><p class="home-card-empty">טוען…</p></div>
+        </section>
+      {% if growth_enabled %}
+      <section id="growth-home" class="cash-panel home-card home-card--third" aria-live="polite" hidden>
+        <div class="cash-panel-header home-card-head">
+          <svg class="home-card-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+          <h2 id="growth-home-title">צמיחה</h2>
+        </div>
+        <div id="growth-home-points" class="cash-panel-points growth-home-points"></div>
+        <div id="growth-home-message" class="cash-panel-message" hidden></div>
+      </section>
+      {% endif %}
+        <section id="home-projects" class="home-card home-card--half" aria-labelledby="home-projects-title">
+          <div class="home-card-head">
+            <svg class="home-card-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>
+            <h2 id="home-projects-title">פרויקטים ומשימות</h2>
+            <a id="home-projects-board" class="home-card-link" target="_blank" rel="noopener" hidden>פתח בטרלו</a>
+            <button type="button" class="home-card-link" data-goto="tasks">לכל המשימות</button>
+          </div>
+          <div id="home-projects-body" class="home-card-body"><p class="home-card-empty">טוען…</p></div>
+        </section>
+        <section id="home-clients" class="home-card home-card--half" aria-labelledby="home-clients-title">
+          <div class="home-card-head">
+            <svg class="home-card-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7"/></svg>
+            <h2 id="home-clients-title">לקוחות פעילים</h2>
+            <button type="button" class="home-card-link" data-goto="clients">לכל הלקוחות</button>
+          </div>
+          <div id="home-clients-body" class="home-clients"><p class="home-card-empty">טוען…</p></div>
+        </section>
+      </div>
+
+      <section id="clients-section" data-pages="clients">
         <div class="section-heading">
           <h2>לקוחות</h2>
           <button id="new-client-btn" class="btn btn--ghost">
@@ -182,7 +256,7 @@
         </div>
       </section>
 
-      <section id="cash-panel" class="cash-panel" aria-live="polite">
+      <section id="cash-panel" class="cash-panel" data-pages="finance" aria-live="polite">
         <div class="cash-panel-header">
           <h2 id="cash-panel-title">תזרים</h2>
           <span id="cash-panel-updated" class="cash-panel-updated"></span>
@@ -193,16 +267,7 @@
         <div id="daily-cash-summary" class="daily-cash-summary"></div>
         <div id="cash-panel-message" class="cash-panel-message">טוען נתוני תזרים…</div>
       </section>
-      {% if growth_enabled %}
-      <section id="growth-home" class="cash-panel" aria-live="polite" hidden>
-        <div class="cash-panel-header">
-          <h2 id="growth-home-title">צמיחה</h2>
-        </div>
-        <div id="growth-home-points" class="cash-panel-points growth-home-points"></div>
-        <div id="growth-home-message" class="cash-panel-message" hidden></div>
-      </section>
-      {% endif %}
-      <section id="trello-section" class="dashboard-window">
+      <section id="trello-section" class="dashboard-window" data-pages="tasks">
         <div class="section-heading">
           <h2>משימות מטרלו</h2>
           <div class="section-heading-actions">
@@ -220,7 +285,7 @@
       <!-- Old in-app task categories — replaced by Trello (the single source
            of truth for tasks). Kept in the DOM, hidden, because My Day and
            the client-card health indicator still read the internal tasks. -->
-      <div id="legacy-tasks" hidden>
+      <div id="legacy-tasks" data-pages="none" hidden>
       <div id="tasks-progress-card" class="dashboard-window">
         <div class="section-heading">
           <h2>עמידה ביעדים החודש</h2>
@@ -294,7 +359,7 @@
       </div>
 
       </div>
-      <section id="calendar-section">
+      <section id="calendar-section" data-pages="calendar">
         <div class="section-heading">
           <h2>5 השעות הקרובות</h2>
           <div class="section-heading-actions">
@@ -315,7 +380,7 @@
         </div>
       </section>
 
-      <section id="daily-cash" class="cash-panel daily-cash" aria-live="polite" hidden>
+      <section id="daily-cash" class="cash-panel daily-cash" data-pages="finance" aria-live="polite" hidden>
         <div class="cash-panel-header">
           <h2>14 הימים הקרובים</h2>
           <span id="daily-cash-updated" class="cash-panel-updated"></span>
@@ -338,9 +403,9 @@
         <div id="daily-cash-message" class="cash-panel-message" hidden></div>
       </section>
 
-      <section id="finance-section">
+      <section id="finance-section" data-pages="finance">
         <div class="section-heading">
-          <h2>תזרים ותחזית</h2>
+          <h2>תחזית חודשית</h2>
         </div>
         <div id="cash-flow-card" class="finance-summary" hidden>
           <div class="finance-stat">
@@ -392,7 +457,7 @@
 
       <div id="my-day-view" hidden>
         <section id="my-day-header">
-          <h1>היום שלי</h1>
+          <h2>היום שלי</h2>
         </section>
 
         <section id="my-day-inbox-section">
@@ -580,7 +645,12 @@
           </label>
         </div>
       </div>
-      <div class="client-modal-fields">
+      <div class="client-tabs" role="tablist" aria-label="תיק לקוח">
+        <button type="button" class="client-tab" role="tab" id="client-tab-details" aria-controls="client-panel-details" aria-selected="true" data-client-tab="details">פרטים</button>
+        <button type="button" class="client-tab" role="tab" id="client-tab-tasks" aria-controls="client-panel-tasks" aria-selected="false" tabindex="-1" data-client-tab="tasks">משימות ופגישות</button>
+        <button type="button" class="client-tab" role="tab" id="client-tab-files" aria-controls="client-panel-files" aria-selected="false" tabindex="-1" data-client-tab="files">מסמכים</button>
+      </div>
+      <div class="client-modal-fields client-panel" role="tabpanel" id="client-panel-details" aria-labelledby="client-tab-details">
         <label>שם
           <input id="client-edit-name" type="text" autocomplete="off" />
         </label>
@@ -594,7 +664,7 @@
           <textarea id="client-edit-notes" rows="3"></textarea>
         </label>
       </div>
-      <div class="client-modal-history">
+      <div class="client-modal-history client-panel" role="tabpanel" id="client-panel-files" aria-labelledby="client-tab-files" hidden>
         <div class="client-modal-section-heading">
           <h4>מסמכים ותמונות</h4>
           <label class="btn btn--ghost btn--small">
@@ -609,7 +679,7 @@
         </div>
       </div>
 
-      <div class="client-modal-history">
+      <div class="client-modal-history client-panel" role="tabpanel" id="client-panel-tasks" aria-labelledby="client-tab-tasks" hidden>
         <div class="client-modal-section-heading">
           <h4>משימות מטרלו</h4>
           <button id="client-modal-new-meeting-btn" class="btn btn--ghost btn--small">
@@ -735,6 +805,7 @@
   {% endif %}
 
   <script src="/static/app.js?v={{ build_id }}"></script>
+  <script src="/static/home-dashboard.js?v={{ build_id }}"></script>
   {% if growth_enabled %}<script src="/static/growth.js?v={{ build_id }}"></script>
   <script src="/static/growth-deals.js?v={{ build_id }}"></script>
   <script src="/static/growth-budget.js?v={{ build_id }}"></script>

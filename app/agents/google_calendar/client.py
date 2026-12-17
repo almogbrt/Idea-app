@@ -9,7 +9,7 @@ from typing import Any, cast
 from app.agents._shared import call_google_api
 from app.infrastructure.google.api_client_factory import GoogleApiClientFactory
 
-_EVENT_FIELDS = "items(id,summary,description,start,end,htmlLink,attendees)"
+_EVENT_FIELDS = "items(id,summary,description,start,end,htmlLink,attendees,colorId)"
 
 
 class CalendarClient:

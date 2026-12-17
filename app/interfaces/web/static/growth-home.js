@@ -55,6 +55,36 @@
     return bar;
   }
 
+  // Deal value against the program target, as entered in the targets tab.
+  // No target entered → no ring, just a pointer to where it's set.
+  function goalRing(dash) {
+    const box = document.createElement("button");
+    box.type = "button";
+    box.className = "growth-home-goal";
+    box.addEventListener("click", openGrowth);
+    const row = dash && dash.attainment.find((a) => a.metric === "deal_value_net");
+    if (!row || !Number(row.target)) {
+      box.classList.add("growth-home-goal--empty");
+      box.textContent = "עדיין לא הוגדר יעד שווי עסקאות. אפשר להגדיר בלשונית יעדים.";
+      return box;
+    }
+    const ratio = Number(row.ratio);
+    const pct = Math.round(ratio * 100);
+    const R = 42;
+    const C = 2 * Math.PI * R;
+    const done = Math.min(1, Math.max(0, ratio)) * C;
+    box.setAttribute("aria-label", `עמידה ביעד שווי עסקאות: ${pct}%, ${money.format(Number(row.actual))} מתוך ${money.format(Number(row.target))}`);
+    box.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="${R}" class="growth-home-ring-track"/>
+        <circle cx="50" cy="50" r="${R}" class="growth-home-ring-fill" stroke-dasharray="${done.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>
+      </svg>
+      <span class="growth-home-goal-text"><strong></strong><span></span><small></small></span>`;
+    box.querySelector("strong").textContent = `${pct}%`;
+    box.querySelector(".growth-home-goal-text > span").textContent = `${money.format(Number(row.actual))} מתוך ${money.format(Number(row.target))}`;
+    box.querySelector("small").textContent = `שווי עסקאות · יום ${dash.days_elapsed} מתוך ${dash.days_elapsed + dash.days_remaining}`;
+    return box;
+  }
+
   function openGrowth() {
     const nav = document.querySelector('[data-nav="growth"]');
     if (nav) nav.click();
@@ -96,10 +126,11 @@
     }
     title.textContent = `צמיחה · ${program.name}`;
     try {
-      const [open, fresh, budget] = await Promise.all([
+      const [open, fresh, budget, dash] = await Promise.all([
         leadCount(program.id, OPEN_STATUSES),
         leadCount(program.id, ["new"]),
         apiFetch(`/growth/programs/${program.id}/budget`),
+        apiFetch(`/growth/programs/${program.id}/kpis?period=program`).catch(() => null),
       ]);
       const window = budget.windows.find((w) => w.period === "program") || budget.windows[0];
       const spent = Number(window ? window.total_accrued_net : 0);
@@ -132,7 +163,7 @@
           "",
         );
       }
-      points.replaceChildren(leadsTile, budgetTile);
+      points.replaceChildren(goalRing(dash), leadsTile, budgetTile);
       message.hidden = true;
     } catch {
       showMessage("לא הצלחתי לטעון את נתוני הצמיחה.");

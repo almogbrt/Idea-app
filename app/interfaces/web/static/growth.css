@@ -652,31 +652,31 @@
 
 .growth-chart-axis {
   font-size: 10px;
-  fill: #666666;
+  fill: var(--text-muted);
 }
 
 .growth-chart-line {
   fill: none;
-  stroke: #257de0;
+  stroke: var(--brand-primary);
   stroke-width: 2;
   stroke-linejoin: round;
 }
 
 .growth-chart-target {
   fill: none;
-  stroke: #666666;
+  stroke: var(--text-muted);
   stroke-width: 1.5;
   stroke-dasharray: 5 4;
 }
 
 .growth-chart-dot {
-  fill: #257de0;
+  fill: var(--brand-primary);
   stroke: #ffffff;
   stroke-width: 2;
 }
 
 .growth-chart-bar {
-  fill: #257de0;
+  fill: var(--brand-primary);
   stroke: none;
 }
 
@@ -686,7 +686,7 @@
 }
 
 .growth-chart-hit:hover {
-  fill: rgba(37, 125, 224, 0.08);
+  fill: var(--blue-bg);
 }
 
 .growth-chart-legend {
@@ -694,7 +694,7 @@
   gap: 10px;
   align-items: center;
   font-size: 12px;
-  color: #666666;
+  color: var(--text-muted);
   margin-top: 4px;
 }
 
@@ -703,11 +703,11 @@
   display: inline-block;
   width: 18px;
   height: 0;
-  border-top: 2px solid #257de0;
+  border-top: 2px solid var(--brand-primary);
 }
 
 .growth-legend-target {
-  border-top: 2px dashed #666666;
+  border-top: 2px dashed var(--text-muted);
 }
 
 .growth-review-row {
@@ -756,7 +756,7 @@
   background: var(--panel-bg-hover);
 }
 .growth-home-point:focus-visible {
-  outline: 2px solid #257de0;
+  outline: 2px solid var(--brand-primary);
   outline-offset: 2px;
 }
 .growth-home-point .cash-point-value {
@@ -773,8 +773,121 @@
   display: block;
   height: 100%;
   border-radius: 4px;
-  background: #257de0;
+  background: var(--brand-primary);
 }
 .growth-home-meter--over span {
   background: var(--danger);
+}
+
+/* --- IDEA OS redesign (stage 6): same card, KPI and tab language as the
+   home and finance screens ------------------------------------------------ */
+.growth-tabs {
+  gap: var(--space-xs);
+  border-bottom-color: var(--border-color);
+}
+
+.growth-tabs button {
+  border-radius: 0;
+  border-bottom-width: 3px;
+  color: var(--text-secondary);
+}
+
+.growth-tabs button:hover {
+  color: var(--text-primary);
+}
+
+.growth-tabs button.active {
+  color: var(--text-primary);
+  border-bottom-color: var(--brand-primary);
+}
+
+.growth-section-title {
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: var(--space-lg) 0 var(--space-sm);
+}
+
+.growth-kpis {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-sm);
+}
+
+.growth-kpi {
+  border: 0;
+  border-inline-start: 4px solid var(--brand-sage);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  padding: 12px 14px;
+}
+
+.growth-kpi span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.growth-kpi strong {
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.growth-kpi small {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+/* Collected money vs signed deals stay visibly different. */
+.growth-kpi--good {
+  background: var(--green-bg);
+  border-inline-start-color: var(--status-success);
+}
+
+.growth-kpi--warn {
+  background: var(--gold-bg);
+  border-inline-start-color: var(--status-warning);
+}
+
+.growth-attain {
+  max-width: none;
+  gap: var(--space-sm);
+}
+
+.growth-attain .growth-budget-line {
+  grid-template-columns: 170px 1fr auto;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.growth-chart {
+  border-color: var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: var(--space-md);
+  background: var(--bg-surface);
+}
+
+.growth-chart figcaption {
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.growth-chart-grid {
+  stroke: var(--divider);
+}
+
+.growth-targets th {
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+.growth-targets td {
+  font-variant-numeric: tabular-nums;
 }
