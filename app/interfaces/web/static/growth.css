@@ -455,30 +455,11 @@
   color: var(--danger);
 }
 
-.growth-kind--invoice_ref {
-  background: var(--blue-bg);
-  color: var(--blue);
-}
-
-.growth-candidate-row {
-  grid-template-columns: minmax(160px, 2fr) auto repeat(2, minmax(110px, 1fr)) minmax(240px, 2fr);
-  cursor: default;
-}
-
-.growth-candidate-actions,
 .growth-inline-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
-}
-
-.growth-candidate-actions input[type="number"] {
-  width: 110px;
-}
-
-.growth-candidate-actions select {
-  max-width: 260px;
 }
 
 .growth-service-row {
@@ -492,12 +473,7 @@
 }
 
 @media (max-width: 900px) {
-  .growth-deal-row,
-  .growth-candidate-row {
+  .growth-deal-row {
     grid-template-columns: 1fr auto;
-  }
-
-  .growth-candidate-actions {
-    grid-column: 1 / -1;
   }
 }

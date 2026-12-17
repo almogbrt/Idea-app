@@ -22,7 +22,9 @@ def _make_token(expires_in_seconds: int) -> str:
 @respx.mock
 async def test_list_income_authenticates_then_fetches_and_parses() -> None:
     token = _make_token(1800)
-    respx.post(f"{_BASE_URL}/account/token").mock(return_value=Response(200, json={"token": token}))
+    respx.post(f"{_BASE_URL}/account/token").mock(
+        return_value=Response(200, json={"token": token})
+    )
     respx.post(f"{_BASE_URL}/documents/search").mock(
         return_value=Response(
             200,
@@ -124,36 +126,6 @@ async def test_list_income_treats_credit_invoice_as_negative() -> None:
     records = await client.list_income(date(2026, 7, 1), date(2026, 7, 31))
 
     assert records[0].amount == -200.0
-    assert records[0].document_type == 330
-
-
-@respx.mock
-async def test_list_income_keeps_document_type_and_number() -> None:
-    respx.post(f"{_BASE_URL}/account/token").mock(
-        return_value=Response(200, json={"token": _make_token(1800)})
-    )
-    respx.post(f"{_BASE_URL}/documents/search").mock(
-        return_value=Response(
-            200,
-            json={
-                "items": [
-                    {
-                        "id": "r-1",
-                        "type": 400,
-                        "number": 20017,
-                        "amount": 590,
-                        "date": "2026-07-05",
-                    },
-                    {"id": "i-1", "type": 305, "amount": 590, "date": "2026-07-05"},
-                ]
-            },
-        )
-    )
-    client = GreenInvoiceClient("api-id", "api-secret", _BASE_URL)
-
-    records = await client.list_income(date(2026, 7, 1), date(2026, 7, 31))
-
-    assert [(r.document_type, r.document_number) for r in records] == [(400, "20017"), (305, None)]
 
 
 @respx.mock

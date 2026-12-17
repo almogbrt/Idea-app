@@ -1,9 +1,9 @@
 """GROWTH stage 2 (deals, catalog, collection) against a real Postgres.
 
 Covers the spec's acceptance cases for this stage: two deals for one
-client, partial payment, credit, a duplicated external payment, a deal with
-no attribution, receipt vs. invoice, manual entry reconciled with Green
-Invoice without double counting, and deleting a client that has a deal.
+client, partial payment, credit, a cancelled payment that stops counting,
+a deal with no attribution, and deleting a client that has a deal.
+Collection is manual only (Green Invoice is not used by GROWTH).
 """
 
 from __future__ import annotations
@@ -15,11 +15,10 @@ from decimal import Decimal
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.application.use_cases.finance_overview import FinanceOverviewUseCase
 from app.application.use_cases.growth_crm import GrowthCrmUseCase
 from app.application.use_cases.growth_deals import GrowthDealsUseCase
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
-from app.domain.entities import IncomeRecord, User
+from app.domain.entities import User
 from app.domain.growth import LeadSource, LeadStatus
 from app.domain.growth_deals import (
     DealCostKind,
@@ -34,7 +33,6 @@ from app.infrastructure.db.repositories.growth_deals_repository import (
 from app.infrastructure.db.repositories.growth_repository import SqlAlchemyGrowthRepository
 from app.infrastructure.db.repositories.project_repository import SqlAlchemyProjectRepository
 from app.infrastructure.db.repositories.user_repository import SqlAlchemyUserRepository
-from tests.conftest import FakeCache, FakeGreenInvoicePort, FakeIncomeClientLinkRepository
 from tests.integration.conftest import requires_postgres
 
 pytestmark = requires_postgres
@@ -44,43 +42,13 @@ DAY = date(2026, 12, 10)
 
 class _Setup:
     def __init__(self, session: AsyncSession) -> None:
-        self.green_invoice = FakeGreenInvoicePort()
         clients = SqlAlchemyClientRepository(session)
         projects = SqlAlchemyProjectRepository(session)
         growth = SqlAlchemyGrowthRepository(session)
         self.clients = clients
         self.crm = GrowthCrmUseCase(growth, clients, projects, None)
         self.deals = GrowthDealsUseCase(
-            SqlAlchemyGrowthDealsRepository(session),
-            growth,
-            self.crm,
-            clients,
-            projects,
-            FinanceOverviewUseCase(
-                self.green_invoice, clients, FakeCache(), FakeIncomeClientLinkRepository()
-            ),
-        )
-
-    def document(
-        self,
-        doc_id: str,
-        amount: float,
-        doc_type: int,
-        client_name: str = "קפה דנה",
-        number: str = "1001",
-    ) -> None:
-        self.green_invoice.income.append(
-            IncomeRecord(
-                id=doc_id,
-                date=DAY.isoformat(),
-                amount=amount,
-                currency="ILS",
-                client_name=client_name,
-                description=None,
-                status="1",
-                document_type=doc_type,
-                document_number=number,
-            )
+            SqlAlchemyGrowthDealsRepository(session), growth, self.crm, clients, projects
         )
 
 
@@ -134,96 +102,37 @@ async def test_two_deals_for_one_client_partial_payment_and_credit(
     assert page.total == 2
 
 
-async def test_invoice_is_not_collection_and_receipt_is(db_session: AsyncSession) -> None:
+async def test_cancelled_payment_stops_counting_and_keeps_history(
+    db_session: AsyncSession,
+) -> None:
     setup = _Setup(db_session)
-    user = await _user(db_session, "inv")
+    user = await _user(db_session, "arch")
     client_id = await _client(setup, user)
     deal = await setup.deals.create_deal(
         user.id, client_id=client_id, title="x", price_net=Decimal("1000"), status=DealStatus.WON
     )
-    setup.document("inv-1", 1180.0, 305)
-    setup.document("rcp-1", 1180.0, 400, number="2001")
-
-    invoice = await setup.deals.link_document(user.id, deal.deal.id, "inv-1", DAY)
-    assert invoice.kind == PaymentLinkKind.INVOICE_REF
-    after_invoice = await setup.deals.get_deal(user.id, deal.deal.id)
-    assert after_invoice.totals.collected_net == Decimal("0.00")
-
-    receipt = await setup.deals.link_document(user.id, deal.deal.id, "rcp-1", DAY)
-    assert receipt.kind == PaymentLinkKind.RECEIPT
-    assert receipt.amount_net == Decimal("1000.00")
-    assert receipt.document_number == "2001"
-    after_receipt = await setup.deals.get_deal(user.id, deal.deal.id)
-    assert after_receipt.totals.collected_net == Decimal("1000.00")
-    assert after_receipt.totals.balance_net == Decimal("0.00")
-
-
-async def test_duplicate_external_payment_is_blocked_and_split_is_capped(
-    db_session: AsyncSession,
-) -> None:
-    setup = _Setup(db_session)
-    user = await _user(db_session, "dupay")
-    client_id = await _client(setup, user)
-    a = await setup.deals.create_deal(
-        user.id, client_id=client_id, title="a", price_net=Decimal("500")
+    first = await setup.deals.add_manual_payment(
+        user.id, deal.deal.id, amount_gross=Decimal("590"), paid_at=DAY, document_number="20017"
     )
-    b = await setup.deals.create_deal(
-        user.id, client_id=client_id, title="b", price_net=Decimal("500")
+    await setup.deals.add_manual_payment(
+        user.id, deal.deal.id, amount_gross=Decimal("590"), paid_at=DAY, reference="כפול בטעות"
     )
-    setup.document("rcp-9", 1180.0, 320)
+    assert first.kind == PaymentLinkKind.RECEIPT and first.document_number == "20017"
+    assert first.amount_net == Decimal("500.00")
+    twice = await setup.deals.get_deal(user.id, deal.deal.id)
+    assert twice.totals.collected_net == Decimal("1000.00")
 
-    await setup.deals.link_document(user.id, a.deal.id, "rcp-9", DAY, amount_gross=Decimal("590"))
-    with pytest.raises(ConflictError):
-        await setup.deals.link_document(user.id, a.deal.id, "rcp-9", DAY)
-    with pytest.raises(ConflictError):
-        await setup.deals.link_document(
-            user.id, b.deal.id, "rcp-9", DAY, amount_gross=Decimal("600")
-        )
-    rest = await setup.deals.link_document(user.id, b.deal.id, "rcp-9", DAY)
-    assert rest.amount_gross == Decimal("590.00")
-
-    candidates = await setup.deals.payment_candidates(user.id, DAY, DAY)
-    assert candidates == []
-    everything = await setup.deals.payment_candidates(user.id, DAY, DAY, only_unallocated=False)
-    assert everything[0].remaining_gross == Decimal("0.00")
-
-    # Unlinking frees the amount again, and relinking restores the same row.
-    await setup.deals.archive_link(user.id, rest.id)
-    again = await setup.deals.link_document(user.id, b.deal.id, "rcp-9", DAY)
-    assert again.id == rest.id
-    assert again.archived_at is None
-
-
-async def test_manual_payment_reconciled_with_green_invoice_counts_once(
-    db_session: AsyncSession,
-) -> None:
-    setup = _Setup(db_session)
-    user = await _user(db_session, "rec")
-    client_id = await _client(setup, user)
-    deal = await setup.deals.create_deal(
-        user.id, client_id=client_id, title="x", price_net=Decimal("1000"), status=DealStatus.WON
-    )
-    manual = await setup.deals.add_manual_payment(
-        user.id, deal.deal.id, amount_gross=Decimal("1180"), paid_at=DAY, reference="העברה"
-    )
-    setup.document("rcp-2", 1180.0, 400)
-    receipt = await setup.deals.link_document(user.id, deal.deal.id, "rcp-2", DAY)
-
-    before = await setup.deals.get_deal(user.id, deal.deal.id)
-    assert before.totals.collected_net == Decimal("2000.00")  # not reconciled yet
-
-    await setup.deals.reconcile(user.id, manual.id, receipt.id)
-    after = await setup.deals.get_deal(user.id, deal.deal.id)
-    assert after.totals.collected_net == Decimal("1000.00")
+    duplicate = next(link for link in twice.links if link.reference == "כפול בטעות")
+    await setup.deals.archive_link(user.id, duplicate.id)
+    fixed = await setup.deals.get_deal(user.id, deal.deal.id)
+    assert fixed.totals.collected_net == Decimal("500.00")
+    assert fixed.totals.balance_net == Decimal("500.00")
+    assert len(fixed.links) == 2  # kept for history
 
     with pytest.raises(ValidationError):
-        await setup.deals.reconcile(user.id, receipt.id, manual.id)
-
-    await setup.deals.archive_link(user.id, receipt.id)
-    unlinked = await setup.deals.get_deal(user.id, deal.deal.id)
-    assert unlinked.totals.collected_net == Decimal("1000.00")  # the manual entry counts again
-    restored_manual = next(link for link in unlinked.links if link.id == manual.id)
-    assert restored_manual.reconciled_with_id is None
+        await setup.deals.add_manual_payment(
+            user.id, deal.deal.id, amount_gross=Decimal("0"), paid_at=DAY
+        )
 
 
 async def test_deal_without_attribution_and_won_deal_from_lead(db_session: AsyncSession) -> None:
@@ -345,26 +254,14 @@ async def test_client_with_deal_cannot_be_deleted(db_session: AsyncSession) -> N
     assert await setup.clients.get(without) is None
 
 
-async def test_candidates_suggest_deals_and_other_users_are_isolated(
-    db_session: AsyncSession,
-) -> None:
+async def test_other_users_are_isolated(db_session: AsyncSession) -> None:
     setup = _Setup(db_session)
-    user = await _user(db_session, "cand")
-    other = await _user(db_session, "cand-other")
+    user = await _user(db_session, "iso")
+    other = await _user(db_session, "iso-other")
     client_id = await _client(setup, user, "קפה דנה")
     deal = await setup.deals.create_deal(
         user.id, client_id=client_id, title="x", price_net=Decimal("1000"), status=DealStatus.WON
     )
-    setup.document("rcp-5", 590.0, 400, client_name="קפה דנה")
-    setup.document("crd-5", -118.0, 330, client_name="לקוח אחר")
-
-    candidates = await setup.deals.payment_candidates(user.id, DAY, DAY)
-    by_id = {c.external_id: c for c in candidates}
-    assert by_id["rcp-5"].suggested_deal_ids == [deal.deal.id]
-    assert by_id["crd-5"].kind == PaymentLinkKind.CREDIT
-    assert by_id["crd-5"].amount_gross == Decimal("118.00")
-    only_client = await setup.deals.payment_candidates(user.id, DAY, DAY, client_id=client_id)
-    assert [c.external_id for c in only_client] == ["rcp-5"]
 
     with pytest.raises(NotFoundError):
         await setup.deals.get_deal(other.id, deal.deal.id)

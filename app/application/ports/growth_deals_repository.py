@@ -12,7 +12,6 @@ from app.domain.growth_deals import (
     DealFilter,
     PaymentLink,
     PaymentScheduleItem,
-    PaymentSource,
     Service,
 )
 
@@ -74,12 +73,6 @@ class GrowthDealsRepositoryPort(ABC):
 
     @abstractmethod
     async def get_link(self, user_id: uuid.UUID, link_id: uuid.UUID) -> PaymentLink | None: ...
-
-    @abstractmethod
-    async def links_for_external(
-        self, user_id: uuid.UUID, source: PaymentSource, external_ids: list[str]
-    ) -> list[PaymentLink]:
-        """Active (not archived) links of the given external documents."""
 
     @abstractmethod
     async def create_link(self, user_id: uuid.UUID, **fields: Any) -> PaymentLink: ...

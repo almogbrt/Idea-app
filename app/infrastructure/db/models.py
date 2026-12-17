@@ -580,17 +580,12 @@ class DealPaymentScheduleModel(Base):
 
 
 class PaymentLinkModel(Base):
-    """One document (or manual entry) allocated to one deal. The unique key
-    blocks linking the same external document to the same deal twice;
-    allocation across deals is capped at the document's amount in code."""
+    """A payment entered by hand against a deal: a receipt (collection) or a
+    credit. Never deleted; unlinking archives it so history stays."""
 
     __tablename__ = "payment_links"
     __table_args__ = (
-        UniqueConstraint(
-            "user_id", "source", "external_id", "deal_id", name="uq_payment_links_external"
-        ),
         Index("ix_payment_links_deal_id", "deal_id"),
-        Index("ix_payment_links_user_external", "user_id", "source", "external_id"),
         Index("ix_payment_links_user_paid", "user_id", "paid_at"),
     )
 
@@ -601,17 +596,12 @@ class PaymentLinkModel(Base):
         ForeignKey("deal_payment_schedule.id", ondelete="SET NULL"), nullable=True
     )
     kind: Mapped[str] = mapped_column(String(20))
-    source: Mapped[str] = mapped_column(String(20))
-    external_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
-    document_type: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    source: Mapped[str] = mapped_column(String(20), server_default="manual")
     document_number: Mapped[str | None] = mapped_column(String(64), nullable=True)
     amount_gross: Mapped[Decimal] = mapped_column(_MONEY)
     amount_net: Mapped[Decimal] = mapped_column(_MONEY)
     paid_at: Mapped[date] = mapped_column(Date)
     reference: Mapped[str | None] = mapped_column(nullable=True)
-    reconciled_with_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("payment_links.id", ondelete="SET NULL"), nullable=True
-    )
     archived_at: Mapped[datetime | None] = mapped_column(_TIMESTAMPTZ, nullable=True)
     created_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())
 

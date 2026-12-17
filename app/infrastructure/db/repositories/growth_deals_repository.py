@@ -200,18 +200,6 @@ class SqlAlchemyGrowthDealsRepository(GrowthDealsRepositoryPort):
         row = await self._owned(PaymentLinkModel, user_id, link_id)
         return _link(row) if row else None
 
-    async def links_for_external(
-        self, user_id: uuid.UUID, source: PaymentSource, external_ids: list[str]
-    ) -> list[PaymentLink]:
-        if not external_ids:
-            return []
-        stmt = select(PaymentLinkModel).where(
-            PaymentLinkModel.user_id == user_id,
-            PaymentLinkModel.source == source.value,
-            PaymentLinkModel.external_id.in_(external_ids),
-        )
-        return [_link(r) for r in (await self._session.scalars(stmt)).all()]
-
     async def create_link(self, user_id: uuid.UUID, **fields: Any) -> PaymentLink:
         row = PaymentLinkModel(user_id=user_id, **_db_values(fields))
         self._session.add(row)
@@ -334,11 +322,8 @@ def _link(row: PaymentLinkModel) -> PaymentLink:
         paid_at=row.paid_at,
         created_at=row.created_at,
         schedule_item_id=row.schedule_item_id,
-        external_id=row.external_id,
-        document_type=row.document_type,
         document_number=row.document_number,
         reference=row.reference,
-        reconciled_with_id=row.reconciled_with_id,
         archived_at=row.archived_at,
     )
 

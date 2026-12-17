@@ -4,13 +4,13 @@ collection links and delivery costs. Owner-only, like stage 1."""
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime, timedelta
+from datetime import date
 
 from fastapi import APIRouter, Depends, Query, Response
 
 from app.application.use_cases.growth_deals import GrowthDealsUseCase
 from app.core.container import RequestScopedServices
-from app.core.exceptions import ExternalServiceError, ValidationError
+from app.core.exceptions import ExternalServiceError
 from app.domain.entities import User
 from app.domain.growth_deals import DealDetail, DealFilter, DealStatus, DealWithTotals
 from app.interfaces.api.dependencies import get_current_user, get_request_scope
@@ -28,12 +28,9 @@ from app.interfaces.api.schemas.growth_deals import (
     DealStatusRequest,
     DealTotalsView,
     DealView,
-    LinkDocumentRequest,
     ManualPaymentRequest,
     OpenBalancesView,
-    PaymentCandidateView,
     PaymentLinkView,
-    ReconcileRequest,
     ScheduleItemView,
     ServiceView,
     SetScheduleRequest,
@@ -44,7 +41,6 @@ from app.interfaces.api.schemas.growth_deals import (
 router = APIRouter(prefix="/growth", tags=["growth"])
 
 MAX_PAGE_SIZE = 200
-MAX_CANDIDATE_RANGE_DAYS = 370
 
 
 def get_deals(scope: RequestScopedServices = Depends(get_request_scope)) -> GrowthDealsUseCase:
@@ -247,44 +243,6 @@ async def delete_cost(
 
 
 # --- collection -------------------------------------------------------------
-@router.get("/payments/candidates", response_model=list[PaymentCandidateView])
-async def payment_candidates(
-    from_date: date | None = Query(default=None, alias="from"),
-    to_date: date | None = Query(default=None, alias="to"),
-    client_id: uuid.UUID | None = None,
-    include_allocated: bool = False,
-    user: User = Depends(get_current_user),
-    deals: GrowthDealsUseCase = Depends(get_deals),
-) -> list[PaymentCandidateView]:
-    today = datetime.now(UTC).date()
-    to_date = to_date or today
-    from_date = from_date or (to_date - timedelta(days=60))
-    if from_date > to_date or (to_date - from_date).days > MAX_CANDIDATE_RANGE_DAYS:
-        raise ValidationError("טווח התאריכים לא תקין (עד שנה).")
-    candidates = await deals.payment_candidates(
-        user.id, from_date, to_date, client_id, only_unallocated=not include_allocated
-    )
-    return [PaymentCandidateView.model_validate(c) for c in candidates]
-
-
-@router.post("/payments/links", response_model=PaymentLinkView, status_code=201)
-async def link_document(
-    body: LinkDocumentRequest,
-    user: User = Depends(get_current_user),
-    deals: GrowthDealsUseCase = Depends(get_deals),
-) -> PaymentLinkView:
-    link = await deals.link_document(
-        user.id,
-        body.deal_id,
-        body.external_id,
-        body.document_date,
-        amount_gross=body.amount_gross,
-        amount_net=body.amount_net,
-        schedule_item_id=body.schedule_item_id,
-    )
-    return PaymentLinkView.model_validate(link)
-
-
 @router.post("/payments/manual", response_model=PaymentLinkView, status_code=201)
 async def add_manual_payment(
     body: ManualPaymentRequest,
@@ -298,21 +256,10 @@ async def add_manual_payment(
         amount_net=body.amount_net,
         paid_at=body.paid_at,
         reference=body.reference,
+        document_number=body.document_number,
         schedule_item_id=body.schedule_item_id,
     )
     return PaymentLinkView.model_validate(link)
-
-
-@router.post("/payments/{link_id}/reconcile", response_model=PaymentLinkView)
-async def reconcile_payment(
-    link_id: uuid.UUID,
-    body: ReconcileRequest,
-    user: User = Depends(get_current_user),
-    deals: GrowthDealsUseCase = Depends(get_deals),
-) -> PaymentLinkView:
-    return PaymentLinkView.model_validate(
-        await deals.reconcile(user.id, link_id, body.with_link_id)
-    )
 
 
 @router.post("/payments/{link_id}/archive", response_model=PaymentLinkView)

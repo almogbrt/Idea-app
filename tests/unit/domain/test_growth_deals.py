@@ -13,7 +13,6 @@ from app.domain.growth_deals import (
     PaymentLinkKind,
     PaymentSource,
     deal_totals,
-    link_kind_for_document,
     net_from_gross,
 )
 
@@ -50,25 +49,16 @@ def _link(kind: PaymentLinkKind, net: str, **extra: object) -> PaymentLink:
     )
 
 
-def test_document_types_map_to_link_kinds() -> None:
-    assert link_kind_for_document(400) == PaymentLinkKind.RECEIPT
-    assert link_kind_for_document(320) == PaymentLinkKind.RECEIPT
-    assert link_kind_for_document(330) == PaymentLinkKind.CREDIT
-    assert link_kind_for_document(305) == PaymentLinkKind.INVOICE_REF
-    assert link_kind_for_document(None) == PaymentLinkKind.INVOICE_REF
-
-
 def test_net_from_gross_rounds_to_agorot() -> None:
     assert net_from_gross(Decimal("1180"), Decimal("0.18")) == Decimal("1000.00")
     assert net_from_gross(Decimal("100"), Decimal("0.18")) == Decimal("84.75")
 
 
-def test_totals_ignore_invoices_archived_and_reconciled_entries() -> None:
+def test_totals_ignore_archived_entries() -> None:
     links = [
         _link(PaymentLinkKind.RECEIPT, "300"),
-        _link(PaymentLinkKind.INVOICE_REF, "1000"),
-        _link(PaymentLinkKind.RECEIPT, "300", reconciled_with_id=uuid.uuid4()),
         _link(PaymentLinkKind.RECEIPT, "50", archived_at=_NOW),
+        _link(PaymentLinkKind.CREDIT, "40", archived_at=_NOW),
         _link(PaymentLinkKind.CREDIT, "100"),
     ]
     totals = deal_totals(_deal(), links, [], [])

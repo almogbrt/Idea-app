@@ -114,15 +114,12 @@ class PaymentLinkView(_View):
     deal_id: uuid.UUID
     kind: PaymentLinkKind
     source: PaymentSource
-    external_id: str | None
-    document_type: int | None
     document_number: str | None
     amount_gross: Decimal
     amount_net: Decimal
     paid_at: date
     reference: str | None
     schedule_item_id: uuid.UUID | None
-    reconciled_with_id: uuid.UUID | None
     archived_at: datetime | None
     counts_as_collection: bool
     counts_as_credit: bool
@@ -219,41 +216,14 @@ class CreateCostRequest(BaseModel):
 
 
 # --- collection -------------------------------------------------------------
-class PaymentCandidateView(_View):
-    external_id: str
-    document_type: int | None
-    document_number: str | None
-    kind: PaymentLinkKind
-    date: str
-    amount_gross: Decimal
-    allocated_gross: Decimal
-    remaining_gross: Decimal
-    client_name: str | None
-    description: str | None
-    matched_client_id: uuid.UUID | None
-    suggested_deal_ids: list[uuid.UUID]
-
-
-class LinkDocumentRequest(BaseModel):
-    deal_id: uuid.UUID
-    external_id: str = Field(..., min_length=1, max_length=128)
-    document_date: date
-    amount_gross: PositiveMoney | None = None
-    amount_net: PositiveMoney | None = None
-    schedule_item_id: uuid.UUID | None = None
-
-
 class ManualPaymentRequest(BaseModel):
     deal_id: uuid.UUID
     amount_gross: PositiveMoney
     amount_net: PositiveMoney | None = None
     paid_at: date
     reference: str | None = Field(default=None, max_length=500)
+    document_number: str | None = Field(default=None, max_length=64)
     schedule_item_id: uuid.UUID | None = None
-
-
-class ReconcileRequest(BaseModel):
-    with_link_id: uuid.UUID
 
 
 class OpenBalancesView(BaseModel):

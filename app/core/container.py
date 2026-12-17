@@ -382,7 +382,6 @@ class Container:
                     growth_crm,
                     clients_repo,
                     projects_repo,
-                    finance_overview,
                 )
                 if growth_crm is not None and growth_repo is not None
                 else None

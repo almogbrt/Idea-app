@@ -106,25 +106,16 @@ def upgrade() -> None:
         sa.Column("deal_id", sa.Uuid(), sa.ForeignKey("deals.id"), nullable=False),
         _optional_fk("schedule_item_id", "deal_payment_schedule.id"),
         sa.Column("kind", sa.String(20), nullable=False),
-        sa.Column("source", sa.String(20), nullable=False),
-        sa.Column("external_id", sa.String(128), nullable=True),
-        sa.Column("document_type", sa.Integer(), nullable=True),
+        sa.Column("source", sa.String(20), nullable=False, server_default="manual"),
         sa.Column("document_number", sa.String(64), nullable=True),
         sa.Column("amount_gross", _MONEY, nullable=False),
         sa.Column("amount_net", _MONEY, nullable=False),
         sa.Column("paid_at", sa.Date(), nullable=False),
         sa.Column("reference", sa.Text(), nullable=True),
-        _optional_fk("reconciled_with_id", "payment_links.id"),
         sa.Column("archived_at", _TS, nullable=True),
         sa.Column("created_at", _TS, nullable=False, server_default=sa.func.now()),
-        sa.UniqueConstraint(
-            "user_id", "source", "external_id", "deal_id", name="uq_payment_links_external"
-        ),
     )
     op.create_index("ix_payment_links_deal_id", "payment_links", ["deal_id"])
-    op.create_index(
-        "ix_payment_links_user_external", "payment_links", ["user_id", "source", "external_id"]
-    )
     op.create_index("ix_payment_links_user_paid", "payment_links", ["user_id", "paid_at"])
 
     op.create_table(

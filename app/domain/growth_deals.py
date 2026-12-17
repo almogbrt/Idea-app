@@ -1,15 +1,11 @@
 """GROWTH module, stage 2: service catalog, deals, payment schedule,
 document/payment links and delivery costs.
 
-Green Invoice and the existing cash-flow sheet stay the financial sources of
-truth. This layer only records *commitments* (deals, schedules) and *links*
-to documents, so collection can be tracked per deal without double counting:
-
-- an invoice is never proof of collection (it is linked as `invoice_ref`);
-- a receipt counts once, even if a manual entry recorded it first
-  (the manual entry is reconciled and stops counting);
-- one external document can be split across deals, but never beyond its
-  own amount.
+Collection is entered by hand per deal (Almog's decision, 2026-12-17:
+Green Invoice is not used by GROWTH). A payment is a receipt (money that
+actually arrived) or a credit (reduces the deal's value). There is no
+"invoice" kind on purpose: an invoice is not proof that money arrived.
+`source` is kept so an integration can be added later without a migration.
 
 Money is `Decimal`, before VAT ("net") unless the field name says `gross`.
 """
@@ -89,37 +85,15 @@ class PaymentLinkKind(StrEnum):
     """Money actually received. The only kind that counts as collection."""
     CREDIT = "credit"
     """A credit note / refund. Reduces the deal's value."""
-    INVOICE_REF = "invoice_ref"
-    """An invoice, kept for reference. Never counted as collection."""
 
 
 class PaymentSource(StrEnum):
-    GREEN_INVOICE = "green_invoice"
     MANUAL = "manual"
 
 
 class DealCostKind(StrEnum):
     HOURS = "hours"
     EXPENSE = "expense"
-
-
-# Green Invoice document types (https://www.greeninvoice.co.il/api-docs).
-GI_TAX_INVOICE = 305
-GI_INVOICE_RECEIPT = 320
-GI_CREDIT_INVOICE = 330
-GI_RECEIPT = 400
-GI_RECEIPT_TYPES = frozenset({GI_INVOICE_RECEIPT, GI_RECEIPT})
-
-
-def link_kind_for_document(document_type: int | None) -> PaymentLinkKind:
-    """Receipts (and invoice-receipts) are collection, credit notes are
-    credits, everything else (tax invoices, unknown types) is a reference
-    only — an invoice is not proof that money arrived."""
-    if document_type in GI_RECEIPT_TYPES:
-        return PaymentLinkKind.RECEIPT
-    if document_type == GI_CREDIT_INVOICE:
-        return PaymentLinkKind.CREDIT
-    return PaymentLinkKind.INVOICE_REF
 
 
 @dataclass(slots=True)
@@ -170,28 +144,18 @@ class PaymentLink:
     paid_at: date
     created_at: datetime
     schedule_item_id: uuid.UUID | None = None
-    external_id: str | None = None
-    document_type: int | None = None
     document_number: str | None = None
+    """The receipt / credit note number, typed by hand."""
     reference: str | None = None
-    reconciled_with_id: uuid.UUID | None = None
     archived_at: datetime | None = None
 
     @property
     def counts_as_collection(self) -> bool:
-        return (
-            self.kind == PaymentLinkKind.RECEIPT
-            and self.archived_at is None
-            and self.reconciled_with_id is None
-        )
+        return self.kind == PaymentLinkKind.RECEIPT and self.archived_at is None
 
     @property
     def counts_as_credit(self) -> bool:
-        return (
-            self.kind == PaymentLinkKind.CREDIT
-            and self.archived_at is None
-            and self.reconciled_with_id is None
-        )
+        return self.kind == PaymentLinkKind.CREDIT and self.archived_at is None
 
 
 @dataclass(slots=True)
@@ -278,21 +242,3 @@ class DealDetail:
     schedule: list[PaymentScheduleItem]
     links: list[PaymentLink]
     costs: list[DealCost]
-
-
-@dataclass(slots=True)
-class PaymentCandidate:
-    """A Green Invoice document that could be linked to a deal."""
-
-    external_id: str
-    document_type: int | None
-    document_number: str | None
-    kind: PaymentLinkKind
-    date: str
-    amount_gross: Decimal
-    allocated_gross: Decimal
-    remaining_gross: Decimal
-    client_name: str | None
-    description: str | None
-    matched_client_id: uuid.UUID | None
-    suggested_deal_ids: list[uuid.UUID] = field(default_factory=list)

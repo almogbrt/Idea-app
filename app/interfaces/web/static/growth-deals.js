@@ -1,8 +1,8 @@
 // GROWTH module UI — stage 2: deals, service catalog and collection.
 //
 // Plugs into growth.js through `GrowthModule.registerTab` / `onLeadDetail`
-// and reuses its helpers (`GrowthModule.kit`). Green Invoice stays read-only:
-// documents are only *linked* to deals here, never created or changed.
+// and reuses its helpers (`GrowthModule.kit`). Collection is entered by hand
+// per deal; Green Invoice is not used by GROWTH.
 
 (function () {
   "use strict";
@@ -14,18 +14,12 @@
 
   const DEAL_STATUS_LABELS = { open: "פתוחה", won: "נסגרה", lost: "אבדה", cancelled: "בוטלה" };
   const BILLING_LABELS = { one_time: "חד פעמי", monthly: "חודשי", custom: "תמחור פרטני" };
-  const KIND_LABELS = { receipt: "קבלה", credit: "זיכוי", invoice_ref: "חשבונית (לא גבייה)" };
-  const DOC_TYPE_LABELS = { 305: "חשבונית מס", 320: "חשבונית מס/קבלה", 330: "זיכוי", 400: "קבלה" };
+  const KIND_LABELS = { receipt: "תשלום", credit: "זיכוי" };
   const COST_LABELS = { hours: "שעות עבודה", expense: "הוצאה" };
 
   const state = { services: null, dealFilters: { status: "" } };
 
   const todayIso = () => new Date().toISOString().slice(0, 10);
-  const daysAgoIso = (days) => {
-    const d = new Date();
-    d.setDate(d.getDate() - days);
-    return d.toISOString().slice(0, 10);
-  };
 
   async function loadServices(force) {
     if (!state.services || force) state.services = await call("/services?include_inactive=true");
@@ -49,7 +43,7 @@
       ${t.costs_net != null ? cell("עלויות ביצוע", t.costs_net) : ""}
       ${t.profit_net != null ? cell("רווח עסקה", t.profit_net) : ""}
     </div>
-    <p class="growth-muted growth-small">כל הסכומים לפני מע״מ. חשבונית לא נספרת כגבייה, רק קבלה.</p>`;
+    <p class="growth-muted growth-small">כל הסכומים לפני מע״מ. גבייה נספרת רק מתשלומים שנרשמו בפועל.</p>`;
   }
 
   function dealRow(item, names) {
@@ -133,95 +127,10 @@
         balances.items.length
           ? balances.items.map((item) => dealRow(item, names)).join("")
           : `<div class="empty-state">אין יתרות פתוחות.</div>`
-      }</div>
-
-      <h3 class="growth-section-title">מסמכים מחשבונית ירוקה שעוד לא שויכו</h3>
-      <div class="growth-toolbar">
-        <label class="growth-inline-label">מתאריך <input type="date" id="gcl-from" value="${esc(daysAgoIso(60))}" /></label>
-        <label class="growth-inline-label">עד <input type="date" id="gcl-to" value="${esc(todayIso())}" /></label>
-        <button type="button" class="btn btn--ghost" id="gcl-load">טעינה</button>
-      </div>
-      <div id="gcl-candidates" class="growth-leads"></div>`;
+      }</div>`;
     body.querySelectorAll("[data-deal]").forEach((row) =>
       row.addEventListener("click", () => openDealDetail(row.dataset.deal)),
     );
-    const loadCandidates = () =>
-      renderCandidates(
-        body.querySelector("#gcl-candidates"),
-        body.querySelector("#gcl-from").value,
-        body.querySelector("#gcl-to").value,
-        null,
-        () => renderCollectionsTab(body),
-      );
-    body.querySelector("#gcl-load").addEventListener("click", loadCandidates);
-    loadCandidates();
-  }
-
-  async function renderCandidates(container, from, to, deal, onLinked) {
-    container.innerHTML = `<div class="growth-muted">טוען מסמכים...</div>`;
-    const query = new URLSearchParams({ from, to });
-    if (deal) query.set("client_id", deal.client_id);
-    let candidates;
-    try {
-      candidates = await apiFetch(`/growth/payments/candidates?${query}`);
-    } catch (error) {
-      container.innerHTML = `<div class="empty-state">${esc(error.message || "לא ניתן לטעון מחשבונית ירוקה.")}</div>`;
-      return;
-    }
-    if (!candidates.length) {
-      container.innerHTML = `<div class="empty-state">אין מסמכים פתוחים לשיוך בטווח הזה.</div>`;
-      return;
-    }
-    let dealOptions = "";
-    if (!deal) {
-      const [page, names] = await Promise.all([
-        call("/deals?limit=200&status=won&status=open"),
-        clientNames(),
-      ]);
-      dealOptions = page.items
-        .map(
-          (i) =>
-            `<option value="${esc(i.deal.id)}">${esc(i.deal.title)} · ${esc(names[i.deal.client_id] || "")} · יתרה ${esc(fmtMoney(i.totals.balance_net))}</option>`,
-        )
-        .join("");
-    }
-    container.innerHTML = candidates
-      .map((c) => {
-        const suggested = !deal && c.suggested_deal_ids.length ? c.suggested_deal_ids[0] : "";
-        return `<div class="growth-lead-row growth-candidate-row" data-ext="${esc(c.external_id)}" data-date="${esc(c.date.slice(0, 10))}">
-          <span class="growth-lead-main"><strong>${esc(DOC_TYPE_LABELS[c.document_type] || "מסמך")} ${esc(c.document_number || "")}</strong>
-            <span class="growth-muted">${esc(c.client_name || "")} · ${esc(fmtDate(c.date))}</span></span>
-          <span class="growth-chip growth-kind--${esc(c.kind)}">${esc(KIND_LABELS[c.kind])}</span>
-          <span class="growth-lead-meta">סכום כולל מע״מ: ${esc(fmtMoney(c.amount_gross))}</span>
-          <span class="growth-lead-meta">נותר לשיוך: ${esc(fmtMoney(c.remaining_gross))}</span>
-          <span class="growth-candidate-actions">
-            ${deal ? "" : `<select data-deal-select aria-label="עסקה"><option value="">בחר עסקה...</option>${dealOptions}</select>`}
-            <input type="number" min="0" step="0.01" data-amount value="${esc(c.remaining_gross)}" aria-label="סכום לשיוך כולל מע״מ" />
-            <button type="button" class="btn btn--primary btn--small" data-link>שיוך</button>
-          </span>
-        </div>`;
-      })
-      .join("");
-    container.querySelectorAll(".growth-candidate-row").forEach((row) => {
-      const select = row.querySelector("[data-deal-select]");
-      const candidate = candidates.find((c) => c.external_id === row.dataset.ext);
-      if (select && candidate.suggested_deal_ids.length) select.value = candidate.suggested_deal_ids[0];
-      row.querySelector("[data-link]").addEventListener("click", async () => {
-        const dealId = deal ? deal.id : select.value;
-        if (!dealId) {
-          toast("בחר עסקה לשיוך", true);
-          return;
-        }
-        await post("/payments/links", {
-          deal_id: dealId,
-          external_id: row.dataset.ext,
-          document_date: row.dataset.date,
-          amount_gross: k.nullIfBlank(row.querySelector("[data-amount]").value),
-        });
-        toast(candidate.kind === "invoice_ref" ? "החשבונית שויכה (לא נספרת כגבייה)" : "המסמך שויך");
-        onLinked();
-      });
-    });
   }
 
   // --- deal form -----------------------------------------------------------
@@ -305,36 +214,22 @@
     ]);
     const d = detail.deal;
     const service = services.find((s) => s.id === d.service_id);
-    const gi = detail.links.filter((l) => l.source === "green_invoice" && !l.archived_at);
     const closed = d.status === "cancelled";
     const linkRow = (l) => {
       const state_ = l.archived_at
-        ? "שיוך בוטל"
-        : l.reconciled_with_id
-          ? "הותאם לחשבונית ירוקה (לא נספר שוב)"
-          : l.counts_as_collection
-            ? "נספר כגבייה"
-            : l.counts_as_credit
-              ? "נספר כזיכוי"
-              : "לא נספר";
-      const reconcileTargets = gi.filter((g) => g.kind === l.kind);
+        ? "בוטל (לא נספר)"
+        : l.counts_as_collection
+          ? "נספר כגבייה"
+          : "נספר כזיכוי";
       return `<li class="${l.archived_at ? "growth-muted" : ""}">
         <span class="growth-chip growth-kind--${esc(l.kind)}">${esc(KIND_LABELS[l.kind])}</span>
         <strong>${esc(fmtMoney(l.amount_net))}</strong> <span class="growth-muted">(${esc(fmtMoney(l.amount_gross))} כולל מע״מ)</span>
-        · ${esc(fmtDate(l.paid_at))} · ${l.source === "manual" ? "ידני" : `חשבונית ירוקה ${esc(l.document_number || "")}`}
+        · ${esc(fmtDate(l.paid_at))}${l.document_number ? ` · מסמך ${esc(l.document_number)}` : ""}
         <div class="growth-small">${esc(state_)}${l.reference ? ` · ${esc(l.reference)}` : ""}</div>
         ${
           !l.archived_at
             ? `<div class="growth-inline-actions">
-                ${
-                  l.source === "manual" && !l.reconciled_with_id && reconcileTargets.length
-                    ? `<select data-reconcile-target>${reconcileTargets
-                        .map((g) => `<option value="${esc(g.id)}">${esc(g.document_number || "")} · ${esc(fmtMoney(g.amount_gross))}</option>`)
-                        .join("")}</select>
-                       <button type="button" class="btn btn--ghost btn--small" data-reconcile="${esc(l.id)}">התאמה</button>`
-                    : ""
-                }
-                <button type="button" class="btn btn--ghost btn--small" data-unlink="${esc(l.id)}">ביטול שיוך</button>
+                <button type="button" class="btn btn--ghost btn--small" data-unlink="${esc(l.id)}">ביטול רישום</button>
               </div>`
             : ""
         }
@@ -426,26 +321,21 @@
         </div>
 
         <div class="growth-detail-col">
-          <h4>גבייה ומסמכים</h4>
+          <h4>תשלומים וזיכויים</h4>
           <ul class="growth-timeline">${detail.links.length ? detail.links.map(linkRow).join("") : `<li class="growth-muted">עדיין לא שויכו תשלומים.</li>`}</ul>
 
-          <h4>שיוך מסמך מחשבונית ירוקה</h4>
-          <div class="growth-toolbar">
-            <label class="growth-inline-label">מתאריך <input type="date" id="gdd-from" value="${esc(daysAgoIso(90))}" /></label>
-            <label class="growth-inline-label">עד <input type="date" id="gdd-to" value="${esc(todayIso())}" /></label>
-            <button type="button" class="btn btn--ghost btn--small" id="gdd-load-docs">חיפוש מסמכים של הלקוח</button>
-          </div>
-          <div id="gdd-candidates" class="growth-leads"></div>
-
-          <h4>תשלום ידני</h4>
+          <h4>רישום תשלום שהתקבל</h4>
           <form class="growth-form" id="gdd-manual-form">
             <div class="growth-form-row">
               <input name="amount_gross" type="number" min="0" step="0.01" required placeholder="סכום כולל מע״מ" />
               <input name="paid_at" type="date" required value="${esc(todayIso())}" />
             </div>
-            <input name="reference" maxlength="500" placeholder="אסמכתה (העברה, צ׳ק...)" />
-            <button type="submit" class="btn btn--ghost btn--small">רישום תשלום ידני</button>
-            <p class="growth-muted growth-small">רשומה ידנית מסומנת ונספרת עד שמתאימים אותה לקבלה מחשבונית ירוקה.</p>
+            <div class="growth-form-row">
+              <input name="document_number" maxlength="64" placeholder="מספר קבלה (לא חובה)" />
+              <input name="reference" maxlength="500" placeholder="אסמכתה (העברה, צ׳ק...)" />
+            </div>
+            <button type="submit" class="btn btn--primary btn--small">רישום תשלום</button>
+            <p class="growth-muted growth-small">רושמים רק כסף שהתקבל בפועל. חשבונית בלי תשלום לא נרשמת כאן.</p>
           </form>
 
           <h4>זיכוי</h4>
@@ -544,24 +434,8 @@
     card.querySelectorAll("[data-unlink]").forEach((btn) =>
       btn.addEventListener("click", async () => {
         await post(`/payments/${btn.dataset.unlink}/archive`);
-        await refresh("השיוך בוטל");
+        await refresh("הרישום בוטל");
       }),
-    );
-    card.querySelectorAll("[data-reconcile]").forEach((btn) =>
-      btn.addEventListener("click", async () => {
-        const target = btn.parentElement.querySelector("[data-reconcile-target]").value;
-        await post(`/payments/${btn.dataset.reconcile}/reconcile`, { with_link_id: target });
-        await refresh("הרשומה הידנית הותאמה ולא תיספר שוב");
-      }),
-    );
-    on("#gdd-load-docs", "click", () =>
-      renderCandidates(
-        card.querySelector("#gdd-candidates"),
-        card.querySelector("#gdd-from").value,
-        card.querySelector("#gdd-to").value,
-        d,
-        () => refresh(),
-      ),
     );
     on("#gdd-manual-form", "submit", async (event) => {
       event.preventDefault();
@@ -570,6 +444,7 @@
         deal_id: d.id,
         amount_gross: data.get("amount_gross"),
         paid_at: data.get("paid_at"),
+        document_number: k.nullIfBlank(data.get("document_number")),
         reference: k.nullIfBlank(data.get("reference")),
       });
       await refresh("התשלום נרשם");

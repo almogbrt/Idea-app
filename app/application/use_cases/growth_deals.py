@@ -1,16 +1,10 @@
 """GROWTH stage 2: service catalog, deals, payment schedule, collection links
 and delivery costs.
 
-Financial sources of truth stay where they are: Green Invoice (read-only,
-through the existing 5-minute cache of `FinanceOverviewUseCase`) and the
-cash-flow sheet. Nothing here writes to Green Invoice. Collection per deal is
-computed from *links* only:
-
-- receipts (types 320/400) count as collection, invoices never do;
-- a manual receipt stops counting once reconciled with the Green Invoice
-  receipt it stands for, so the same money is never counted twice;
-- one Green Invoice document can be split across deals, never beyond its
-  own amount; the same document can't be linked to the same deal twice.
+Collection is entered by hand per deal: receipts count as collection,
+credits reduce the deal's value, and an unlinked payment is archived, not
+deleted. Green Invoice is not used by GROWTH (Almog, 2026-12-17); the
+existing finance dashboard is untouched.
 
 Deals are never physically deleted (cancel / archive instead), and a client
 with deals can't be deleted (see `SqlAlchemyClientRepository.delete`).
@@ -29,15 +23,12 @@ from app.application.ports.client_repository import ClientRepositoryPort
 from app.application.ports.growth_deals_repository import GrowthDealsRepositoryPort
 from app.application.ports.growth_repository import GrowthRepositoryPort
 from app.application.ports.project_repository import ProjectRepositoryPort
-from app.application.use_cases.finance_overview import FinanceOverviewUseCase
 from app.application.use_cases.growth_crm import GrowthCrmUseCase
 from app.core.exceptions import (
     ConflictError,
-    ExternalServiceError,
     NotFoundError,
     ValidationError,
 )
-from app.domain.entities import IncomeRecord
 from app.domain.growth import DEFAULT_VAT_RATE, LeadStatus
 from app.domain.growth_deals import (
     DEFAULT_HOURLY_VALUE,
@@ -50,14 +41,12 @@ from app.domain.growth_deals import (
     DealPage,
     DealStatus,
     DealWithTotals,
-    PaymentCandidate,
     PaymentLink,
     PaymentLinkKind,
     PaymentScheduleItem,
     PaymentSource,
     Service,
     deal_totals,
-    link_kind_for_document,
     money,
     net_from_gross,
 )
@@ -82,14 +71,12 @@ class GrowthDealsUseCase:
         crm: GrowthCrmUseCase,
         clients: ClientRepositoryPort,
         projects: ProjectRepositoryPort,
-        finance: FinanceOverviewUseCase | None,
     ) -> None:
         self._deals = deals
         self._growth = growth
         self._crm = crm
         self._clients = clients
         self._projects = projects
-        self._finance = finance
 
     # --- service catalog ----------------------------------------------------
     async def list_services(
@@ -350,111 +337,6 @@ class GrowthDealsUseCase:
         await self._deals.delete_cost(deal_id, cost_id)
 
     # --- collection ---------------------------------------------------------
-    async def payment_candidates(
-        self,
-        user_id: uuid.UUID,
-        from_date: date,
-        to_date: date,
-        client_id: uuid.UUID | None = None,
-        only_unallocated: bool = True,
-    ) -> list[PaymentCandidate]:
-        records = await self._income(user_id, from_date, to_date)
-        allocated = await self._allocated_gross(user_id, [r.id for r in records])
-        suggestions: dict[uuid.UUID, list[uuid.UUID]] = {}
-        candidates: list[PaymentCandidate] = []
-        for record in records:
-            if client_id is not None and record.matched_client_id != client_id:
-                continue
-            gross = _document_gross(record)
-            used = allocated.get(record.id, Decimal(0))
-            remaining = money(gross - used)
-            if only_unallocated and remaining <= 0:
-                continue
-            suggested: list[uuid.UUID] = []
-            if record.matched_client_id is not None:
-                if record.matched_client_id not in suggestions:
-                    suggestions[record.matched_client_id] = await self._open_deal_ids(
-                        user_id, record.matched_client_id
-                    )
-                suggested = suggestions[record.matched_client_id]
-            candidates.append(
-                PaymentCandidate(
-                    external_id=record.id,
-                    document_type=record.document_type,
-                    document_number=record.document_number,
-                    kind=link_kind_for_document(record.document_type),
-                    date=record.date,
-                    amount_gross=gross,
-                    allocated_gross=money(used),
-                    remaining_gross=remaining,
-                    client_name=record.client_name,
-                    description=record.description,
-                    matched_client_id=record.matched_client_id,
-                    suggested_deal_ids=suggested,
-                )
-            )
-        return candidates
-
-    async def link_document(
-        self,
-        user_id: uuid.UUID,
-        deal_id: uuid.UUID,
-        external_id: str,
-        document_date: date,
-        *,
-        amount_gross: Decimal | None = None,
-        amount_net: Decimal | None = None,
-        schedule_item_id: uuid.UUID | None = None,
-    ) -> PaymentLink:
-        deal = await self._deal_or_raise(user_id, deal_id)
-        await self._ensure_schedule_item(deal.id, schedule_item_id)
-        records = await self._income(user_id, document_date, document_date)
-        record = next((r for r in records if r.id == external_id), None)
-        if record is None:
-            raise NotFoundError(
-                "המסמך לא נמצא בחשבונית ירוקה בתאריך הזה.",
-                details={"external_id": external_id},
-            )
-        gross_total = _document_gross(record)
-        existing = await self._deals.links_for_external(
-            user_id, PaymentSource.GREEN_INVOICE, [external_id]
-        )
-        same_deal = next((link for link in existing if link.deal_id == deal.id), None)
-        if same_deal is not None and same_deal.archived_at is None:
-            raise ConflictError("המסמך הזה כבר משויך לעסקה.")
-        used = sum(
-            (link.amount_gross for link in existing if link.archived_at is None), Decimal(0)
-        )
-        remaining = gross_total - used
-        gross = money(amount_gross if amount_gross is not None else remaining)
-        if gross <= 0 or gross > remaining:
-            raise ConflictError(
-                "הסכום גבוה ממה שנותר לשיוך מהמסמך.",
-                details={"remaining_gross": str(money(remaining))},
-            )
-        net = money(amount_net) if amount_net is not None else net_from_gross(gross, deal.vat_rate)
-        fields: dict[str, Any] = {
-            "kind": link_kind_for_document(record.document_type),
-            "document_type": record.document_type,
-            "document_number": record.document_number,
-            "amount_gross": gross,
-            "amount_net": net,
-            "paid_at": _parse_date(record.date) or document_date,
-            "schedule_item_id": schedule_item_id,
-            "reference": record.description,
-        }
-        if same_deal is not None:  # archived earlier: restore instead of duplicating
-            return await self._deals.update_link(
-                user_id, same_deal.id, archived_at=None, reconciled_with_id=None, **fields
-            )
-        return await self._deals.create_link(
-            user_id,
-            deal_id=deal.id,
-            source=PaymentSource.GREEN_INVOICE,
-            external_id=external_id,
-            **fields,
-        )
-
     async def add_manual_payment(
         self,
         user_id: uuid.UUID,
@@ -464,10 +346,10 @@ class GrowthDealsUseCase:
         paid_at: date,
         amount_net: Decimal | None = None,
         reference: str | None = None,
+        document_number: str | None = None,
         schedule_item_id: uuid.UUID | None = None,
     ) -> PaymentLink:
-        """A receipt entered by hand, flagged as manual. It counts as
-        collection until it's reconciled with the Green Invoice receipt."""
+        """A receipt entered by hand. Counts as collection until archived."""
         deal = await self._deal_or_raise(user_id, deal_id)
         await self._ensure_schedule_item(deal.id, schedule_item_id)
         if amount_gross <= 0:
@@ -485,36 +367,14 @@ class GrowthDealsUseCase:
             ),
             paid_at=paid_at,
             reference=reference,
+            document_number=document_number,
             schedule_item_id=schedule_item_id,
         )
 
-    async def reconcile(
-        self, user_id: uuid.UUID, manual_link_id: uuid.UUID, with_link_id: uuid.UUID
-    ) -> PaymentLink:
-        manual = await self._link_or_raise(user_id, manual_link_id)
-        target = await self._link_or_raise(user_id, with_link_id)
-        if manual.source != PaymentSource.MANUAL:
-            raise ValidationError("רק רשומה ידנית ניתנת להתאמה.")
-        if target.source != PaymentSource.GREEN_INVOICE:
-            raise ValidationError("יש להתאים מול מסמך מחשבונית ירוקה.")
-        if manual.kind != target.kind:
-            raise ValidationError("קבלה מותאמת מול קבלה, וזיכוי מול זיכוי.")
-        if manual.deal_id != target.deal_id:
-            raise ValidationError("שתי הרשומות חייבות להיות באותה עסקה.")
-        if manual.archived_at is not None or target.archived_at is not None:
-            raise ConflictError("אי אפשר להתאים רשומות שבוטל שיוכן.")
-        return await self._deals.update_link(user_id, manual.id, reconciled_with_id=target.id)
-
     async def archive_link(self, user_id: uuid.UUID, link_id: uuid.UUID) -> PaymentLink:
-        """Unlinks a document (kept for history). Manual entries that were
-        reconciled with it count again, since their proof is gone."""
+        """Cancels a payment entry. It stays in history but stops counting."""
         link = await self._link_or_raise(user_id, link_id)
-        for other in await self._deals.list_links(user_id, [link.deal_id]):
-            if other.reconciled_with_id == link.id:
-                await self._deals.update_link(user_id, other.id, reconciled_with_id=None)
-        return await self._deals.update_link(
-            user_id, link.id, archived_at=datetime.now(UTC), reconciled_with_id=None
-        )
+        return await self._deals.update_link(user_id, link.id, archived_at=datetime.now(UTC))
 
     async def open_balances(
         self, user_id: uuid.UUID, program_id: uuid.UUID | None = None
@@ -550,34 +410,6 @@ class GrowthDealsUseCase:
             DealWithTotals(d, deal_totals(d, links[d.id], schedule[d.id], costs[d.id]))
             for d in deals
         ]
-
-    async def _income(
-        self, user_id: uuid.UUID, from_date: date, to_date: date
-    ) -> list[IncomeRecord]:
-        if self._finance is None:
-            raise ExternalServiceError("חשבונית ירוקה לא מחוברת.")
-        overview = await self._finance.get_overview(user_id, from_date, to_date)
-        return overview.income
-
-    async def _allocated_gross(
-        self, user_id: uuid.UUID, external_ids: list[str]
-    ) -> dict[str, Decimal]:
-        totals: dict[str, Decimal] = defaultdict(Decimal)
-        for link in await self._deals.links_for_external(
-            user_id, PaymentSource.GREEN_INVOICE, external_ids
-        ):
-            if link.archived_at is None and link.external_id is not None:
-                totals[link.external_id] += link.amount_gross
-        return totals
-
-    async def _open_deal_ids(self, user_id: uuid.UUID, client_id: uuid.UUID) -> list[uuid.UUID]:
-        deals, _ = await self._deals.list_deals(
-            user_id,
-            DealFilter(client_id=client_id, statuses=[DealStatus.WON, DealStatus.OPEN]),
-            20,
-            0,
-        )
-        return [d.id for d in deals]
 
     async def _sync_lead(self, user_id: uuid.UUID, deal: Deal) -> None:
         """A won deal moves its lead to "won" (with history), once."""
@@ -648,15 +480,3 @@ class GrowthDealsUseCase:
         if await self._growth.get_campaign(user_id, campaign_id) is None:
             raise NotFoundError("Campaign not found", details={"campaign_id": str(campaign_id)})
 
-
-def _document_gross(record: IncomeRecord) -> Decimal:
-    """Green Invoice amounts are floats; credits come in negative. A link
-    always stores a positive amount — its `kind` carries the sign."""
-    return money(abs(Decimal(str(record.amount))))
-
-
-def _parse_date(raw: str) -> date | None:
-    try:
-        return date.fromisoformat(raw[:10])
-    except ValueError:
-        return None
