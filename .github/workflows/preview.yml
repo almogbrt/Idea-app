@@ -1,0 +1,67 @@
+name: Preview on Cloud Run (no traffic)
+
+# Deploys any branch as a tagged Cloud Run revision that gets NO traffic:
+# the live app keeps serving the current revision, and the branch is reachable
+# only at https://preview---<service host>. No migrations run, so use it only
+# for branches without new Alembic revisions. Remove the preview with
+#   gcloud run services update-traffic idea-os-edith --remove-tags preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or commit to preview
+        required: true
+
+env:
+  PROJECT_ID: idet-502218
+  REGION: us-central1
+  SERVICE_NAME: idea-os-edith
+  REPO_NAME: idea-os
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Refuse branches with new migrations
+        run: |
+          git fetch --depth=200 origin "${{ github.event.repository.default_branch }}"
+          if git diff --name-only FETCH_HEAD...HEAD | grep -q '^alembic/versions/'; then
+            echo "This branch adds migrations; preview would run new code against the production schema." >&2
+            exit 1
+          fi
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up gcloud CLI
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build and push image
+        run: |
+          gcloud auth configure-docker ${REGION}-docker.pkg.dev --quiet
+          IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO_NAME}/${SERVICE_NAME}:preview-$(git rev-parse --short HEAD)"
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Deploy tagged revision with no traffic
+        run: |
+          HOST=$(gcloud run services describe "$SERVICE_NAME" --region "$REGION" --project "$PROJECT_ID" --format="value(status.url)" | sed 's#https://##')
+          PREVIEW="https://preview---${HOST}"
+          gcloud run deploy "$SERVICE_NAME" \
+            --image "$IMAGE" \
+            --region "$REGION" \
+            --project "$PROJECT_ID" \
+            --no-traffic \
+            --tag preview \
+            --update-env-vars "GOOGLE_OAUTH_REDIRECT_URI=${PREVIEW}/api/v1/auth/google/callback,APP_BASE_URL=${PREVIEW}"
+          echo "Preview: ${PREVIEW}" >> "$GITHUB_STEP_SUMMARY"
