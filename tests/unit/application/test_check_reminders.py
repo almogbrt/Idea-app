@@ -108,12 +108,38 @@ async def test_raises_ending_soon_notification_for_task_due_within_10_minutes(
 
     raised = await use_case.execute()
 
-    # A task within 10 minutes is also within the 24h "due soon" window, so
+    # A task within the ending-soon window is also within the 24h "due soon" window, so
     # both notifications fire independently on this same sweep.
     assert raised == 2
     unread = await fake_notification_repository.list_unread(user.id)
     kinds = {n.kind for n in unread}
     assert kinds == {NotificationKind.TASK_ENDING_SOON, NotificationKind.TASK_DUE_SOON}
+
+
+async def test_ending_soon_window_covers_one_sweep_interval(
+    fake_user_repository: FakeUserRepository,
+    fake_task_repository: FakeTaskRepository,
+    fake_notification_repository: FakeNotificationRepository,
+) -> None:
+    # The sweep runs every 15 minutes, so a task ending in 18 minutes must be
+    # nudged now: the next sweep would be only ~3 minutes before its end.
+    user = await fake_user_repository.create("sub-2c", "owner2c@example.com", "Owner")
+    await fake_task_repository.create(
+        user.id, "Report", due_at=datetime.now(UTC) + timedelta(minutes=18, seconds=30)
+    )
+    use_case = await _make_use_case(
+        fake_user_repository,
+        fake_task_repository,
+        notifications=fake_notification_repository,
+        email_sender=_FakeEmailSender(),
+    )
+
+    await use_case.execute()
+
+    unread = await fake_notification_repository.list_unread(user.id)
+    ending = [n for n in unread if n.kind == NotificationKind.TASK_ENDING_SOON]
+    assert len(ending) == 1
+    assert "נשארו 18 דקות" in ending[0].body
 
 
 async def test_does_not_notify_for_done_task_or_far_future_task(
