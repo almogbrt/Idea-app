@@ -15,8 +15,11 @@ from fastapi import APIRouter, Depends, Header
 from app.core.config import Settings, get_settings
 from app.core.container import RequestScopedServices
 from app.core.exceptions import AuthError
+from app.core.logging import get_logger
 from app.interfaces.api.dependencies import get_request_scope
 from app.interfaces.api.schemas.workspace import RunDailyReviewResponse, RunRemindersResponse
+
+logger = get_logger(__name__)
 
 router = APIRouter(prefix="/internal", tags=["internal"])
 
@@ -42,6 +45,13 @@ async def run_reminders(
     scope: RequestScopedServices = Depends(get_request_scope),
 ) -> RunRemindersResponse:
     raised = await scope.check_reminders.execute()
+    if scope.growth_alerts is not None:
+        # GROWTH alerts ride the same sweep; they rate-limit themselves to
+        # one run an hour, so the 5-minute schedule doesn't change.
+        try:
+            raised += await scope.growth_alerts.execute()
+        except Exception:
+            logger.exception("growth_alerts_sweep_failed")
     return RunRemindersResponse(notifications_raised=raised)
 
 

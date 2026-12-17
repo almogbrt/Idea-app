@@ -30,6 +30,7 @@ from app.interfaces.api.v1 import finance as finance_router
 from app.interfaces.api.v1 import growth as growth_router
 from app.interfaces.api.v1 import growth_budget as growth_budget_router
 from app.interfaces.api.v1 import growth_deals as growth_deals_router
+from app.interfaces.api.v1 import growth_kpis as growth_kpis_router
 from app.interfaces.api.v1 import health as health_router
 from app.interfaces.api.v1 import internal as internal_router
 from app.interfaces.api.v1 import my_day as my_day_router
@@ -90,6 +91,7 @@ def create_app() -> FastAPI:
         app.include_router(growth_router.router, prefix="/api/v1")
         app.include_router(growth_deals_router.router, prefix="/api/v1")
         app.include_router(growth_budget_router.router, prefix="/api/v1")
+        app.include_router(growth_kpis_router.router, prefix="/api/v1")
 
     app.mount("/static", StaticFiles(directory=str(_WEB_DIR / "static")), name="static")
     templates = Jinja2Templates(directory=str(_WEB_DIR / "templates"))

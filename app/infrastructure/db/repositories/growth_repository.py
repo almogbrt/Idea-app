@@ -243,6 +243,16 @@ class SqlAlchemyGrowthRepository(GrowthRepositoryPort):
         await self._session.refresh(row)
         return _activity(row)
 
+    async def list_activities_for_leads(
+        self, user_id: uuid.UUID, lead_ids: list[uuid.UUID]
+    ) -> list[LeadActivity]:
+        if not lead_ids:
+            return []
+        stmt = select(LeadActivityModel).where(
+            LeadActivityModel.user_id == user_id, LeadActivityModel.lead_id.in_(lead_ids)
+        )
+        return [_activity(row) for row in (await self._session.scalars(stmt)).all()]
+
     async def list_activities(self, user_id: uuid.UUID, lead_id: uuid.UUID) -> list[LeadActivity]:
         stmt = (
             select(LeadActivityModel)

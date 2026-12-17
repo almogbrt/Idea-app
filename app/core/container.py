@@ -35,9 +35,11 @@ from app.application.ports.secret_manager import SecretManagerPort
 from app.application.use_cases.authenticate_user import AuthenticateUserUseCase
 from app.application.use_cases.cash_flow import CashFlowUseCase
 from app.application.use_cases.check_reminders import CheckRemindersUseCase
+from app.application.use_cases.growth_alerts import GrowthAlertsUseCase
 from app.application.use_cases.growth_budget import GrowthBudgetUseCase
 from app.application.use_cases.growth_crm import GrowthCrmUseCase
 from app.application.use_cases.growth_deals import GrowthDealsUseCase
+from app.application.use_cases.growth_kpis import GrowthKpiUseCase
 from app.application.use_cases.manage_calendar import ManageCalendarUseCase
 from app.application.use_cases.manage_conversation import ManageConversationUseCase
 from app.application.use_cases.manage_daily_plan import (
@@ -93,6 +95,9 @@ from app.infrastructure.db.repositories.growth_deals_repository import (
     SqlAlchemyGrowthDealsRepository,
 )
 from app.infrastructure.db.repositories.growth_repository import SqlAlchemyGrowthRepository
+from app.infrastructure.db.repositories.growth_review_repository import (
+    SqlAlchemyGrowthReviewRepository,
+)
 from app.infrastructure.db.repositories.memory_repository import SqlAlchemyMemoryRepository
 from app.infrastructure.db.repositories.notification_repository import (
     SqlAlchemyNotificationRepository,
@@ -168,6 +173,8 @@ class RequestScopedServices:
     growth_crm: GrowthCrmUseCase | None = None
     growth_deals: GrowthDealsUseCase | None = None
     growth_budget: GrowthBudgetUseCase | None = None
+    growth_kpis: GrowthKpiUseCase | None = None
+    growth_alerts: GrowthAlertsUseCase | None = None
 
 
 class Container:
@@ -306,6 +313,25 @@ class Container:
         growth_repo = (
             SqlAlchemyGrowthRepository(session) if self.settings.growth_enabled else None
         )
+        growth_budget = None
+        growth_kpis = None
+        growth_alerts = None
+        if growth_repo is not None:
+            deals_repo = SqlAlchemyGrowthDealsRepository(session)
+            budget_repo = SqlAlchemyGrowthBudgetRepository(session)
+            reviews_repo = SqlAlchemyGrowthReviewRepository(session)
+            growth_budget = GrowthBudgetUseCase(budget_repo, growth_repo)
+            growth_kpis = GrowthKpiUseCase(growth_repo, deals_repo, budget_repo, reviews_repo)
+            growth_alerts = GrowthAlertsUseCase(
+                users,
+                growth_repo,
+                deals_repo,
+                reviews_repo,
+                growth_budget,
+                growth_kpis,
+                notifications_repo,
+                self.cache,
+            )
         growth_crm = (
             GrowthCrmUseCase(growth_repo, clients_repo, projects_repo, self.trello_client)
             if growth_repo is not None
@@ -373,11 +399,9 @@ class Container:
                 if growth_crm is not None and growth_repo is not None
                 else None
             ),
-            growth_budget=(
-                GrowthBudgetUseCase(SqlAlchemyGrowthBudgetRepository(session), growth_repo)
-                if growth_repo is not None
-                else None
-            ),
+            growth_budget=growth_budget,
+            growth_kpis=growth_kpis,
+            growth_alerts=growth_alerts,
         )
 
     def build_user_repository(self, session: AsyncSession) -> SqlAlchemyUserRepository:
