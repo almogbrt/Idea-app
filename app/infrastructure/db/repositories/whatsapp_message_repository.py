@@ -32,6 +32,18 @@ class SqlAlchemyWhatsAppMessageRepository(WhatsAppMessageRepositoryPort):
         await self._session.refresh(row)
         return self._to_entity(row)
 
+    async def list_recent(
+        self, user_id: uuid.UUID, limit: int = 100
+    ) -> list[WhatsAppMessage]:
+        stmt = (
+            select(WhatsAppMessageModel)
+            .where(WhatsAppMessageModel.user_id == user_id)
+            .order_by(WhatsAppMessageModel.sequence.desc())
+            .limit(limit)
+        )
+        rows = (await self._session.scalars(stmt)).all()
+        return [self._to_entity(row) for row in rows]
+
     async def list_by_phone_number(
         self, user_id: uuid.UUID, phone_number: str, limit: int = 50
     ) -> list[WhatsAppMessage]:
