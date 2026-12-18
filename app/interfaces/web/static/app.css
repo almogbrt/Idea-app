@@ -3532,17 +3532,18 @@ body[data-app-mode="focus"] .page-tabs {
 }
 
 /* ── Home in the style of the approved mockup ─────────────────────── */
-/* Hero: chat bar and the five cash KPIs on the right, the IDEA image on
-   the left (RTL), the conversation full width under them. */
+/* Hero: the IDEA banner at the top beside the greeting (left in RTL),
+   then the chat bar, the cash KPIs and the conversation, full width. */
 #dashboard-view[data-page="home"] .home-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 30%);
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 42%);
   grid-template-areas:
-    "greet greet"
-    "chat  img"
-    "kpis  img"
+    "greet img"
+    "chat  chat"
+    "kpis  kpis"
     "win   win";
   gap: var(--space-md) var(--space-lg);
+  align-items: center;
 }
 
 #dashboard-view[data-page="home"] #greeting { grid-area: greet; margin-bottom: 0; }
@@ -3555,12 +3556,13 @@ body[data-app-mode="focus"] .page-tabs {
   display: none;
 }
 
+/* The banner keeps its own 2:1 shape everywhere, so nothing is cropped. */
 .home-hero-image {
   margin: 0;
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-md);
-  min-height: 180px;
+  aspect-ratio: 2 / 1;
 }
 
 .home-hero-image img {
@@ -3568,8 +3570,6 @@ body[data-app-mode="focus"] .page-tabs {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* The logo sits on the image's left; keep it whole when the box crops. */
-  object-position: left center;
 }
 
 #dashboard-view[data-page="home"] .chat-box {
@@ -3735,15 +3735,18 @@ body[data-app-mode="focus"] .page-tabs {
   }
 }
 
-/* Phone: one column, the image after the KPIs. */
+/* Tablet: give the banner half the width so the logo stays readable. */
+@media (min-width: 768px) and (max-width: 1100px) {
+  #dashboard-view[data-page="home"] .home-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* Phone: one column, the banner first. */
 @media (max-width: 767px) {
   #dashboard-view[data-page="home"] .home-hero {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "greet" "chat" "kpis" "img" "win";
-  }
-  .home-hero-image {
-    aspect-ratio: 2 / 1;
-    min-height: 0;
+    grid-template-areas: "img" "greet" "chat" "kpis" "win";
   }
   .home-finance .home-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
