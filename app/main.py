@@ -35,6 +35,7 @@ from app.interfaces.api.v1 import health as health_router
 from app.interfaces.api.v1 import internal as internal_router
 from app.interfaces.api.v1 import my_day as my_day_router
 from app.interfaces.api.v1 import trello as trello_router
+from app.interfaces.api.v1 import whatsapp_inbox as whatsapp_inbox_router
 from app.interfaces.api.v1 import whatsapp_webhook as whatsapp_webhook_router
 from app.interfaces.api.v1 import workspace as workspace_router
 
@@ -87,6 +88,7 @@ def create_app() -> FastAPI:
     app.include_router(finance_router.router, prefix="/api/v1")
     app.include_router(trello_router.router, prefix="/api/v1")
     app.include_router(whatsapp_webhook_router.router, prefix="/api/v1")
+    app.include_router(whatsapp_inbox_router.router, prefix="/api/v1")
     if settings.growth_enabled:
         app.include_router(growth_router.router, prefix="/api/v1")
         app.include_router(growth_deals_router.router, prefix="/api/v1")
