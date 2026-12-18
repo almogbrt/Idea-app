@@ -740,7 +740,7 @@ function setClientModalAvatar(client) {
   els.clientModalAvatar = document.getElementById("client-modal-avatar");
 }
 
-async function openClientModal(clientId) {
+async function openClientModal(clientId, { tab } = {}) {
   try {
     const detail = await apiFetch(`/clients/${clientId}`);
     currentClientId = clientId;
@@ -755,6 +755,13 @@ async function openClientModal(clientId) {
     renderClientTrello(detail.client);
 
     els.clientModal.hidden = false;
+    if (tab === "tasks") {
+      // After the file's own reset to the details tab (a MutationObserver).
+      requestAnimationFrame(() => {
+        els.clientModal.dispatchEvent(new CustomEvent("client-tab", { detail: tab }));
+        els.clientModalTrelloTask.focus();
+      });
+    }
   } catch (err) {
     alert(err.message);
   }
@@ -1571,7 +1578,21 @@ async function loadClients() {
       `;
       card.appendChild(rest);
       card.addEventListener("click", () => openClientModal(c.id));
-      return card;
+
+      // Quick "new task": opens the client file on the Trello tasks tab with
+      // the new-task field focused (same Trello sync as the file itself).
+      const wrap = document.createElement("div");
+      wrap.className = "client-card-wrap";
+      const add = document.createElement("button");
+      add.type = "button";
+      add.className = "client-card-add";
+      add.title = `משימה חדשה ל${c.name}`;
+      add.setAttribute("aria-label", `משימה חדשה ל${c.name}`);
+      add.innerHTML =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>משימה</span>';
+      add.addEventListener("click", () => openClientModal(c.id, { tab: "tasks" }));
+      wrap.append(card, add);
+      return wrap;
     };
     els.clientsGrid.innerHTML = "";
     for (const c of clientsList) {

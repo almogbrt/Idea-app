@@ -30,7 +30,9 @@
     if (nav) nav.click();
   }
 
-  grid.addEventListener("click", (event) => {
+  // Delegate from the whole dashboard: some home buttons (e.g. the cash
+  // panel's "to finance" link) live in #home-hero, outside the grid.
+  ($("dashboard-view") || grid).addEventListener("click", (event) => {
     const button = event.target.closest("[data-goto]");
     if (button) goto(button.dataset.goto);
   });
@@ -331,6 +333,8 @@
       select(tabs[(i + step + tabs.length) % tabs.length].dataset.clientTab, true);
     });
   });
+
+  modal.addEventListener("client-tab", (e) => select(e.detail));
 
   new MutationObserver(() => {
     if (!modal.hidden) select("details");
