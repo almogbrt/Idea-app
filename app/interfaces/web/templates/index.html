@@ -12,6 +12,7 @@
   />
   <link rel="stylesheet" href="/static/app.css?v={{ build_id }}" />
   {% if growth_enabled %}<link rel="stylesheet" href="/static/growth.css?v={{ build_id }}" />{% endif %}
+  <link rel="preload" as="image" href="/static/img/idea-hero.jpg?v={{ build_id }}" />
   <link rel="manifest" href="/static/manifest.json" />
   <meta name="theme-color" content="#145255" />
   <link rel="icon" href="/static/icon-v2-192.png" />
@@ -22,8 +23,8 @@
   <meta name="apple-mobile-web-app-title" content="IDEA OS" />
 </head>
 <body>
-  <div id="app-splash" style="position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .4s ease">
-    <img src="/static/idea-logo.svg" alt="IDEA" style="width:min(62vw,62vh,360px);height:auto" />
+  <div id="app-splash" style="position:fixed;inset:0;z-index:9999;background:#F1E9DC;display:flex;align-items:center;justify-content:center;transition:opacity .4s ease">
+    <img src="/static/img/idea-hero.jpg?v={{ build_id }}" alt="IDEA, רעיון יוצר מציאות" width="1600" height="800" style="width:min(92vw,170vh,1100px);height:auto;border-radius:20px;box-shadow:0 12px 40px rgba(20,82,85,.18)" />
   </div>
   <script>
     (function () {
