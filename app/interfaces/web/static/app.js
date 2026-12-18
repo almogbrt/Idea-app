@@ -262,6 +262,7 @@ const PAGE_TITLES = {
   "my-day": "היום שלי",
   tasks: "משימות",
   clients: "לקוחות",
+  whatsapp: "פניות WhatsApp",
   growth: "צמיחה · GROWTH60",
   calendar: "יומן",
   finance: "כספים",
@@ -559,7 +560,7 @@ document.querySelectorAll(".nav-item, .page-tab").forEach((item) => {
       window.GrowthModule.open();
       return;
     }
-    const pages = ["home", "chat", "tasks", "clients", "calendar", "finance"];
+    const pages = ["home", "chat", "tasks", "clients", "whatsapp", "calendar", "finance"];
     if (!pages.includes(target)) {
       showDashboardPage("home");
       addBubble("assistant", "האזור הזה עוד לא זמין — בקרוב.");

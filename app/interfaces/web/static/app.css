@@ -688,6 +688,7 @@ input {
 }
 
 #clients-section,
+#whatsapp-section,
 #calendar-section,
 #my-day-inbox-section,
 #my-day-goals-section,
@@ -3877,4 +3878,52 @@ body[data-app-mode="focus"] .page-tabs {
   .client-card-add {
     min-height: 32px;
   }
+}
+
+/* WhatsApp inbox screen */
+.whatsapp-thread {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+.whatsapp-thread-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.whatsapp-thread-phone {
+  font-weight: 700;
+  color: var(--brand-primary);
+}
+.whatsapp-thread-count {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.whatsapp-message {
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  margin-bottom: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+}
+.whatsapp-message--outbound {
+  border-inline-start: 3px solid var(--brand-purple-ink);
+}
+.whatsapp-message--inbound {
+  border-inline-start: 3px solid var(--brand-sage);
+}
+.whatsapp-message-meta {
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+.whatsapp-message-body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
