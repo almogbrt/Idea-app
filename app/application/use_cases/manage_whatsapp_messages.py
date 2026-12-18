@@ -20,3 +20,9 @@ class ManageWhatsAppMessagesUseCase:
         return await self._messages.create(
             user_id, phone_number, WhatsAppDirection.INBOUND, content
         )
+
+    async def list_inbox(
+        self, user_id: uuid.UUID, limit: int = 100
+    ) -> list[WhatsAppMessage]:
+        """Newest-first messages for the dashboard inbox screen."""
+        return await self._messages.list_recent(user_id, limit=limit)
