@@ -97,6 +97,10 @@
           <span>צמיחה · GROWTH60</span>
         </button>
         {% endif %}
+        <button class="nav-item" data-nav="marketing" title="שיווק ותכנון">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 15h3M8 18h6"/></svg>
+          <span>שיווק ותכנון</span>
+        </button>
         <button class="nav-item" data-nav="calendar" title="יומן">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
           <span>יומן</span>
@@ -172,6 +176,7 @@
         <button type="button" class="page-tab" data-nav="clients">לקוחות</button>
         <button type="button" class="page-tab" data-nav="whatsapp">פניות WhatsApp</button>
         {% if growth_enabled %}<button type="button" class="page-tab" data-nav="growth">צמיחה</button>{% endif %}
+        <button type="button" class="page-tab" data-nav="marketing">שיווק ותכנון</button>
         <button type="button" class="page-tab" data-nav="calendar">יומן</button>
         <button type="button" class="page-tab" data-nav="finance">כספים</button>
       </nav>
@@ -280,6 +285,13 @@
         <div id="whatsapp-empty" class="empty-state" hidden>
           עדיין אין פניות WhatsApp. הודעות מלקוחות למספר העסקי יופיעו כאן.
         </div>
+      </section>
+
+      <section id="marketing-section" data-pages="marketing">
+        <div class="section-heading"><h2>שיווק ותכנון — לוח פרסומים</h2></div>
+        <p id="marketing-meta" class="marketing-meta"></p>
+        <div id="marketing-list" aria-live="polite"></div>
+        <div id="marketing-empty" class="empty-state" hidden>אין פרסומים מתוזמנים.</div>
       </section>
 
       <section id="cash-panel" class="cash-panel" data-pages="finance" aria-live="polite">
@@ -833,6 +845,7 @@
   <script src="/static/app.js?v={{ build_id }}"></script>
   <script src="/static/home-dashboard.js?v={{ build_id }}"></script>
   <script src="/static/whatsapp-inbox.js?v={{ build_id }}"></script>
+  <script src="/static/marketing-plan.js?v={{ build_id }}"></script>
   {% if growth_enabled %}<script src="/static/growth.js?v={{ build_id }}"></script>
   <script src="/static/growth-deals.js?v={{ build_id }}"></script>
   <script src="/static/growth-budget.js?v={{ build_id }}"></script>
