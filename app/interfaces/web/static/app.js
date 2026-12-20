@@ -264,6 +264,7 @@ const PAGE_TITLES = {
   clients: "לקוחות",
   whatsapp: "פניות WhatsApp",
   growth: "צמיחה · GROWTH60",
+  marketing: "שיווק ותכנון",
   calendar: "יומן",
   finance: "כספים",
 };

@@ -3927,3 +3927,10 @@ body[data-app-mode="focus"] .page-tabs {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.marketing-meta{color:var(--muted,#666);margin:0 0 12px}
+.marketing-card{background:var(--card,#fff);border:1px solid var(--border,#e5e0d5);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.marketing-when{color:#7A3D8E;font-weight:700;font-size:.9em}
+.marketing-title{margin:4px 0}
+.marketing-detail{margin:2px 0;color:var(--muted,#555)}
+.marketing-note{margin:6px 0 0;color:#9a5b00;font-weight:600}
