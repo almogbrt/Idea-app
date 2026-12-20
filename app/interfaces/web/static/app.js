@@ -561,7 +561,7 @@ document.querySelectorAll(".nav-item, .page-tab").forEach((item) => {
       window.GrowthModule.open();
       return;
     }
-    const pages = ["home", "chat", "tasks", "clients", "whatsapp", "calendar", "finance"];
+    const pages = ["home", "chat", "tasks", "clients", "whatsapp", "marketing", "calendar", "finance"];
     if (!pages.includes(target)) {
       showDashboardPage("home");
       addBubble("assistant", "האזור הזה עוד לא זמין — בקרוב.");
