@@ -19,6 +19,9 @@ def _to_entity(raw: dict[str, Any]) -> CalendarEvent:
         description=raw.get("description"),
         html_link=raw.get("htmlLink"),
         color_id=raw.get("colorId"),
+        attendees=[
+            a["email"].lower() for a in raw.get("attendees", []) if a.get("email")
+        ],
     )
 
 
@@ -27,9 +30,9 @@ class GoogleCalendarPortAdapter(CalendarPort):
         self._client = client
 
     async def list_between(
-        self, user_id: uuid.UUID, time_min: str, time_max: str
+        self, user_id: uuid.UUID, time_min: str, time_max: str, query: str | None = None
     ) -> list[CalendarEvent]:
-        events = await self._client.list_events_between(user_id, time_min, time_max)
+        events = await self._client.list_events_between(user_id, time_min, time_max, query)
         return [_to_entity(e) for e in events]
 
     async def create(

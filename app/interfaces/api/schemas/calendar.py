@@ -11,6 +11,7 @@ class CalendarEventView(BaseModel):
     description: str | None = None
     html_link: str | None = None
     color_id: str | None = None
+    attendees: list[str] = []
 
 
 class CreateCalendarEventRequest(BaseModel):

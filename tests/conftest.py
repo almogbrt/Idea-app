@@ -868,7 +868,7 @@ class FakeCalendarPort(CalendarPort):
         self._fail_with = fail_with
 
     async def list_between(
-        self, user_id: uuid.UUID, time_min: str, time_max: str
+        self, user_id: uuid.UUID, time_min: str, time_max: str, query: str | None = None
     ) -> list[CalendarEvent]:
         if self._fail_with is not None:
             raise self._fail_with("Calendar is unavailable")

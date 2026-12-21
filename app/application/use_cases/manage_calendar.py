@@ -15,6 +15,17 @@ class ManageCalendarUseCase:
     ) -> list[CalendarEvent]:
         return await self._calendar.list_between(user_id, time_min, time_max)
 
+    async def list_with_attendee(
+        self, user_id: uuid.UUID, email: str, time_min: str, time_max: str
+    ) -> list[CalendarEvent]:
+        """Events in the range that `email` is invited to (exact match; the
+        free-text search alone would also return events that only mention it)."""
+        wanted = email.strip().lower()
+        if not wanted:
+            return []
+        events = await self._calendar.list_between(user_id, time_min, time_max, query=wanted)
+        return [e for e in events if wanted in e.attendees]
+
     async def create(
         self,
         user_id: uuid.UUID,
