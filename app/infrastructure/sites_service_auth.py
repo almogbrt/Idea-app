@@ -33,7 +33,7 @@ ID = r"[0-9a-f]{24}"
 READS = [
     r"/clients", rf"/clients/{UUID}", r"/projects", r"/tasks", r"/trello/board",
     r"/calendar/events", r"/files", r"/finance/cash-flow(?:/(?:forecast|daily))?",
-    r"/sites/status", rf"/clients/{UUID}/attachments/{UUID}",
+    r"/sites/status", r"/marketing-plan", rf"/clients/{UUID}/attachments/{UUID}",
 ]
 WRITES = {
     "POST": [r"/clients", r"/projects", r"/calendar/events", r"/trello/tasks",
