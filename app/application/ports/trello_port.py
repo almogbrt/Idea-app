@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from datetime import datetime
 
 from app.domain.entities import TrelloBoard, TrelloCard, TrelloList
 
@@ -60,3 +61,17 @@ class TrelloPort(ABC):
         """Marks one checklist item on the card complete. False when not
         configured."""
         raise NotImplementedError
+
+    async def update_card(
+        self, card_id: str, *, name: str | None = None, due: datetime | None = None,
+        clear_due: bool = False, complete: bool | None = None,
+    ) -> bool:
+        """Update fields without deleting or moving the card."""
+        return False
+
+    async def update_checklist_item(
+        self, card_id: str, item_id: str, *, name: str | None = None,
+        complete: bool | None = None,
+    ) -> bool:
+        """Update an existing item; never delete it."""
+        return False

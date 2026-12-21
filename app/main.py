@@ -34,6 +34,7 @@ from app.interfaces.api.v1 import growth_kpis as growth_kpis_router
 from app.interfaces.api.v1 import health as health_router
 from app.interfaces.api.v1 import internal as internal_router
 from app.interfaces.api.v1 import my_day as my_day_router
+from app.interfaces.api.v1 import sites_bridge as sites_bridge_router
 from app.interfaces.api.v1 import trello as trello_router
 from app.interfaces.api.v1 import whatsapp_inbox as whatsapp_inbox_router
 from app.interfaces.api.v1 import whatsapp_webhook as whatsapp_webhook_router
@@ -76,6 +77,7 @@ def create_app() -> FastAPI:
     app.add_middleware(RequestContextMiddleware)
     register_exception_handlers(app)
 
+    app.include_router(sites_bridge_router.router)
     app.include_router(health_router.router, prefix="/api/v1")
     app.include_router(auth_router.router, prefix="/api/v1")
     app.include_router(chat_router.router, prefix="/api/v1")

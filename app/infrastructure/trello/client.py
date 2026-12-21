@@ -288,6 +288,46 @@ class TrelloClient(TrelloPort):
             )
         return True
 
+    async def update_card(
+        self, card_id: str, *, name: str | None = None, due: datetime | None = None,
+        clear_due: bool = False, complete: bool | None = None,
+    ) -> bool:
+        await self._ensure_credentials()
+        if not self.configured:
+            return False
+        changes: dict[str, str] = {}
+        if name is not None:
+            changes["name"] = name
+        if clear_due:
+            changes["due"] = ""
+        elif due is not None:
+            changes["due"] = due.isoformat()
+        if complete is not None:
+            changes["dueComplete"] = "true" if complete else "false"
+        if not changes:
+            return False
+        async with httpx.AsyncClient(base_url=self._base_url, timeout=_TIMEOUT_SECONDS) as http:
+            await self._request(http, "PUT", f"/cards/{card_id}", changes)
+        return True
+
+    async def update_checklist_item(
+        self, card_id: str, item_id: str, *, name: str | None = None,
+        complete: bool | None = None,
+    ) -> bool:
+        await self._ensure_credentials()
+        if not self.configured:
+            return False
+        changes: dict[str, str] = {}
+        if name is not None:
+            changes["name"] = name
+        if complete is not None:
+            changes["state"] = "complete" if complete else "incomplete"
+        if not changes:
+            return False
+        async with httpx.AsyncClient(base_url=self._base_url, timeout=_TIMEOUT_SECONDS) as http:
+            await self._request(http, "PUT", f"/cards/{card_id}/checkItem/{item_id}", changes)
+        return True
+
     async def move_card(self, card_id: str, list_id: str) -> bool:
         await self._ensure_credentials()
         if not self.configured:
