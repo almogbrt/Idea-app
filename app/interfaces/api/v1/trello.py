@@ -9,13 +9,15 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.container import Container
-from app.domain.entities import TrelloBoard, User
+from app.domain.entities import TrelloBoard, TrelloCard, User
 from app.interfaces.api.dependencies import get_container, get_current_user
 from app.interfaces.api.schemas.trello import (
     TrelloBoardView,
+    TrelloCardUpdateRequest,
     TrelloCardView,
     TrelloChecklistItemView,
     TrelloChecklistView,
+    TrelloItemUpdateRequest,
     TrelloListView,
     TrelloTaskRequest,
 )
@@ -46,7 +48,9 @@ def _board_view(board: TrelloBoard) -> TrelloBoardView:
                             TrelloChecklistView(
                                 name=checklist.name,
                                 items=[
-                                    TrelloChecklistItemView(name=item.name, complete=item.complete)
+                                    TrelloChecklistItemView(
+                                        id=item.id, name=item.name, complete=item.complete
+                                    )
                                     for item in checklist.items
                                 ],
                             )
@@ -98,3 +102,65 @@ async def add_task(
     if not ok:
         raise HTTPException(status_code=503, detail="Trello is not configured")
     return {"status": "created"}
+
+
+async def _editable_card(container: Container, card_id: str) -> TrelloCard:
+    # An owner token must not become an arbitrary-board Trello proxy.
+    board = await container.trello_client.get_board()
+    if board is None:
+        raise HTTPException(status_code=503, detail="Trello is not configured")
+    if not any(card.id == card_id for lst in board.lists for card in lst.cards):
+        raise HTTPException(status_code=404, detail="Card is not on the configured board")
+    card = await container.trello_client.get_card(card_id)
+    if card is None:
+        raise HTTPException(status_code=404, detail="Card no longer exists")
+    return card
+
+
+@router.patch("/cards/{card_id}")
+async def update_card(
+    card_id: str,
+    body: TrelloCardUpdateRequest,
+    _user: User = Depends(get_current_user),
+    container: Container = Depends(get_container),
+) -> dict[str, str]:
+    if body.name is not None and not body.name.strip():
+        raise HTTPException(status_code=422, detail="Name cannot be blank")
+    card = await _editable_card(container, card_id)
+    if card.last_activity != body.expected_last_activity:
+        raise HTTPException(status_code=409, detail="Card changed; refresh before saving")
+    if not (body.model_fields_set - {"expected_last_activity"}):
+        raise HTTPException(status_code=422, detail="No changes supplied")
+    ok = await container.trello_client.update_card(
+        card_id, name=body.name.strip() if body.name else None, due=body.due,
+        clear_due="due" in body.model_fields_set and body.due is None,
+        complete=body.complete,
+    )
+    if not ok:
+        raise HTTPException(status_code=503, detail="Trello update did not complete")
+    return {"status": "updated"}
+
+
+@router.patch("/cards/{card_id}/items/{item_id}")
+async def update_item(
+    card_id: str,
+    item_id: str,
+    body: TrelloItemUpdateRequest,
+    _user: User = Depends(get_current_user),
+    container: Container = Depends(get_container),
+) -> dict[str, str]:
+    if body.name is not None and not body.name.strip():
+        raise HTTPException(status_code=422, detail="Name cannot be blank")
+    card = await _editable_card(container, card_id)
+    if card.last_activity != body.expected_last_activity:
+        raise HTTPException(status_code=409, detail="Card changed; refresh before saving")
+    if not any(item.id == item_id for checklist in card.checklists for item in checklist.items):
+        raise HTTPException(status_code=404, detail="Checklist item does not belong to this card")
+    if not (body.model_fields_set - {"expected_last_activity"}):
+        raise HTTPException(status_code=422, detail="No changes supplied")
+    ok = await container.trello_client.update_checklist_item(
+        card_id, item_id, name=body.name.strip() if body.name else None, complete=body.complete,
+    )
+    if not ok:
+        raise HTTPException(status_code=503, detail="Trello update did not complete")
+    return {"status": "updated"}
