@@ -111,7 +111,7 @@ async def delete_program(
     user: User = Depends(get_current_user),
     growth: GrowthCrmUseCase = Depends(get_growth),
 ) -> None:
-    """A program with no leads, deals or expenses can be deleted, with its setup."""
+    """Deletes a program with no expenses; its leads and deals stay, unassigned."""
     await growth.delete_program(user.id, program_id)
 
 

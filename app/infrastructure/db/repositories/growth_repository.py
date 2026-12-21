@@ -7,7 +7,7 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Any, TypeVar
 
-from sqlalchemy import Select, delete, func, or_, select
+from sqlalchemy import Select, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.ports.growth_repository import GrowthRepositoryPort
@@ -85,33 +85,37 @@ class SqlAlchemyGrowthRepository(GrowthRepositoryPort):
 
     async def delete_program_if_empty(self, user_id: uuid.UUID, program_id: uuid.UUID) -> None:
         row = await self._owned_or_raise(GrowthProgramModel, user_id, program_id, "Program")
-        campaign_ids = select(CampaignModel.id).where(CampaignModel.program_id == program_id)
-        # Business records block the delete, archived ones too: deleting would
-        # silently detach their history. A lead, deal or expense counts when it
-        # is filed under the program or under one of its campaigns.
-        blockers: list[tuple[str, Any]] = [
-            ("לידים", LeadModel),
-            ("עסקאות", DealModel),
-            ("הוצאות", MarketingExpenseModel),
-        ]
-        found: list[str] = []
-        for label, model in blockers:
-            used = await self._session.scalar(
-                select(func.count())
-                .select_from(model)
-                .where(
-                    or_(model.program_id == program_id, model.campaign_id.in_(campaign_ids))
-                )
-            )
-            if used:
-                found.append(f"{used} {label}")
-        if found:
+        # Expenses can't exist without a program (and would vanish from the
+        # budget), so they block. Archived ones count too.
+        expenses = await self._session.scalar(
+            select(func.count())
+            .select_from(MarketingExpenseModel)
+            .where(MarketingExpenseModel.program_id == program_id)
+        )
+        if expenses:
             raise ConflictError(
-                f"אי אפשר למחוק את התוכנית, כי יש בה {', '.join(found)} (כולל בארכיון). "
+                f"אי אפשר למחוק את התוכנית, כי רשומות בה {expenses} הוצאות (כולל בארכיון). "
                 "אפשר לסמן אותה כסגורה.",
                 details={"program_id": str(program_id)},
             )
-        # Setup only (campaigns, targets, weekly reviews) goes with the program.
+        # Leads and deals are business records: they stay, just without a
+        # program (and without the program's campaigns).
+        campaign_ids = select(CampaignModel.id).where(CampaignModel.program_id == program_id)
+        detach: list[Any] = [LeadModel, DealModel]
+        for model in detach:
+            await self._session.execute(
+                update(model)
+                .where(model.campaign_id.in_(campaign_ids))
+                .values(campaign_id=None)
+                .execution_options(synchronize_session=False)
+            )
+            await self._session.execute(
+                update(model)
+                .where(model.program_id == program_id)
+                .values(program_id=None)
+                .execution_options(synchronize_session=False)
+            )
+        # Setup (campaigns, targets, weekly reviews) goes with the program.
         setup: list[Any] = [GrowthTargetModel, GrowthReviewModel, CampaignModel]
         for model in setup:
             await self._session.execute(delete(model).where(model.program_id == program_id))
