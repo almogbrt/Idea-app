@@ -122,6 +122,9 @@ class GrowthCrmUseCase:
     ) -> GrowthProgram:
         return await self._repo.update_program(user_id, program_id, **fields)
 
+    async def delete_program(self, user_id: uuid.UUID, program_id: uuid.UUID) -> None:
+        await self._repo.delete_program_if_empty(user_id, program_id)
+
     # --- campaigns ---------------------------------------------------------
     async def create_campaign(self, user_id: uuid.UUID, **fields: Any) -> Campaign:
         await self._ensure_program(user_id, fields.get("program_id"))

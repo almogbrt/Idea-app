@@ -16,7 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.use_cases.growth_crm import FOLLOW_UP_LIST_NAME, GrowthCrmUseCase
-from app.core.exceptions import ExternalServiceError, NotFoundError, ValidationError
+from app.core.exceptions import ConflictError, ExternalServiceError, NotFoundError, ValidationError
 from app.domain.entities import TrelloBoard, TrelloList, User
 from app.domain.growth import (
     CampaignChannel,
@@ -372,3 +372,19 @@ async def test_follow_up_card_when_trello_not_connected(db_session: AsyncSession
     with pytest.raises(ExternalServiceError):
         await crm.ensure_follow_up_card(user.id, lead.id)
     assert (await crm.get_lead(user.id, lead.id)).lead.trello_card_id is None
+
+
+async def test_only_an_empty_program_can_be_deleted(db_session: AsyncSession) -> None:
+    user = await _user(db_session, "delprog")
+    crm = _crm(db_session)
+    empty = await crm.create_program(user.id, name="GROWTH 60 2", start_date=date(2026, 12, 18))
+    used = await crm.create_program(user.id, name="GROWTH 60", start_date=date(2026, 12, 20))
+    await _lead(crm, user, program_id=used.id)
+
+    await crm.delete_program(user.id, empty.id)
+    assert [p.id for p in await crm.list_programs(user.id)] == [used.id]
+
+    with pytest.raises(ConflictError):
+        await crm.delete_program(user.id, used.id)
+    with pytest.raises(NotFoundError):
+        await crm.delete_program(user.id, empty.id)

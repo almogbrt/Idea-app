@@ -44,6 +44,12 @@ class GrowthRepositoryPort(ABC):
         """Only the keys passed are changed."""
         raise NotImplementedError
 
+    @abstractmethod
+    async def delete_program_if_empty(self, user_id: uuid.UUID, program_id: uuid.UUID) -> None:
+        """Deletes a program nothing points to (no campaign, lead, deal,
+        expense, target or review). Raises ConflictError otherwise."""
+        raise NotImplementedError
+
     # --- campaigns ---------------------------------------------------------
     @abstractmethod
     async def create_campaign(self, user_id: uuid.UUID, **fields: Any) -> Campaign:

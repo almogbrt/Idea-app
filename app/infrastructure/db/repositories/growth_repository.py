@@ -11,7 +11,7 @@ from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.ports.growth_repository import GrowthRepositoryPort
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import ConflictError, NotFoundError
 from app.domain.growth import (
     Campaign,
     CampaignChannel,
@@ -30,10 +30,14 @@ from app.domain.growth import (
 )
 from app.infrastructure.db.models import (
     CampaignModel,
+    DealModel,
     GrowthProgramModel,
+    GrowthReviewModel,
+    GrowthTargetModel,
     LeadActivityModel,
     LeadModel,
     LeadStatusChangeModel,
+    MarketingExpenseModel,
 )
 
 _NON_DIGITS = re.compile(r"\D")
@@ -78,6 +82,29 @@ class SqlAlchemyGrowthRepository(GrowthRepositoryPort):
         await self._session.flush()
         await self._session.refresh(row)
         return _program(row)
+
+    async def delete_program_if_empty(self, user_id: uuid.UUID, program_id: uuid.UUID) -> None:
+        row = await self._owned_or_raise(GrowthProgramModel, user_id, program_id, "Program")
+        # Archived rows count too: deleting would silently detach their history.
+        for model in (
+            CampaignModel,
+            LeadModel,
+            DealModel,
+            MarketingExpenseModel,
+            GrowthTargetModel,
+            GrowthReviewModel,
+        ):
+            used = await self._session.scalar(
+                select(func.count()).select_from(model).where(model.program_id == program_id)
+            )
+            if used:
+                raise ConflictError(
+                    "אפשר למחוק רק תוכנית ריקה. בתוכנית הזאת כבר יש נתונים "
+                    "(לידים, קמפיינים, עסקאות, הוצאות, יעדים או בקרות). אפשר לסמן אותה כסגורה.",
+                    details={"program_id": str(program_id)},
+                )
+        await self._session.delete(row)
+        await self._session.flush()
 
     # --- campaigns ---------------------------------------------------------
     async def create_campaign(self, user_id: uuid.UUID, **fields: Any) -> Campaign:
