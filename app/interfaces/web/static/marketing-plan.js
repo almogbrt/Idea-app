@@ -8,7 +8,8 @@
   function el(tag, cls, text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;}
   async function load(){
     try{
-      const r=await fetch("/static/marketing-plan.json",{credentials:"include"});
+      let r=await fetch("/api/v1/marketing-plan",{credentials:"include",cache:"no-store"});
+      if(!r.ok) r=await fetch("/static/marketing-plan.json",{credentials:"include",cache:"no-store"});
       if(!r.ok) throw new Error(r.status);
       const data=await r.json();
       const today=new Date(); today.setHours(0,0,0,0);
@@ -29,4 +30,5 @@
   }
   document.querySelectorAll('[data-nav="marketing"]').forEach(n=>n.addEventListener("click",load));
   load();
+  setInterval(load,60000); // live sync: pick up schedule changes without reload
 })();
