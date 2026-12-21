@@ -17,7 +17,7 @@
     /^\/growth\/programs\/[0-9a-fA-F-]{36}\/(?:kpis|charts|targets|budget|reviews)$/,
     /^\/whatsapp\/inbox$/,
   ];
-  // No DELETE, auth, chat, internal, message-send, share, archive or arbitrary URLs.
+  // No arbitrary DELETE, auth, chat, internal, message-send or share routes.
   const WRITES = [
     ["POST", /^\/(?:clients|projects|calendar\/events|files|trello\/tasks)$/],
     ["PATCH", new RegExp(`^/clients/${UUID}$`)],
@@ -27,6 +27,8 @@
   WRITES.push(["DOWNLOAD", new RegExp(`^/clients/${UUID}/attachments/${UUID}$`)]);
   WRITES.push(["PATCH", new RegExp(`^/trello/cards/${ID}$`)]);
   WRITES.push(["PATCH", new RegExp(`^/trello/cards/${ID}/items/${ID}$`)]);
+  WRITES.push(["POST", new RegExp(`^/sites/projects/trello/${ID}/remove$`)]);
+  WRITES.push(["POST", new RegExp(`^/sites/projects/native/${UUID}/remove$`)]);
   const QUERY = new Set(["time_min", "time_max", "limit", "today", "program_id", "status", "max_results"]);
   let ready = false;
   let disconnected = false;
