@@ -891,3 +891,8 @@
 .growth-targets td {
   font-variant-numeric: tabular-nums;
 }
+
+.growth-kpi-gross {
+  font-size: 12px;
+  color: var(--text-muted);
+}
