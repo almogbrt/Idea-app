@@ -715,3 +715,11 @@ class GrowthReviewModel(Base):
     updated_at: Mapped[datetime] = mapped_column(
         _TIMESTAMPTZ, server_default=func.now(), onupdate=func.now()
     )
+
+
+class SitesRequestNonceModel(Base):
+    __tablename__ = "sites_request_nonces"
+    __table_args__ = (Index("ix_sites_request_nonces_expires_at", "expires_at"),)
+
+    jti: Mapped[str] = mapped_column(String(36), primary_key=True)
+    expires_at: Mapped[int] = mapped_column(BigInteger)

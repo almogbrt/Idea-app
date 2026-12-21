@@ -111,3 +111,8 @@ async def delete_site_project(
         raise HTTPException(status_code=409, detail="Project changed; refresh and confirm again")
     await scope.manage_projects.delete(project_id)
     return {"status": "deleted"}
+
+
+@router.get("/api/v1/sites/status")
+async def sites_server_status(_user: User = Depends(get_current_user)) -> dict[str, str]:
+    return {"status": "connected"}

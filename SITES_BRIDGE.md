@@ -1,43 +1,44 @@
-# IDEA Sites owner-session bridge
+# IDEA Sites server connection
 
-This is the first part of the integration, not a claim that production sync is live.
-The Sites frontend still needs its matching adapter and a verified rollout.
+The private owner-only Site calls IDEA OS through its authenticated server routes.
+Normal browser entry into the Site is sufficient; no Google-session popup or
+source browser cookie is required. Reads refresh when the Site opens and every
+minute while it is in use. This does not schedule closed-browser polling.
 
-The configured Sites origin opens `/sites/connect` in a window after an explicit
-owner click. That page authenticates through the existing Google owner session.
-All API calls stay on the IDEA OS origin with HttpOnly cookies. No Trello or Google
-credential is sent to Sites or stored in frontend source or environment variables.
+## Credentials and access
 
-The channel checks the exact opener window, exact Sites origin and a random
-per-connection session ID. Reads/writes use an explicit route allowlist, not an
-arbitrary fetch proxy. Redirects, auth/internal/chat/share/message/delete routes
-are rejected. Requests have a size bound. Mutation requests are serialized and
-request IDs are remembered for the window lifetime so a timeout cannot trigger
-an automatic duplicate write. Cross-window messages are not a replacement for
-server-side owner authentication, which remains required for every API call.
+The signing key is an Ed25519 PKCS8 private key held only in the encrypted Sites
+server secret `IDEA_SOURCE_SIGNING_KEY`. It is never sent to a browser, committed,
+or stored in an environment file. IDEA OS deploys only its public verification
+key in `app/infrastructure/sites_service_auth.py`. Existing Google/Trello secrets
+remain in GCP Secret Manager and existing provider token storage is unchanged.
 
-Trello remains the task authority. This bridge must not create a parallel task
-store: native historical `/tasks` records are read-only through the channel;
-new tasks use `/trello/tasks`. The route creates either an item on the client's
-linked card or a new card in the linked list. No Trello deletion is exposed.
+JWTs are signed with the standard jose library and verified with PyJWT and
+cryptography. Each token lasts at most 60 seconds, with fixed issuer/audience,
+owner binding, method, full request target, body digest and a random request ID.
+Only a narrow list of business API routes is accepted; no chat, messaging,
+authentication, arbitrary deletion, or file sharing is authorized by this key.
+New Trello tasks must target a business list/card on the configured board.
 
-This connection is active only while the owner keeps the bridge window open.
-It does not provide background/scheduled sync while both browser windows are
-closed. No polling or provider mutations occur until the Sites adapter sends a
-permitted request. Production behavior must be verified after both releases.
+Migration 0027 adds a nonce table. Each mutation reserves its nonce in a separate
+committed transaction before the provider write, so even a failed business
+transaction cannot allow the same signed mutation to execute twice. Uncertain
+writes are never automatically retried. Expired nonces are cleaned during writes.
 
-Currently supported writes follow the existing server API: client create/update,
-project create/type/client assignment, calendar create, Drive file create, and
-Trello task create/edit and checklist completion. Trello edits verify the
-configured board and reject a stale last-activity value with HTTP 409. This is
-a best-effort provider revision check, not an atomic compare-and-swap in Trello.
-Project-name update and calendar-event update need separate server support
-before enabling matching controls in Sites. Do not present those fields as synchronized before that work.
+The server identity resolves only the configured Almog owner, without creating
+users or granting new provider permissions. Browser-cookie authentication stays
+unchanged. Existing chat approval gates remain intact. Project removal still
+requires an explicit matching name and revision: Trello cards are archived only;
+native projects use the existing delete use case. Files and tasks are retained.
 
-Validation:
+## Rollout
 
-```sh
-node --check app/interfaces/web/static/sites-bridge.js
-node tests/unit/sites_bridge.cjs
-pytest -q tests/unit/api/test_sites_bridge.py
-```
+Deploy the backend and migration through the normal branch/PR/green-CI workflow.
+Configure the private key through Sites encrypted server secrets, then publish
+the matching Site server adapter. Verify signed status and data reads without a
+source cookie, anonymous/foreign requests being denied, and ordinary owner login.
+Use only expressly authorized real business writes for live mutation tests.
+
+The old `/sites/connect` transport remains for compatibility but the current Site
+does not use it. For rotation, deploy a reviewed public-key change and matching
+Sites secret/revision together. Never put the private key in this repository.
