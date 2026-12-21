@@ -863,10 +863,10 @@
         </div>
       </form>
     `);
-    // A program with no leads, deals or expenses can be deleted; otherwise the
-    // server refuses and the toast says what blocks it (close it instead).
+    // A program with no expenses can be deleted (its leads and deals stay,
+    // unassigned); otherwise the toast says why (close it instead).
     card.querySelector("#growth-program-delete")?.addEventListener("click", async () => {
-      if (!confirm(`למחוק את התוכנית "${program.name}"? יימחקו גם הקמפיינים, היעדים והבקרות שלה. תוכנית עם לידים, עסקאות או הוצאות לא תימחק.`)) return;
+      if (!confirm(`למחוק את התוכנית "${program.name}"? הקמפיינים, היעדים והבקרות שלה יימחקו. הלידים והעסקאות יישארו, בלי שיוך לתוכנית. תוכנית עם הוצאות לא תימחק.`)) return;
       try {
         await del(`/programs/${program.id}`);
       } catch (_) {

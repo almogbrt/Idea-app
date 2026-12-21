@@ -46,9 +46,9 @@ class GrowthRepositoryPort(ABC):
 
     @abstractmethod
     async def delete_program_if_empty(self, user_id: uuid.UUID, program_id: uuid.UUID) -> None:
-        """Deletes a program with no leads, deals or expenses (under it or its
-        campaigns), together with its campaigns, targets and weekly reviews.
-        Raises ConflictError, naming what blocks it, otherwise."""
+        """Deletes a program with no expenses, together with its campaigns,
+        targets and weekly reviews. Its leads and deals stay, detached from
+        the program and its campaigns. Raises ConflictError on expenses."""
         raise NotImplementedError
 
     # --- campaigns ---------------------------------------------------------

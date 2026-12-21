@@ -106,7 +106,7 @@
   // Net sums plus their gross (with each deal's own VAT rate), since the
   // client pays the gross amount.
   function dealSums(items) {
-    const sums = { won: 0, collected: 0, balance: 0, wonGross: 0, collectedGross: 0, balanceGross: 0, openCount: 0, openValue: 0, openValueGross: 0 };
+    const sums = { won: 0, collected: 0, balance: 0, wonGross: 0, collectedGross: 0, balanceGross: 0, openCount: 0, openValue: 0, openValueGross: 0, openBalance: 0 };
     for (const { deal, totals } of items) {
       const vat = 1 + Number(deal.vat_rate || 0);
       if (deal.status === "won") {
@@ -117,9 +117,15 @@
         sums.collectedGross += Number(totals.collected_net) * vat;
         sums.balanceGross += Number(totals.balance_net) * vat;
       } else if (deal.status === "open") {
+        // An open deal's unpaid part counts as balance to collect too.
         sums.openCount += 1;
         sums.openValue += Number(totals.value_net);
         sums.openValueGross += Number(totals.value_net) * vat;
+        sums.openBalance += Number(totals.balance_net);
+        sums.collected += Number(totals.collected_net);
+        sums.collectedGross += Number(totals.collected_net) * vat;
+        sums.balance += Number(totals.balance_net);
+        sums.balanceGross += Number(totals.balance_net) * vat;
       }
     }
     return sums;
@@ -151,7 +157,12 @@
           ? `${s.openCount === 1 ? "ועוד עסקה פתוחה" : `ועוד ${s.openCount} עסקאות פתוחות`} (${fmtMoney(s.openValue)})`
           : ""),
         kpi("נגבה", fmtMoney(s.collected), `${fmtMoney(s.collectedGross)} כולל מע״מ`),
-        kpi("יתרה לגבייה", fmtMoney(s.balance), `${fmtMoney(s.balanceGross)} כולל מע״מ`),
+        kpi(
+          "יתרה לגבייה",
+          fmtMoney(s.balance),
+          `${fmtMoney(s.balanceGross)} כולל מע״מ`,
+          s.openBalance ? `מתוכם ${fmtMoney(s.openBalance)} מעסקאות פתוחות` : "",
+        ),
       );
     }
     kpis.push(kpi("משימות פתוחות", tasks ? String(tasks.length) : "—", tasks ? "" : "לא מחובר לטרלו"));
@@ -252,7 +263,7 @@
             <td><span class="cf-chip cf-deal--${esc(deal.status)}">${esc(DEAL_STATUS_LABELS[deal.status] || deal.status)}</span></td>
             ${cell(totals.value_net, deal.vat_rate)}
             ${cell(totals.collected_net, deal.vat_rate)}
-            ${deal.status === "won" ? cell(totals.balance_net, deal.vat_rate) : `<td class="cf-muted">—</td>`}
+            ${deal.status === "won" || deal.status === "open" ? cell(totals.balance_net, deal.vat_rate) : `<td class="cf-muted">—</td>`}
           </tr>`,
         )
         .join("");
@@ -260,8 +271,12 @@
         <div class="cf-kpis">
           ${kpi("עסקאות שנסגרו", fmtMoney(s.won), `${fmtMoney(s.wonGross)} כולל מע״מ`)}
           ${kpi("נגבה", fmtMoney(s.collected), `${fmtMoney(s.collectedGross)} כולל מע״מ`)}
-          ${kpi("יתרה לגבייה", fmtMoney(s.balance), `${fmtMoney(s.balanceGross)} כולל מע״מ`, "מעסקאות שנסגרו")}
-          ${s.openCount ? kpi("עסקאות פתוחות", fmtMoney(s.openValue), `${fmtMoney(s.openValueGross)} כולל מע״מ`, "עוד לא נסגרו, לא בגבייה") : ""}
+          ${kpi(
+            "יתרה לגבייה",
+            fmtMoney(s.balance),
+            `${fmtMoney(s.balanceGross)} כולל מע״מ`,
+            s.openBalance ? `מתוכם ${fmtMoney(s.openBalance)} מעסקאות פתוחות` : "",
+          )}
         </div>
         ${section(
           "עסקאות",
@@ -269,7 +284,7 @@
             <thead><tr><th>עסקה</th><th>סטטוס</th><th>שווי</th><th>נגבה</th><th>יתרה</th></tr></thead>
             <tbody>${rows}</tbody>
           </table></div>
-          <p class="cf-muted cf-small">יתרה לגבייה נספרת רק בעסקאות שנסגרו. לחיצה על עסקה פותחת אותה ב-GROWTH, שם רושמים תשלומים.</p>`,
+          <p class="cf-muted cf-small">היתרה לגבייה כוללת עסקאות שנסגרו ועסקאות פתוחות. לחיצה על עסקה פותחת אותה ב-GROWTH, שם רושמים תשלומים.</p>`,
           add,
         )}`;
     }
