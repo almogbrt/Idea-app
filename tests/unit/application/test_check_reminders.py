@@ -456,3 +456,29 @@ async def test_manage_notifications_mark_all_read(
     await use_case.mark_all_read(user_id)
 
     assert await use_case.list_unread(user_id) == []
+
+
+async def test_email_disabled_still_raises_internal_notification(
+    fake_user_repository: FakeUserRepository,
+    fake_task_repository: FakeTaskRepository,
+    fake_notification_repository: FakeNotificationRepository,
+) -> None:
+    user = await fake_user_repository.create("sub-1", "owner@example.com", "Owner")
+    await fake_task_repository.create(
+        user.id, "Overdue task", due_at=datetime.now(UTC) - timedelta(days=1)
+    )
+    email_sender = _FakeEmailSender()
+    use_case = CheckRemindersUseCase(
+        fake_user_repository,
+        fake_task_repository,
+        fake_notification_repository,
+        email_sender,
+        FakeCalendarPort(),
+        email_enabled=False,
+    )
+
+    raised = await use_case.execute()
+
+    assert raised == 1
+    assert len(await fake_notification_repository.list_unread(user.id)) == 1
+    assert email_sender.sent == []

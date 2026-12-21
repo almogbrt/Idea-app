@@ -256,3 +256,29 @@ async def test_survives_calendar_fetch_failure(
     assert sent == 1
     _, body = email_sender.sent[0]
     assert "Task" in body
+
+
+async def test_email_disabled_still_raises_internal_notification(
+    fake_user_repository: FakeUserRepository,
+    fake_task_repository: FakeTaskRepository,
+    fake_calendar_port: FakeCalendarPort,
+    fake_notification_repository: FakeNotificationRepository,
+) -> None:
+    user = await fake_user_repository.create("sub-1", "owner@example.com", "Owner")
+    email_sender = _FakeEmailSender()
+    use_case = SendDailyReviewUseCase(
+        fake_user_repository,
+        fake_task_repository,
+        fake_calendar_port,
+        fake_notification_repository,
+        email_sender,
+        FakeDailyPlanRepository(),
+        email_enabled=False,
+    )
+
+    sent = await use_case.execute()
+
+    assert sent == 1
+    unread = await fake_notification_repository.list_unread(user.id)
+    assert unread[0].kind == NotificationKind.DAILY_REVIEW
+    assert email_sender.sent == []
