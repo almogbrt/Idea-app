@@ -89,13 +89,13 @@ class SqlAlchemyGrowthRepository(GrowthRepositoryPort):
         # Business records block the delete, archived ones too: deleting would
         # silently detach their history. A lead, deal or expense counts when it
         # is filed under the program or under one of its campaigns.
-        blockers = {
-            "לידים": LeadModel,
-            "עסקאות": DealModel,
-            "הוצאות": MarketingExpenseModel,
-        }
+        blockers: list[tuple[str, Any]] = [
+            ("לידים", LeadModel),
+            ("עסקאות", DealModel),
+            ("הוצאות", MarketingExpenseModel),
+        ]
         found: list[str] = []
-        for label, model in blockers.items():
+        for label, model in blockers:
             used = await self._session.scalar(
                 select(func.count())
                 .select_from(model)
@@ -112,7 +112,8 @@ class SqlAlchemyGrowthRepository(GrowthRepositoryPort):
                 details={"program_id": str(program_id)},
             )
         # Setup only (campaigns, targets, weekly reviews) goes with the program.
-        for model in (GrowthTargetModel, GrowthReviewModel, CampaignModel):
+        setup: list[Any] = [GrowthTargetModel, GrowthReviewModel, CampaignModel]
+        for model in setup:
             await self._session.execute(delete(model).where(model.program_id == program_id))
         await self._session.delete(row)
         await self._session.flush()
