@@ -380,9 +380,14 @@ async def test_only_an_empty_program_can_be_deleted(db_session: AsyncSession) ->
     empty = await crm.create_program(user.id, name="GROWTH 60 2", start_date=date(2026, 12, 18))
     used = await crm.create_program(user.id, name="GROWTH 60", start_date=date(2026, 12, 20))
     await _lead(crm, user, program_id=used.id)
+    # Setup alone (a campaign with no leads) doesn't block, and goes with it.
+    setup_only = await crm.create_campaign(
+        user.id, name="קמפיין ניסיון", channel=CampaignChannel.META, program_id=empty.id
+    )
 
     await crm.delete_program(user.id, empty.id)
     assert [p.id for p in await crm.list_programs(user.id)] == [used.id]
+    assert setup_only.id not in [c.id for c in await crm.list_campaigns(user.id)]
 
     with pytest.raises(ConflictError):
         await crm.delete_program(user.id, used.id)

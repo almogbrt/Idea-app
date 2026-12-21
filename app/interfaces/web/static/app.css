@@ -4145,3 +4145,9 @@ body[data-app-mode="focus"] .page-tabs {
 .client-card-wrap[hidden] {
   display: none !important;
 }
+
+.cf-gross {
+  display: block;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
