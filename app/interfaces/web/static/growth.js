@@ -854,12 +854,34 @@
         </div>
         <label class="modal-field-label">הערות<textarea name="notes" rows="2" maxlength="5000">${esc(p.notes)}</textarea></label>
         <p class="growth-muted growth-small">יעדים ותקציבים ייכנסו בשלב 3, עם היסטוריית שינויים.</p>
-        <div class="modal-actions">
-          <button type="button" class="btn btn--ghost" data-close>ביטול</button>
-          <button type="submit" class="btn btn--primary">שמירה</button>
+        <div class="modal-actions${program ? " modal-actions--split" : ""}">
+          ${program ? `<button type="button" class="btn btn--danger" id="growth-program-delete">מחיקת תוכנית</button>` : ""}
+          <div class="modal-actions">
+            <button type="button" class="btn btn--ghost" data-close>ביטול</button>
+            <button type="submit" class="btn btn--primary">שמירה</button>
+          </div>
         </div>
       </form>
     `);
+    // Only an empty program can be deleted; the server refuses otherwise and
+    // the toast explains why (close it instead).
+    card.querySelector("#growth-program-delete")?.addEventListener("click", async () => {
+      if (!confirm(`למחוק את התוכנית "${program.name}"? אפשר למחוק רק תוכנית ריקה.`)) return;
+      try {
+        await del(`/programs/${program.id}`);
+      } catch (_) {
+        return;
+      }
+      if (state.programId === program.id) {
+        state.programId = "";
+        localStorage.removeItem("growth.programId");
+      }
+      closeModal();
+      toast("התוכנית נמחקה");
+      await loadPrograms();
+      await loadCampaigns();
+      switchTab(state.tab);
+    });
     card.querySelector("#growth-program-form").addEventListener("submit", async (event) => {
       event.preventDefault();
       const form = new FormData(event.target);

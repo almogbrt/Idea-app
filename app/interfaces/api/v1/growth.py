@@ -105,6 +105,16 @@ async def update_program(
     return _program_view(await growth.update_program(user.id, program_id, **fields))
 
 
+@router.delete("/programs/{program_id}", status_code=204)
+async def delete_program(
+    program_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    growth: GrowthCrmUseCase = Depends(get_growth),
+) -> None:
+    """Only an empty program (e.g. one opened by mistake) can be deleted."""
+    await growth.delete_program(user.id, program_id)
+
+
 # --- campaigns --------------------------------------------------------------
 @router.get("/campaigns", response_model=list[CampaignView])
 async def list_campaigns(
