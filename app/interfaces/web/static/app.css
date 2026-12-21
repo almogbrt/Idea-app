@@ -3934,3 +3934,214 @@ body[data-app-mode="focus"] .page-tabs {
 .marketing-title{margin:4px 0}
 .marketing-detail{margin:2px 0;color:var(--muted,#555)}
 .marketing-note{margin:6px 0 0;color:#9a5b00;font-weight:600}
+
+/* --- Client file 360: overview and money tabs (client-file.js) --------- */
+.cf-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.cf-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.cf-kpi-label,
+.cf-kpi-note {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.cf-kpi-value {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  color: var(--text-primary);
+}
+
+.cf-section + .cf-section {
+  margin-top: var(--space-md);
+}
+
+.cf-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+
+.cf-section-head h4 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 15px;
+  color: var(--text-primary);
+}
+
+.cf-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.cf-list li {
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.cf-list a {
+  color: var(--purple);
+  text-decoration: none;
+}
+
+.cf-list a:hover {
+  text-decoration: underline;
+}
+
+.cf-muted {
+  color: var(--text-secondary);
+}
+
+.cf-small {
+  font-size: 13px;
+  margin-top: var(--space-sm);
+}
+
+.cf-notes {
+  margin: 0;
+  white-space: pre-wrap;
+  color: var(--text-primary);
+}
+
+.cf-chip {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--purple-bg);
+  color: var(--purple);
+}
+
+.cf-deal--won {
+  background: #E3F0E6;
+  color: #1F5E3A;
+}
+
+.cf-deal--lost,
+.cf-deal--cancelled {
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+.cf-table-wrap {
+  overflow-x: auto;
+}
+
+.cf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.cf-table th,
+.cf-table td {
+  padding: var(--space-sm);
+  text-align: start;
+  border-bottom: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.cf-table th {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.cf-table tbody tr {
+  cursor: pointer;
+}
+
+.cf-table tbody tr:hover,
+.cf-table tbody tr:focus-visible {
+  background: var(--bg-secondary);
+  outline: none;
+}
+
+/* --- Client status (stage 2) ------------------------------------------- */
+.client-status-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 2px 0 var(--space-xs);
+}
+
+.client-status-chip {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.client-status-chip--active {
+  background: #E3F0E6;
+  color: #1F5E3A;
+}
+
+.client-status-chip--paused {
+  background: #FBEFD9;
+  color: #6E4A00;
+}
+
+.client-status-chip--done {
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  border-color: var(--border-color);
+}
+
+.client-status-chip--engagement {
+  background: var(--purple-bg);
+  color: var(--purple);
+}
+
+.clients-filter {
+  display: flex;
+  gap: var(--space-xs);
+  margin-inline-start: auto;
+  margin-inline-end: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.clients-filter-btn {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.clients-filter-btn[aria-pressed="true"] {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: #fff;
+}
+
+.client-card-wrap[hidden] {
+  display: none !important;
+}

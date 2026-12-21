@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.ports.client_repository import ClientRepositoryPort
 from app.core.exceptions import ConflictError, NotFoundError
-from app.domain.entities import Client
+from app.domain.entities import Client, ClientEngagement, ClientStatus
 from app.infrastructure.db.models import ClientModel, DealModel
 
 
@@ -45,6 +45,8 @@ class SqlAlchemyClientRepository(ClientRepositoryPort):
         notes: str | None = None,
         logo_file_id: str | None = None,
         trello_ref: str | None = None,
+        status: ClientStatus | None = None,
+        engagement: str | None = None,
     ) -> Client:
         row = await self._session.get(ClientModel, client_id)
         if row is None:
@@ -61,6 +63,10 @@ class SqlAlchemyClientRepository(ClientRepositoryPort):
             row.logo_file_id = logo_file_id
         if trello_ref is not None:
             row.trello_ref = trello_ref or None
+        if status is not None:
+            row.status = ClientStatus(status).value
+        if engagement is not None:
+            row.engagement = ClientEngagement(engagement).value if engagement else None
         await self._session.flush()
         await self._session.refresh(row)
         return self._to_entity(row)
@@ -98,4 +104,6 @@ class SqlAlchemyClientRepository(ClientRepositoryPort):
             notes=row.notes,
             logo_file_id=row.logo_file_id,
             trello_ref=row.trello_ref,
+            status=ClientStatus(row.status),
+            engagement=ClientEngagement(row.engagement) if row.engagement else None,
         )

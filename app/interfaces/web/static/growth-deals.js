@@ -564,6 +564,10 @@
     }
   });
 
+  // Used by the client file's money tab (client-file.js).
+  G.openDeal = openDealDetail;
+  G.newDealForClient = (clientId) => openDealForm(null, { client_id: clientId });
+
   G.registerTab("deals", "עסקאות", renderDealsTab);
   G.registerTab("collections", "גבייה", renderCollectionsTab);
 })();

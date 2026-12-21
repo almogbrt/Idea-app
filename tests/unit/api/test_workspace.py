@@ -994,3 +994,31 @@ def test_client_trello_link_rejects_malformed_ref(client: TestClient) -> None:
         f"/api/v1/clients/{created['id']}", json={"trello_ref": "https://trello.com/c/x"}
     )
     assert response.status_code == 422
+
+
+def test_client_status_and_engagement_can_be_set_and_cleared(client: TestClient) -> None:
+    _install_scope(client)
+    created = client.post("/api/v1/clients", json={"name": "ברונס"}).json()
+    assert created["status"] == "active"
+    assert created["engagement"] is None
+
+    updated = client.patch(
+        f"/api/v1/clients/{created['id']}", json={"status": "paused", "engagement": "mentoring"}
+    )
+    assert updated.status_code == 200
+    assert updated.json()["status"] == "paused"
+    assert updated.json()["engagement"] == "mentoring"
+
+    # Other edits keep them; "" clears the engagement.
+    renamed = client.patch(f"/api/v1/clients/{created['id']}", json={"name": "BARON'S"})
+    assert renamed.json()["status"] == "paused"
+    cleared = client.patch(f"/api/v1/clients/{created['id']}", json={"engagement": ""})
+    assert cleared.json()["engagement"] is None
+
+
+def test_client_status_rejects_unknown_value(client: TestClient) -> None:
+    _install_scope(client)
+    created = client.post("/api/v1/clients", json={"name": "עבד"}).json()
+
+    response = client.patch(f"/api/v1/clients/{created['id']}", json={"status": "lead"})
+    assert response.status_code == 422

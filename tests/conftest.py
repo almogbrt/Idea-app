@@ -46,6 +46,8 @@ from app.domain.entities import (
     CashFlowSnapshot,
     Client,
     ClientAttachment,
+    ClientEngagement,
+    ClientStatus,
     Conversation,
     DailyCashFlow,
     DailyPlan,
@@ -182,6 +184,8 @@ class FakeClientRepository(ClientRepositoryPort):
         notes: str | None = None,
         logo_file_id: str | None = None,
         trello_ref: str | None = None,
+        status: ClientStatus | None = None,
+        engagement: str | None = None,
     ) -> Client:
         client = self.clients.get(client_id)
         if client is None:
@@ -198,6 +202,10 @@ class FakeClientRepository(ClientRepositoryPort):
             client.logo_file_id = logo_file_id
         if trello_ref is not None:
             client.trello_ref = trello_ref or None
+        if status is not None:
+            client.status = ClientStatus(status)
+        if engagement is not None:
+            client.engagement = ClientEngagement(engagement) if engagement else None
         return client
 
     async def delete(self, client_id: uuid.UUID) -> None:
@@ -756,6 +764,10 @@ class FakeWhatsAppMessageRepository(WhatsAppMessageRepositoryPort):
             if m.user_id == user_id and m.phone_number == phone_number
         ]
         return matches[-limit:]
+
+    async def list_recent(self, user_id: uuid.UUID, limit: int = 100) -> list[WhatsAppMessage]:
+        mine = [m for m in self.messages if m.user_id == user_id]
+        return list(reversed(mine))[:limit]
 
 
 class FakeOAuthTokenRepository(OAuthTokenRepositoryPort):

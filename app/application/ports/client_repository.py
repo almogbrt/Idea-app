@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from abc import ABC, abstractmethod
 
-from app.domain.entities import Client
+from app.domain.entities import Client, ClientStatus
 
 
 class ClientRepositoryPort(ABC):
@@ -30,9 +30,12 @@ class ClientRepositoryPort(ABC):
         notes: str | None = None,
         logo_file_id: str | None = None,
         trello_ref: str | None = None,
+        status: ClientStatus | None = None,
+        engagement: str | None = None,
     ) -> Client:
         """Only fields explicitly passed are changed; omitted (`None`) fields
-        keep their current stored value. `trello_ref=""` clears the link."""
+        keep their current stored value. `trello_ref=""` clears the link, and so does
+        `engagement=""`."""
         raise NotImplementedError
 
     @abstractmethod

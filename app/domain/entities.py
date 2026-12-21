@@ -26,6 +26,19 @@ class ExecutionStatus(StrEnum):
     ERROR = "error"
 
 
+class ClientStatus(StrEnum):
+    ACTIVE = "active"
+    PAUSED = "paused"
+    DONE = "done"
+
+
+class ClientEngagement(StrEnum):
+    """How IDEA works with the client: ongoing mentoring or a scoped project."""
+
+    MENTORING = "mentoring"
+    PROJECT = "project"
+
+
 class ProjectType(StrEnum):
     CONSULTING = "consulting"
     MENTORING = "mentoring"
@@ -191,6 +204,8 @@ class Client:
     trello_ref: str | None = None
     """Where this client's tasks live in Trello: "card:<id>" (a card whose
     checklists are the tasks) or "list:<id>" (a list whose cards are)."""
+    status: ClientStatus = ClientStatus.ACTIVE
+    engagement: ClientEngagement | None = None
 
 
 @dataclass(slots=True)

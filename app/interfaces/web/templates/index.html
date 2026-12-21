@@ -263,6 +263,12 @@
       <section id="clients-section" data-pages="clients">
         <div class="section-heading">
           <h2>לקוחות</h2>
+          <div id="clients-filter" class="clients-filter" role="group" aria-label="סינון לפי סטטוס">
+            <button type="button" class="clients-filter-btn" data-client-filter="" aria-pressed="true">הכל</button>
+            <button type="button" class="clients-filter-btn" data-client-filter="active" aria-pressed="false">פעיל</button>
+            <button type="button" class="clients-filter-btn" data-client-filter="paused" aria-pressed="false">מושהה</button>
+            <button type="button" class="clients-filter-btn" data-client-filter="done" aria-pressed="false">סיים</button>
+          </div>
           <button id="new-client-btn" class="btn btn--ghost">
             <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
             לקוח חדש
@@ -677,6 +683,7 @@
         <span id="client-modal-avatar" class="client-avatar client-avatar--large client-avatar--placeholder">?</span>
         <div>
           <h3 id="client-modal-name">לקוח</h3>
+          <div id="client-modal-badges" class="client-status-chips"></div>
           <label class="btn btn--ghost btn--small">
             העלאת לוגו
             <input id="client-modal-logo-input" type="file" accept="image/*" hidden />
@@ -684,13 +691,31 @@
         </div>
       </div>
       <div class="client-tabs" role="tablist" aria-label="תיק לקוח">
-        <button type="button" class="client-tab" role="tab" id="client-tab-details" aria-controls="client-panel-details" aria-selected="true" data-client-tab="details">פרטים</button>
+        <button type="button" class="client-tab" role="tab" id="client-tab-overview" aria-controls="client-panel-overview" aria-selected="true" data-client-tab="overview">סקירה</button>
         <button type="button" class="client-tab" role="tab" id="client-tab-tasks" aria-controls="client-panel-tasks" aria-selected="false" tabindex="-1" data-client-tab="tasks">משימות ופגישות</button>
+        {% if growth_enabled %}<button type="button" class="client-tab" role="tab" id="client-tab-money" aria-controls="client-panel-money" aria-selected="false" tabindex="-1" data-client-tab="money">כסף</button>{% endif %}
         <button type="button" class="client-tab" role="tab" id="client-tab-files" aria-controls="client-panel-files" aria-selected="false" tabindex="-1" data-client-tab="files">מסמכים</button>
+        <button type="button" class="client-tab" role="tab" id="client-tab-details" aria-controls="client-panel-details" aria-selected="false" tabindex="-1" data-client-tab="details">פרטים</button>
       </div>
-      <div class="client-modal-fields client-panel" role="tabpanel" id="client-panel-details" aria-labelledby="client-tab-details">
+      <div class="client-panel client-file-panel" role="tabpanel" id="client-panel-overview" aria-labelledby="client-tab-overview"></div>
+      {% if growth_enabled %}<div class="client-panel client-file-panel" role="tabpanel" id="client-panel-money" aria-labelledby="client-tab-money" hidden></div>{% endif %}
+      <div class="client-modal-fields client-panel" role="tabpanel" id="client-panel-details" aria-labelledby="client-tab-details" hidden>
         <label>שם
           <input id="client-edit-name" type="text" autocomplete="off" />
+        </label>
+        <label>סטטוס
+          <select id="client-edit-status">
+            <option value="active">פעיל</option>
+            <option value="paused">מושהה</option>
+            <option value="done">סיים</option>
+          </select>
+        </label>
+        <label>סוג התקשרות
+          <select id="client-edit-engagement">
+            <option value="">לא הוגדר</option>
+            <option value="mentoring">ליווי</option>
+            <option value="project">פרויקט</option>
+          </select>
         </label>
         <label>אימייל
           <input id="client-edit-email" type="email" autocomplete="off" />
@@ -851,5 +876,6 @@
   <script src="/static/growth-budget.js?v={{ build_id }}"></script>
   <script src="/static/growth-dashboard.js?v={{ build_id }}"></script>
   <script src="/static/growth-home.js?v={{ build_id }}"></script>{% endif %}
+  <script src="/static/client-file.js?v={{ build_id }}"></script>
 </body>
 </html>

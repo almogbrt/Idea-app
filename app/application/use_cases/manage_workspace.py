@@ -29,6 +29,7 @@ from app.domain.entities import (
     Client,
     ClientAttachment,
     ClientDetail,
+    ClientStatus,
     Project,
     ProjectSummary,
     ProjectType,
@@ -86,6 +87,8 @@ class ManageClientsUseCase:
         phone: str | None = None,
         notes: str | None = None,
         trello_ref: str | None = None,
+        status: ClientStatus | None = None,
+        engagement: str | None = None,
     ) -> Client:
         return await self._clients.update(
             client_id,
@@ -94,6 +97,8 @@ class ManageClientsUseCase:
             phone=phone,
             notes=notes,
             trello_ref=trello_ref,
+            status=status,
+            engagement=engagement,
         )
 
     async def delete(self, client_id: uuid.UUID) -> None:

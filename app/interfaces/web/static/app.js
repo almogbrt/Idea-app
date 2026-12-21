@@ -184,6 +184,18 @@ let isAuthenticated = false;
 let currentUserEmail = "";
 
 const PROJECT_TYPE_LABELS = { consulting: "ייעוץ", mentoring: "ליווי", setup: "הקמה" };
+const CLIENT_STATUS_LABELS = { active: "פעיל", paused: "מושהה", done: "סיים" };
+const CLIENT_ENGAGEMENT_LABELS = { mentoring: "ליווי", project: "פרויקט" };
+
+// Status and engagement chips, shared by the client cards and the client file.
+function clientStatusChipsHtml(client) {
+  const status = client.status || "active";
+  let html = `<span class="client-status-chip client-status-chip--${status}">${CLIENT_STATUS_LABELS[status] || status}</span>`;
+  if (client.engagement) {
+    html += `<span class="client-status-chip client-status-chip--engagement">${CLIENT_ENGAGEMENT_LABELS[client.engagement] || client.engagement}</span>`;
+  }
+  return html;
+}
 
 const TOOL_LABELS = {
   drive_list_files: "חיפש קבצים ב-Drive",
@@ -749,12 +761,17 @@ async function openClientModal(clientId, { tab } = {}) {
     els.clientModalName.textContent = detail.client.name;
     setClientModalAvatar(detail.client);
     els.clientEditName.value = detail.client.name;
+    document.getElementById("client-edit-status").value = detail.client.status || "active";
+    document.getElementById("client-edit-engagement").value = detail.client.engagement || "";
+    document.getElementById("client-modal-badges").innerHTML = clientStatusChipsHtml(detail.client);
     els.clientEditEmail.value = detail.client.email || "";
     els.clientEditPhone.value = detail.client.phone || "";
     els.clientEditNotes.value = detail.client.notes || "";
 
     renderClientModalAttachments(detail.attachments);
     renderClientTrello(detail.client);
+    // client-file.js draws the overview and money tabs from this.
+    els.clientModal.dispatchEvent(new CustomEvent("client-open", { detail }));
 
     els.clientModal.hidden = false;
     if (tab === "tasks") {
@@ -836,6 +853,8 @@ els.clientModalSave.addEventListener("click", async () => {
         email: els.clientEditEmail.value.trim() || null,
         phone: els.clientEditPhone.value.trim() || null,
         notes: els.clientEditNotes.value.trim() || null,
+        status: document.getElementById("client-edit-status").value,
+        engagement: document.getElementById("client-edit-engagement").value,
       }),
     });
     els.clientModal.hidden = true;
@@ -1575,6 +1594,7 @@ async function loadClients() {
       rest.innerHTML = `
         ${clientAvatarHtml(c, "client-card-logo")}
         <div class="client-card-name">${escapeHtml(c.name)}</div>
+        <div class="client-status-chips">${clientStatusChipsHtml(c)}</div>
         ${typesHtml}
         ${tasksHtml}
       `;
@@ -1585,6 +1605,7 @@ async function loadClients() {
       // the new-task field focused (same Trello sync as the file itself).
       const wrap = document.createElement("div");
       wrap.className = "client-card-wrap";
+      wrap.dataset.status = c.status || "active";
       const add = document.createElement("button");
       add.type = "button";
       add.className = "client-card-add";
@@ -1600,10 +1621,28 @@ async function loadClients() {
     for (const c of clientsList) {
       els.clientsGrid.appendChild(buildCard(c));
     }
+    applyClientsFilter();
   } catch {
     // not authenticated yet
   }
 }
+
+// Clients page status filter ("" = all). Hides cards, no refetch.
+let clientsStatusFilter = "";
+function applyClientsFilter() {
+  for (const wrap of els.clientsGrid.children) {
+    wrap.hidden = Boolean(clientsStatusFilter) && wrap.dataset.status !== clientsStatusFilter;
+  }
+}
+document.getElementById("clients-filter")?.addEventListener("click", (event) => {
+  const btn = event.target.closest("[data-client-filter]");
+  if (!btn) return;
+  clientsStatusFilter = btn.dataset.clientFilter;
+  for (const b of event.currentTarget.querySelectorAll("[data-client-filter]")) {
+    b.setAttribute("aria-pressed", String(b === btn));
+  }
+  applyClientsFilter();
+});
 
 function startOfDay(date) {
   const d = new Date(date);
