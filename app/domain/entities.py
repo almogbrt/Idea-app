@@ -221,6 +221,9 @@ class ClientAttachment:
     filename: str
     mime_type: str
     created_at: datetime
+    web_url: str | None = None
+    """Set for a file linked from Drive (not uploaded): it opens there, and
+    unlinking it never deletes the Drive file."""
 
 
 @dataclass(slots=True)

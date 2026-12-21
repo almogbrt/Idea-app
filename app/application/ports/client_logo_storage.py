@@ -25,3 +25,9 @@ class ClientLogoStoragePort(ABC):
     @abstractmethod
     async def delete(self, user_id: uuid.UUID, file_id: str) -> None:
         raise NotImplementedError
+
+    @abstractmethod
+    async def describe(self, user_id: uuid.UUID, file_id: str) -> tuple[str, str, str]:
+        """Returns (name, mime_type, web_url) of an existing Drive file the
+        user can open, for linking it without copying it."""
+        raise NotImplementedError

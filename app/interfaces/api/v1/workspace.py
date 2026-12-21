@@ -39,6 +39,7 @@ from app.interfaces.api.schemas.workspace import (
     CreateTaskRequest,
     CreateThoughtRequest,
     DashboardSummaryView,
+    LinkClientAttachmentRequest,
     MonthlyTaskProgressView,
     NotificationView,
     ProjectView,
@@ -235,6 +236,7 @@ def _attachment_view(attachment: ClientAttachment) -> ClientAttachmentView:
         filename=attachment.filename,
         mime_type=attachment.mime_type,
         created_at=attachment.created_at,
+        web_url=attachment.web_url,
     )
 
 
@@ -257,6 +259,19 @@ async def upload_client_attachment(
         content,
         file.content_type or "application/octet-stream",
     )
+    return _attachment_view(attachment)
+
+
+@router.post("/clients/{client_id}/attachments/link", response_model=ClientAttachmentView)
+async def link_client_attachment(
+    client_id: uuid.UUID,
+    body: LinkClientAttachmentRequest,
+    user: User = Depends(get_current_user),
+    scope: RequestScopedServices = Depends(get_request_scope),
+) -> ClientAttachmentView:
+    existing = await scope.manage_clients.get_or_raise(client_id)
+    _ensure_client_owned_by(existing, user)
+    attachment = await scope.manage_clients.link_attachment(user.id, client_id, body.url)
     return _attachment_view(attachment)
 
 

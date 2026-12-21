@@ -118,6 +118,16 @@ class DriveClient:
         )
         return result
 
+    async def get_file_link(self, user_id: uuid.UUID, file_id: str) -> dict[str, Any]:
+        service = await self._google_clients.drive(user_id)
+        result: dict[str, Any] = await call_google_api(
+            lambda: service.files()
+            .get(fileId=file_id, fields="id,name,mimeType,webViewLink", supportsAllDrives=True)
+            .execute(),
+            action="drive.files.get_link",
+        )
+        return result
+
     async def download_binary_file(self, user_id: uuid.UUID, file_id: str) -> tuple[bytes, str]:
         service = await self._google_clients.drive(user_id)
         metadata = await call_google_api(

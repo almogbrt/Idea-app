@@ -22,6 +22,7 @@ class SqlAlchemyClientAttachmentRepository(ClientAttachmentRepositoryPort):
         file_id: str,
         filename: str,
         mime_type: str,
+        web_url: str | None = None,
     ) -> ClientAttachment:
         row = ClientAttachmentModel(
             user_id=user_id,
@@ -29,6 +30,7 @@ class SqlAlchemyClientAttachmentRepository(ClientAttachmentRepositoryPort):
             file_id=file_id,
             filename=filename,
             mime_type=mime_type,
+            web_url=web_url,
         )
         self._session.add(row)
         await self._session.flush()
@@ -67,4 +69,5 @@ class SqlAlchemyClientAttachmentRepository(ClientAttachmentRepositoryPort):
             filename=row.filename,
             mime_type=row.mime_type,
             created_at=row.created_at,
+            web_url=row.web_url,
         )

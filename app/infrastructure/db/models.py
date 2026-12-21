@@ -158,6 +158,7 @@ class ClientAttachmentModel(Base):
     filename: Mapped[str] = mapped_column(String(500))
     mime_type: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())
+    web_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
 
 
 class IncomeClientLinkModel(Base):

@@ -36,6 +36,11 @@ class ClientAttachmentView(BaseModel):
     filename: str
     mime_type: str
     created_at: datetime
+    web_url: str | None = None
+
+
+class LinkClientAttachmentRequest(BaseModel):
+    url: str = Field(..., min_length=1, max_length=2000)
 
 
 class CreateClientRequest(BaseModel):

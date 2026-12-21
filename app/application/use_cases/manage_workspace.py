@@ -8,10 +8,12 @@ yet or a call fails.
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from urllib.parse import urlparse
 
 from app.application.ports.agent_execution_repository import AgentExecutionRepositoryPort
 from app.application.ports.client_attachment_repository import ClientAttachmentRepositoryPort
@@ -41,6 +43,24 @@ from app.domain.entities import (
 )
 
 logger = get_logger(__name__)
+
+_DRIVE_ID_PATTERNS = (
+    re.compile(r"/d/([A-Za-z0-9_-]{10,})"),
+    re.compile(r"[?&]id=([A-Za-z0-9_-]{10,})"),
+)
+_DRIVE_HOSTS = ("docs.google.com", "drive.google.com")
+
+
+def drive_file_id_from_url(url: str) -> str | None:
+    """Extracts the file id from a Google Drive / Docs / Sheets / Slides link."""
+    parsed = urlparse(url.strip())
+    if parsed.scheme != "https" or parsed.hostname not in _DRIVE_HOSTS:
+        return None
+    for pattern in _DRIVE_ID_PATTERNS:
+        match = pattern.search(f"{parsed.path}?{parsed.query}")
+        if match:
+            return match.group(1)
+    return None
 
 
 class ListActivityUseCase:
@@ -160,6 +180,25 @@ class ManageClientsUseCase:
         file_id = await self._logo_storage.upload(user_id, filename, content, mime_type)
         return await self._attachments.create(user_id, client_id, file_id, filename, mime_type)
 
+    async def link_attachment(
+        self, user_id: uuid.UUID, client_id: uuid.UUID, url: str
+    ) -> ClientAttachment:
+        """Links an existing Drive file (e.g. a Google Sheet, which can't be
+        uploaded as bytes) to the client without copying it."""
+        await self.get_or_raise(client_id)
+        file_id = drive_file_id_from_url(url)
+        if file_id is None:
+            raise ValidationError("זה לא נראה כמו קישור לקובץ ב-Google Drive.")
+        try:
+            name, mime_type, web_url = await self._logo_storage.describe(user_id, file_id)
+        except ExternalServiceError as exc:
+            raise ValidationError(
+                "לא הצלחתי לפתוח את הקובץ ב-Drive. בדוק שהקישור נכון ושיש לך גישה אליו."
+            ) from exc
+        return await self._attachments.create(
+            user_id, client_id, file_id, name, mime_type, web_url=web_url
+        )
+
     async def download_attachment(
         self, user_id: uuid.UUID, client_id: uuid.UUID, attachment_id: uuid.UUID
     ) -> tuple[bytes, str, str]:
@@ -171,7 +210,10 @@ class ManageClientsUseCase:
         self, user_id: uuid.UUID, client_id: uuid.UUID, attachment_id: uuid.UUID
     ) -> None:
         attachment = await self._get_attachment_or_raise(client_id, attachment_id)
-        await self._logo_storage.delete(user_id, attachment.file_id)
+        if attachment.web_url is None:
+            # Uploaded copy: ours to delete. A linked Drive file is the
+            # user's original, so unlinking leaves it alone.
+            await self._logo_storage.delete(user_id, attachment.file_id)
         await self._attachments.delete(attachment_id)
 
     async def _get_attachment_or_raise(

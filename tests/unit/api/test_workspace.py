@@ -1052,3 +1052,39 @@ def test_calendar_events_with_attendee_match_the_email_exactly(client: TestClien
     assert response.status_code == 200
     assert [e["id"] for e in response.json()] == ["e1"]
     assert response.json()[0]["attendees"] == ["almog@idea.co.il", "baron@example.com"]
+
+
+def test_link_drive_file_keeps_original_when_unlinked(client: TestClient) -> None:
+    resources = _install_scope(client)
+    storage = resources["logo_storage"]
+    sheet_id = "1AbCdEfGhIjKlMnOpQrStUv"
+    storage.drive_files[sheet_id] = (  # type: ignore[attr-defined]
+        "תקציב BARON'S",
+        "application/vnd.google-apps.spreadsheet",
+    )
+    created = client.post("/api/v1/clients", json={"name": "Baron's"}).json()
+
+    response = client.post(
+        f"/api/v1/clients/{created['id']}/attachments/link",
+        json={"url": f"https://docs.google.com/spreadsheets/d/{sheet_id}/edit#gid=0"},
+    )
+    assert response.status_code == 200
+    linked = response.json()
+    assert linked["filename"] == "תקציב BARON'S"
+    assert linked["web_url"] == f"https://docs.google.com/d/{sheet_id}/edit"
+
+    deleted = client.delete(f"/api/v1/clients/{created['id']}/attachments/{linked['id']}")
+    assert deleted.status_code == 204
+    assert sheet_id in storage.drive_files  # type: ignore[attr-defined]
+    assert client.get(f"/api/v1/clients/{created['id']}").json()["attachments"] == []
+
+
+def test_link_rejects_non_drive_and_missing_files(client: TestClient) -> None:
+    _install_scope(client)
+    created = client.post("/api/v1/clients", json={"name": "Baron's"}).json()
+    url = f"/api/v1/clients/{created['id']}/attachments/link"
+
+    not_drive = client.post(url, json={"url": "https://example.com/d/1AbCdEfGhIjKlMn"})
+    assert not_drive.status_code == 422
+    missing = client.post(url, json={"url": "https://drive.google.com/open?id=1ZZZZZZZZZZZZ"})
+    assert missing.status_code == 422
