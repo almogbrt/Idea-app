@@ -15,6 +15,7 @@ class ClientAttachmentRepositoryPort(ABC):
         file_id: str,
         filename: str,
         mime_type: str,
+        web_url: str | None = None,
     ) -> ClientAttachment:
         raise NotImplementedError
 

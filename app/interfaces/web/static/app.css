@@ -4151,3 +4151,5 @@ body[data-app-mode="focus"] .page-tabs {
   font-size: 12px;
   color: var(--text-secondary);
 }
+
+.cf-file-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }

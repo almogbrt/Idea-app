@@ -741,11 +741,17 @@
       <div class="client-modal-history client-panel" role="tabpanel" id="client-panel-files" aria-labelledby="client-tab-files" hidden>
         <div class="client-modal-section-heading">
           <h4>מסמכים ותמונות</h4>
+          <div class="cf-file-actions">
           <label class="btn btn--ghost btn--small">
             <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
             העלאת קובץ
             <input id="client-modal-attachment-input" type="file" multiple hidden />
           </label>
+          <button type="button" class="btn btn--ghost btn--small" id="client-modal-attachment-link">
+            <svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+            קישור מ-Drive
+          </button>
+          </div>
         </div>
         <div id="client-modal-attachments" class="client-modal-list"></div>
         <div id="client-modal-attachments-empty" class="client-modal-list-empty">

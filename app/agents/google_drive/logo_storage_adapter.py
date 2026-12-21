@@ -21,3 +21,7 @@ class GoogleDriveLogoStorageAdapter(ClientLogoStoragePort):
 
     async def delete(self, user_id: uuid.UUID, file_id: str) -> None:
         await self._client.delete_file(user_id, file_id)
+
+    async def describe(self, user_id: uuid.UUID, file_id: str) -> tuple[str, str, str]:
+        meta = await self._client.get_file_link(user_id, file_id)
+        return str(meta["name"]), str(meta["mimeType"]), str(meta["webViewLink"])

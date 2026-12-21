@@ -902,12 +902,16 @@ function renderClientModalAttachments(attachments) {
 
     const icon = document.createElement("span");
     icon.className = "client-modal-attachment-icon";
-    icon.textContent = attachment.mime_type.startsWith("image/") ? "🖼️" : "📄";
+    const linked = Boolean(attachment.web_url);
+    icon.textContent = linked ? "🔗" : attachment.mime_type.startsWith("image/") ? "🖼️" : "📄";
     row.appendChild(icon);
 
     const link = document.createElement("a");
     link.className = "client-modal-attachment-name";
-    link.href = `${API_BASE}/clients/${currentClientId}/attachments/${attachment.id}`;
+    // A linked Drive file opens in Drive; an uploaded one downloads from us.
+    link.href = linked && attachment.web_url.startsWith("https://")
+      ? attachment.web_url
+      : `${API_BASE}/clients/${currentClientId}/attachments/${attachment.id}`;
     link.target = "_blank";
     link.rel = "noopener";
     link.textContent = attachment.filename;
@@ -921,10 +925,13 @@ function renderClientModalAttachments(attachments) {
     const deleteBtn = document.createElement("button");
     deleteBtn.type = "button";
     deleteBtn.className = "task-delete-btn";
-    deleteBtn.title = "מחיקת קובץ";
+    deleteBtn.title = linked ? "הסרת קישור" : "מחיקת קובץ";
     deleteBtn.textContent = "✕";
     deleteBtn.addEventListener("click", async () => {
-      if (!confirm(`למחוק את "${attachment.filename}"?`)) return;
+      const question = linked
+        ? `להסיר את הקישור ל-"${attachment.filename}"? הקובץ עצמו יישאר ב-Drive.`
+        : `למחוק את "${attachment.filename}"?`;
+      if (!confirm(question)) return;
       try {
         await apiFetch(`/clients/${currentClientId}/attachments/${attachment.id}`, {
           method: "DELETE",
@@ -967,6 +974,21 @@ els.clientModalAttachmentInput.addEventListener("change", async () => {
     alert(err.message);
   } finally {
     els.clientModalAttachmentInput.value = "";
+  }
+});
+
+document.getElementById("client-modal-attachment-link")?.addEventListener("click", async () => {
+  if (!currentClientId) return;
+  const url = prompt("הדבק קישור לקובץ ב-Google Drive (Sheets, Docs, PDF ועוד):");
+  if (!url || !url.trim()) return;
+  try {
+    await apiFetch(`/clients/${currentClientId}/attachments/link`, {
+      method: "POST",
+      body: JSON.stringify({ url: url.trim() }),
+    });
+    openClientModal(currentClientId);
+  } catch (err) {
+    alert(err.message);
   }
 });
 

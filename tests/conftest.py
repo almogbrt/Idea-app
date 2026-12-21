@@ -38,7 +38,7 @@ from app.application.ports.thought_repository import ThoughtRepositoryPort
 from app.application.ports.trello_port import TrelloPort
 from app.application.ports.user_repository import UserRepositoryPort
 from app.application.ports.whatsapp_message_repository import WhatsAppMessageRepositoryPort
-from app.core.exceptions import AppError, NotFoundError
+from app.core.exceptions import AppError, ExternalServiceError, NotFoundError
 from app.domain.entities import (
     AgentExecution,
     CalendarEvent,
@@ -220,6 +220,7 @@ class FakeClientRepository(ClientRepositoryPort):
 class FakeClientLogoStorage(ClientLogoStoragePort):
     def __init__(self) -> None:
         self.files: dict[str, tuple[bytes, str]] = {}
+        self.drive_files: dict[str, tuple[str, str]] = {}
         self._next_id = 0
 
     async def upload(
@@ -236,6 +237,12 @@ class FakeClientLogoStorage(ClientLogoStoragePort):
     async def delete(self, user_id: uuid.UUID, file_id: str) -> None:
         self.files.pop(file_id, None)
 
+    async def describe(self, user_id: uuid.UUID, file_id: str) -> tuple[str, str, str]:
+        if file_id not in self.drive_files:
+            raise ExternalServiceError("Google API error during 'drive.files.get_link': Not Found")
+        name, mime_type = self.drive_files[file_id]
+        return name, mime_type, f"https://docs.google.com/d/{file_id}/edit"
+
 
 class FakeClientAttachmentRepository(ClientAttachmentRepositoryPort):
     def __init__(self) -> None:
@@ -248,6 +255,7 @@ class FakeClientAttachmentRepository(ClientAttachmentRepositoryPort):
         file_id: str,
         filename: str,
         mime_type: str,
+        web_url: str | None = None,
     ) -> ClientAttachment:
         attachment = ClientAttachment(
             id=uuid.uuid4(),
@@ -257,6 +265,7 @@ class FakeClientAttachmentRepository(ClientAttachmentRepositoryPort):
             filename=filename,
             mime_type=mime_type,
             created_at=datetime.now(UTC),
+            web_url=web_url,
         )
         self.attachments[attachment.id] = attachment
         return attachment
