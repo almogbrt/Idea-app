@@ -1,6 +1,8 @@
 """Scans for tasks/calendar events due for a reminder and raises a
 `Notification` for each (once per entity+kind — see
-`NotificationRepositoryPort.exists`), mirrored by an email to the owner.
+`NotificationRepositoryPort.exists`). Optionally mirrored by an email to
+the owner (`email_enabled`, off in production — see
+`Settings.reminder_emails_enabled`); the internal notification always fires.
 Runs with no per-request user context: triggered by Cloud Scheduler hitting
 an internal endpoint, not a logged-in HTTP request.
 """
@@ -62,12 +64,14 @@ class CheckRemindersUseCase:
         notification_repository: NotificationRepositoryPort,
         email_sender: EmailSenderPort,
         calendar_port: CalendarPort,
+        email_enabled: bool = True,
     ) -> None:
         self._users = user_repository
         self._tasks = task_repository
         self._notifications = notification_repository
         self._email_sender = email_sender
         self._calendar = calendar_port
+        self._email_enabled = email_enabled
 
     async def execute(self) -> int:
         """Returns how many new notifications were raised this run."""
@@ -180,6 +184,8 @@ class CheckRemindersUseCase:
         if await self._notifications.exists(user.id, kind, related_id):
             return 0
         await self._notifications.create(user.id, kind, related_id, title, body)
+        if not self._email_enabled:
+            return 1
         try:
             await self._email_sender.send(user.id, user.email, title, body)
         except (AuthError, ExternalServiceError) as exc:

@@ -1,4 +1,6 @@
-"""Sends a once-daily "did you actually do it" accountability email: for
+"""Raises a once-daily "did you actually do it" accountability review
+(internal notification; emailed only when `email_enabled`, off in
+production — see `Settings.reminder_emails_enabled`): for
 Tasks (which have a real done/not-done state) this reports exactly what got
 finished vs not; Google Calendar events have no completion concept, so
 they're listed as a plain FYI, never claimed done or missed. Runs with no
@@ -40,6 +42,7 @@ class SendDailyReviewUseCase:
         email_sender: EmailSenderPort,
         daily_plan_repository: DailyPlanRepositoryPort,
         app_base_url: str = "",
+        email_enabled: bool = True,
     ) -> None:
         self._users = user_repository
         self._tasks = task_repository
@@ -48,6 +51,7 @@ class SendDailyReviewUseCase:
         self._email_sender = email_sender
         self._plans = daily_plan_repository
         self._app_base_url = app_base_url
+        self._email_enabled = email_enabled
 
     async def execute(self) -> int:
         """Returns how many review emails were sent this run."""
@@ -95,6 +99,8 @@ class SendDailyReviewUseCase:
         await self._notifications.create(
             user.id, NotificationKind.DAILY_REVIEW, related_id, title, body
         )
+        if not self._email_enabled:
+            return 1
         try:
             await self._email_sender.send(user.id, user.email, title, body)
         except (AuthError, ExternalServiceError) as exc:
