@@ -11,13 +11,13 @@ function setup() {
   const opener = { postMessage: (message, origin) => sent.push({ message, origin }) };
   const window = { opener, location: { origin: 'https://source.test' },
     addEventListener: (name, fn) => { listeners[name] = fn; }, close() {} };
-  let response = { status: 200, ok: true, json: async () => [{ id: 'one' }] };
+  let response = { status: 200, ok: true, json: async () => [{ id: 'one' }], blob: async () => new Blob(['file']) };
   const fetch = async (url, options) => { calls.push({ url, options }); return response; };
   const document = { getElementById(id) {
     return elements[id] ||= { hidden: true, textContent: '',
       addEventListener(name, fn) { this[name] = fn; } };
   } };
-  vm.runInNewContext(code, { window, document, fetch, URL, TextEncoder, Map, Set });
+  vm.runInNewContext(code, { window, document, fetch, URL, TextEncoder, Map, Set, Blob, FormData });
   const message = (data, overrides = {}) => listeners.message({ origin: SITE,
     source: opener, data: { type: TYPE, session: SESSION, ...data }, ...overrides });
   return { sent, calls, message, elements, setResponse: (r) => { response = r; } };
@@ -47,6 +47,14 @@ const id = () => '00000000-0000-4000-8000-' + String(seq++).padStart(12, '0');
   assert.equal(h.calls.at(-1).options.credentials, 'same-origin');
   assert.equal(h.calls.at(-1).options.redirect, 'error');
   assert.equal(h.sent.at(-1).message.ok, true);
+  await h.message({ id: id(), method: 'GET', path: '/calendar/events?time_min=2026-12-01T00%3A00%3A00Z&time_max=2027-12-01T00%3A00%3A00Z' });
+  assert.equal(h.sent.at(-1).message.ok, true, 'encoded query dates must be accepted');
+  await h.message({ id: id(), method: 'UPLOAD', path: '/clients/00000000-0000-4000-8000-000000000000/attachments', body: { file: new Blob(['hello']) } });
+  assert.equal(h.calls.at(-1).options.method, 'POST');
+  assert.equal(h.calls.at(-1).options.body instanceof FormData, true);
+  assert.equal(h.sent.at(-1).message.ok, true);
+  await h.message({ id: id(), method: 'UPLOAD', path: '/clients/00000000-0000-4000-8000-000000000000/attachments', body: { file: 'not a file' } });
+  assert.equal(h.sent.at(-1).message.status, 413);
   const mutationId = id();
   await h.message({ id: mutationId, method: 'POST', path: '/clients', body: { name: 'new' } });
   const count = h.calls.length;
