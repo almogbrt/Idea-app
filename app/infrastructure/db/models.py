@@ -143,6 +143,8 @@ class ClientModel(Base):
     notes: Mapped[str | None] = mapped_column(nullable=True)
     logo_file_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     trello_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), server_default="active")
+    engagement: Mapped[str | None] = mapped_column(String(16), nullable=True)
 
 
 class ClientAttachmentModel(Base):
@@ -154,6 +156,7 @@ class ClientAttachmentModel(Base):
     client_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("clients.id", ondelete="CASCADE"))
     file_id: Mapped[str] = mapped_column(String(255))
     filename: Mapped[str] = mapped_column(String(500))
+    web_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     mime_type: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())
 
@@ -729,3 +732,11 @@ class MarketingPlanSnapshotModel(Base):
     synced_at: Mapped[datetime] = mapped_column(
         _TIMESTAMPTZ, server_default=func.now(), onupdate=func.now()
     )
+
+
+class SitesRequestNonceModel(Base):
+    __tablename__ = "sites_request_nonces"
+    __table_args__ = (Index("ix_sites_request_nonces_expires_at", "expires_at"),)
+
+    jti: Mapped[str] = mapped_column(String(36), primary_key=True)
+    expires_at: Mapped[int] = mapped_column(BigInteger)
