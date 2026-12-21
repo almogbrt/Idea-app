@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.use_cases.growth_budget import GrowthBudgetUseCase
 from app.application.use_cases.growth_crm import GrowthCrmUseCase
-from app.core.exceptions import NotFoundError, ValidationError
+from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.domain.entities import User
 from app.domain.growth import CampaignChannel
 from app.domain.growth_budget import (
@@ -257,3 +257,28 @@ async def test_other_users_cannot_see_expenses_or_targets(db_session: AsyncSessi
         )
     page = await setup.budget.list_expenses(stranger.id, ExpenseFilter(), 50, 0)
     assert page.total == 0
+
+
+async def test_program_with_only_archived_expenses_can_be_deleted(
+    db_session: AsyncSession,
+) -> None:
+    setup = _Setup(db_session)
+    user = await _user(db_session, "delarchived")
+    program_id = await _program(setup, user)
+    expense = await setup.budget.create_expense(
+        user.id,
+        program_id,
+        expense_type=ExpenseType.MANAGEMENT,
+        period_start=START,
+        period_end=date(2027, 1, 30),
+        amount_net=Decimal("1000"),
+        charge_date=START,
+    )
+
+    with pytest.raises(ConflictError):  # an active expense still blocks
+        await setup.crm.delete_program(user.id, program_id)
+
+    await setup.budget.archive_expense(user.id, expense.id)
+    await setup.crm.delete_program(user.id, program_id)
+
+    assert await setup.crm.list_programs(user.id) == []
