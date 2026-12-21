@@ -684,11 +684,15 @@
         </div>
       </div>
       <div class="client-tabs" role="tablist" aria-label="תיק לקוח">
-        <button type="button" class="client-tab" role="tab" id="client-tab-details" aria-controls="client-panel-details" aria-selected="true" data-client-tab="details">פרטים</button>
+        <button type="button" class="client-tab" role="tab" id="client-tab-overview" aria-controls="client-panel-overview" aria-selected="true" data-client-tab="overview">סקירה</button>
         <button type="button" class="client-tab" role="tab" id="client-tab-tasks" aria-controls="client-panel-tasks" aria-selected="false" tabindex="-1" data-client-tab="tasks">משימות ופגישות</button>
+        {% if growth_enabled %}<button type="button" class="client-tab" role="tab" id="client-tab-money" aria-controls="client-panel-money" aria-selected="false" tabindex="-1" data-client-tab="money">כסף</button>{% endif %}
         <button type="button" class="client-tab" role="tab" id="client-tab-files" aria-controls="client-panel-files" aria-selected="false" tabindex="-1" data-client-tab="files">מסמכים</button>
+        <button type="button" class="client-tab" role="tab" id="client-tab-details" aria-controls="client-panel-details" aria-selected="false" tabindex="-1" data-client-tab="details">פרטים</button>
       </div>
-      <div class="client-modal-fields client-panel" role="tabpanel" id="client-panel-details" aria-labelledby="client-tab-details">
+      <div class="client-panel client-file-panel" role="tabpanel" id="client-panel-overview" aria-labelledby="client-tab-overview"></div>
+      {% if growth_enabled %}<div class="client-panel client-file-panel" role="tabpanel" id="client-panel-money" aria-labelledby="client-tab-money" hidden></div>{% endif %}
+      <div class="client-modal-fields client-panel" role="tabpanel" id="client-panel-details" aria-labelledby="client-tab-details" hidden>
         <label>שם
           <input id="client-edit-name" type="text" autocomplete="off" />
         </label>
@@ -851,5 +855,6 @@
   <script src="/static/growth-budget.js?v={{ build_id }}"></script>
   <script src="/static/growth-dashboard.js?v={{ build_id }}"></script>
   <script src="/static/growth-home.js?v={{ build_id }}"></script>{% endif %}
+  <script src="/static/client-file.js?v={{ build_id }}"></script>
 </body>
 </html>

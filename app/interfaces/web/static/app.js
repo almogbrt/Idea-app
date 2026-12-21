@@ -755,6 +755,8 @@ async function openClientModal(clientId, { tab } = {}) {
 
     renderClientModalAttachments(detail.attachments);
     renderClientTrello(detail.client);
+    // client-file.js draws the overview and money tabs from this.
+    els.clientModal.dispatchEvent(new CustomEvent("client-open", { detail }));
 
     els.clientModal.hidden = false;
     if (tab === "tasks") {

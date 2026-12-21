@@ -1,0 +1,232 @@
+// Client file 360: the overview and money tabs of the client modal.
+//
+// Reads only data the system already has. Nothing here is stored twice:
+//   - client, notes and projects come with the `client-open` event that
+//     app.js fires from openClientModal (GET /clients/{id});
+//   - open tasks come from the client's linked Trello card or list (the same
+//     board app.js already caches);
+//   - deals, collected and open balance come from GROWTH
+//     (GET /growth/deals?client_id=...). Editing stays in GROWTH: a deal row
+//     opens the deal there.
+// When GROWTH is off (no window.GrowthModule) the money parts are left out.
+(function () {
+  const modal = document.getElementById("client-modal");
+  const overview = document.getElementById("client-panel-overview");
+  if (!modal || !overview) return;
+  const moneyPanel = document.getElementById("client-panel-money");
+
+  const DEAL_STATUS_LABELS = { open: "פתוחה", won: "נסגרה", lost: "אבדה", cancelled: "בוטלה" };
+  const ils = new Intl.NumberFormat("he-IL", {
+    style: "currency",
+    currency: "ILS",
+    maximumFractionDigits: 0,
+  });
+  const fmtMoney = (v) => ils.format(Number(v) || 0);
+  const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString("he-IL") : "");
+  const esc = (v) => escapeHtml(v == null ? "" : String(v));
+
+  // Ignores late answers from a client file that is no longer open.
+  let openSeq = 0;
+
+  function growth() {
+    return moneyPanel ? window.GrowthModule : null;
+  }
+
+  // --- data ----------------------------------------------------------------
+  async function loadBoard() {
+    if (typeof trelloBoardCache !== "undefined" && trelloBoardCache) return trelloBoardCache;
+    try {
+      return await apiFetch("/trello/board");
+    } catch {
+      return null;
+    }
+  }
+
+  // Open tasks of the client's Trello card (unchecked checklist items) or
+  // list (cards not marked done), soonest due date first.
+  function openTrelloTasks(board, ref) {
+    const found = findTrelloRef(board, ref);
+    if (!found) return null;
+    if (found.kind === "card") {
+      const due = found.card.due_complete ? null : found.card.due;
+      return found.card.checklists.flatMap((c) =>
+        c.items.filter((i) => !i.complete).map((i) => ({ name: i.name, due, url: found.card.url })),
+      );
+    }
+    return found.list.cards
+      .filter((c) => !c.due_complete)
+      .map((c) => ({ name: c.name, due: c.due, url: c.url }))
+      .sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"));
+  }
+
+  async function loadDeals(clientId) {
+    const page = await apiFetch(`/growth/deals?client_id=${encodeURIComponent(clientId)}&limit=100`);
+    return page.items;
+  }
+
+  function dealSums(items) {
+    const sums = { won: 0, collected: 0, balance: 0, openCount: 0, openValue: 0 };
+    for (const { deal, totals } of items) {
+      if (deal.status === "won") {
+        sums.won += Number(totals.value_net);
+        sums.collected += Number(totals.collected_net);
+        sums.balance += Number(totals.balance_net);
+      } else if (deal.status === "open") {
+        sums.openCount += 1;
+        sums.openValue += Number(totals.value_net);
+      }
+    }
+    return sums;
+  }
+
+  // --- rendering -------------------------------------------------------------
+  function kpi(label, value, note) {
+    return `<div class="cf-kpi"><span class="cf-kpi-label">${esc(label)}</span><strong class="cf-kpi-value">${esc(value)}</strong>${
+      note ? `<span class="cf-kpi-note">${esc(note)}</span>` : ""
+    }</div>`;
+  }
+
+  function section(title, body, action) {
+    return `<section class="cf-section"><div class="cf-section-head"><h4>${esc(title)}</h4>${action || ""}</div>${body}</section>`;
+  }
+
+  function empty(text) {
+    return `<p class="client-modal-list-empty">${esc(text)}</p>`;
+  }
+
+  function renderOverview(detail, tasks, deals) {
+    const { client, projects } = detail;
+    const kpis = [];
+    if (deals) {
+      const s = dealSums(deals);
+      kpis.push(
+        kpi("עסקאות שנסגרו", fmtMoney(s.won), s.openCount
+          ? `${s.openCount === 1 ? "ועוד עסקה פתוחה" : `ועוד ${s.openCount} עסקאות פתוחות`} (${fmtMoney(s.openValue)})`
+          : ""),
+        kpi("נגבה", fmtMoney(s.collected)),
+        kpi("יתרה לגבייה", fmtMoney(s.balance)),
+      );
+    }
+    kpis.push(kpi("משימות פתוחות", tasks ? String(tasks.length) : "—", tasks ? "" : "לא מחובר לטרלו"));
+
+    const projectsHtml = projects.length
+      ? `<ul class="cf-list">${projects
+          .map(
+            (p) =>
+              `<li><span class="cf-chip">${esc(PROJECT_TYPE_LABELS[p.type] || p.type)}</span> ${esc(p.name)}${
+                p.last_task_title ? `<span class="cf-muted"> · ${esc(p.last_task_title)}</span>` : ""
+              }</li>`,
+          )
+          .join("")}</ul>`
+      : empty("אין פרויקטים משויכים ללקוח.");
+
+    let tasksHtml;
+    if (!tasks) tasksHtml = empty("הלקוח עוד לא מחובר לכרטיס בטרלו. אפשר לחבר בלשונית משימות ופגישות.");
+    else if (!tasks.length) tasksHtml = empty("אין משימות פתוחות.");
+    else
+      tasksHtml = `<ul class="cf-list">${tasks
+        .slice(0, 3)
+        .map(
+          (t) =>
+            `<li><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}</a>${
+              t.due ? `<span class="cf-muted"> · עד ${esc(fmtDate(t.due))}</span>` : ""
+            }</li>`,
+        )
+        .join("")}</ul>`;
+    const allTasks =
+      tasks && tasks.length > 3
+        ? `<button type="button" class="home-card-link" data-cf-tab="tasks">לכל ${tasks.length} המשימות</button>`
+        : "";
+
+    const notesHtml = client.notes
+      ? `<p class="cf-notes">${esc(client.notes)}</p>`
+      : empty("אין פתקים. אפשר להוסיף בלשונית פרטים.");
+
+    overview.innerHTML = `
+      <div class="cf-kpis">${kpis.join("")}</div>
+      ${section("המשימות הקרובות", tasksHtml, allTasks)}
+      ${section("פרויקטים", projectsHtml)}
+      ${section("פתקים", notesHtml)}
+    `;
+  }
+
+  function renderMoney(clientId, deals) {
+    if (!moneyPanel) return;
+    const G = growth();
+    const add =
+      G && G.newDealForClient
+        ? `<button type="button" class="btn btn--ghost btn--small" data-cf-new-deal>+ עסקה חדשה</button>`
+        : "";
+    if (!deals) {
+      moneyPanel.innerHTML = section("עסקאות", empty("לא הצלחתי לטעון את העסקאות כרגע."), add);
+    } else if (!deals.length) {
+      moneyPanel.innerHTML = section("עסקאות", empty("עדיין אין עסקאות ללקוח הזה."), add);
+    } else {
+      const s = dealSums(deals);
+      const rows = deals
+        .map(
+          ({ deal, totals }) => `
+          <tr data-cf-deal="${esc(deal.id)}" tabindex="0">
+            <td>${esc(deal.title)}</td>
+            <td><span class="cf-chip cf-deal--${esc(deal.status)}">${esc(DEAL_STATUS_LABELS[deal.status] || deal.status)}</span></td>
+            <td>${esc(fmtMoney(totals.value_net))}</td>
+            <td>${esc(fmtMoney(totals.collected_net))}</td>
+            <td>${esc(fmtMoney(totals.balance_net))}</td>
+          </tr>`,
+        )
+        .join("");
+      moneyPanel.innerHTML = `
+        <div class="cf-kpis">
+          ${kpi("עסקאות שנסגרו", fmtMoney(s.won))}
+          ${kpi("נגבה", fmtMoney(s.collected))}
+          ${kpi("יתרה לגבייה", fmtMoney(s.balance))}
+        </div>
+        ${section(
+          "עסקאות",
+          `<div class="cf-table-wrap"><table class="cf-table">
+            <thead><tr><th>עסקה</th><th>סטטוס</th><th>שווי</th><th>נגבה</th><th>יתרה</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table></div>
+          <p class="cf-muted cf-small">הסכומים לפני מע״מ. לחיצה על עסקה פותחת אותה ב-GROWTH, שם רושמים תשלומים.</p>`,
+          add,
+        )}`;
+    }
+    moneyPanel.querySelectorAll("[data-cf-deal]").forEach((row) => {
+      const open = () => {
+        modal.hidden = true;
+        growth().openDeal(row.dataset.cfDeal);
+      };
+      row.addEventListener("click", open);
+      row.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") open();
+      });
+    });
+    const addBtn = moneyPanel.querySelector("[data-cf-new-deal]");
+    if (addBtn)
+      addBtn.addEventListener("click", () => {
+        modal.hidden = true;
+        growth().newDealForClient(clientId);
+      });
+  }
+
+  overview.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-cf-tab]");
+    if (btn) modal.dispatchEvent(new CustomEvent("client-tab", { detail: btn.dataset.cfTab }));
+  });
+
+  modal.addEventListener("client-open", async (e) => {
+    const detail = e.detail;
+    const seq = ++openSeq;
+    overview.innerHTML = empty("טוען…");
+    if (moneyPanel) moneyPanel.innerHTML = empty("טוען…");
+
+    const [board, deals] = await Promise.all([
+      detail.client.trello_ref ? loadBoard() : Promise.resolve(null),
+      growth() ? loadDeals(detail.client.id).catch(() => null) : Promise.resolve(null),
+    ]);
+    if (seq !== openSeq) return;
+    const tasks = board ? openTrelloTasks(board, detail.client.trello_ref) : null;
+    renderOverview(detail, tasks, deals);
+    renderMoney(detail.client.id, deals);
+  });
+})();
