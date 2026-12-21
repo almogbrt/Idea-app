@@ -6,8 +6,18 @@ configured Sites origin may talk to it; it never exposes session cookies.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Request
+import uuid
+from datetime import datetime
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, Field
+
+from app.core.container import Container, RequestScopedServices
+from app.domain.entities import User
+from app.interfaces.api.dependencies import get_container, get_current_user, get_request_scope
+from app.interfaces.api.v1.trello import _editable_card
 
 router = APIRouter(tags=["sites"])
 
@@ -57,6 +67,47 @@ small{color:#766480}#status{padding:15px;background:#f1e9f5;border-radius:8px}
 <a id="signin" href="/api/v1/auth/google/login" hidden>כניסה עם Google</a>
 <button id="retry" hidden>בדיקה מחדש</button>
 <p><small>השאר את החלון פתוח בזמן העבודה באתר. סגירתו מנתקת את החיבור.
-פעולות מחיקה, שיתוף ושליחת הודעות אינן זמינות בחיבור זה.</small></p>
+הסרת פרויקט דורשת אישור מפורש. כרטיסי Trello נארכבים ואינם נמחקים. 
+שיתוף ושליחת הודעות אינם זמינים כאן.</small></p>
 <button id="disconnect">ניתוק וסגירת החלון</button></main>
 <script src="/static/sites-bridge.js" defer></script></html>"""
+
+
+# These writes require an explicit, named confirmation in addition to the
+# existing owner session. The chat orchestrator's approval gate is unchanged.
+
+class RemoveProjectRequest(BaseModel):
+    confirmed: Literal[True]
+    confirmed_name: str = Field(min_length=1, max_length=500)
+    expected_revision: datetime | None = Field(...)
+
+
+@router.post("/api/v1/sites/projects/trello/{card_id}/remove")
+async def archive_site_card(
+    card_id: str,
+    body: RemoveProjectRequest,
+    _user: User = Depends(get_current_user),
+    container: Container = Depends(get_container),
+) -> dict[str, str]:
+    card = await _editable_card(container, card_id)
+    if card.name != body.confirmed_name or card.last_activity != body.expected_revision:
+        raise HTTPException(status_code=409, detail="Card changed; refresh and confirm again")
+    if not await container.trello_client.archive_card(card.id):
+        raise HTTPException(status_code=503, detail="Archive did not complete")
+    return {"status": "archived"}
+
+
+@router.post("/api/v1/sites/projects/native/{project_id}/remove")
+async def delete_site_project(
+    project_id: uuid.UUID,
+    body: RemoveProjectRequest,
+    user: User = Depends(get_current_user),
+    scope: RequestScopedServices = Depends(get_request_scope),
+) -> dict[str, str]:
+    project = await scope.manage_projects.get_or_raise(project_id)
+    if project.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Project not found")
+    if project.name != body.confirmed_name or project.updated_at != body.expected_revision:
+        raise HTTPException(status_code=409, detail="Project changed; refresh and confirm again")
+    await scope.manage_projects.delete(project_id)
+    return {"status": "deleted"}
