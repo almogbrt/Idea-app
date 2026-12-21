@@ -103,13 +103,19 @@
     return page.items;
   }
 
+  // Net sums plus their gross (with each deal's own VAT rate), since the
+  // client pays the gross amount.
   function dealSums(items) {
-    const sums = { won: 0, collected: 0, balance: 0, openCount: 0, openValue: 0 };
+    const sums = { won: 0, collected: 0, balance: 0, wonGross: 0, collectedGross: 0, balanceGross: 0, openCount: 0, openValue: 0 };
     for (const { deal, totals } of items) {
+      const vat = 1 + Number(deal.vat_rate || 0);
       if (deal.status === "won") {
         sums.won += Number(totals.value_net);
         sums.collected += Number(totals.collected_net);
         sums.balance += Number(totals.balance_net);
+        sums.wonGross += Number(totals.value_net) * vat;
+        sums.collectedGross += Number(totals.collected_net) * vat;
+        sums.balanceGross += Number(totals.balance_net) * vat;
       } else if (deal.status === "open") {
         sums.openCount += 1;
         sums.openValue += Number(totals.value_net);
@@ -119,10 +125,11 @@
   }
 
   // --- rendering -------------------------------------------------------------
-  function kpi(label, value, note) {
-    return `<div class="cf-kpi"><span class="cf-kpi-label">${esc(label)}</span><strong class="cf-kpi-value">${esc(value)}</strong>${
-      note ? `<span class="cf-kpi-note">${esc(note)}</span>` : ""
-    }</div>`;
+  function kpi(label, value, ...notes) {
+    return `<div class="cf-kpi"><span class="cf-kpi-label">${esc(label)}</span><strong class="cf-kpi-value">${esc(value)}</strong>${notes
+      .filter(Boolean)
+      .map((n) => `<span class="cf-kpi-note">${esc(n)}</span>`)
+      .join("")}</div>`;
   }
 
   function section(title, body, action) {
@@ -139,11 +146,11 @@
     if (deals) {
       const s = dealSums(deals);
       kpis.push(
-        kpi("עסקאות שנסגרו", fmtMoney(s.won), s.openCount
+        kpi("עסקאות שנסגרו", fmtMoney(s.won), `${fmtMoney(s.wonGross)} כולל מע״מ`, s.openCount
           ? `${s.openCount === 1 ? "ועוד עסקה פתוחה" : `ועוד ${s.openCount} עסקאות פתוחות`} (${fmtMoney(s.openValue)})`
           : ""),
-        kpi("נגבה", fmtMoney(s.collected)),
-        kpi("יתרה לגבייה", fmtMoney(s.balance)),
+        kpi("נגבה", fmtMoney(s.collected), `${fmtMoney(s.collectedGross)} כולל מע״מ`),
+        kpi("יתרה לגבייה", fmtMoney(s.balance), `${fmtMoney(s.balanceGross)} כולל מע״מ`),
       );
     }
     kpis.push(kpi("משימות פתוחות", tasks ? String(tasks.length) : "—", tasks ? "" : "לא מחובר לטרלו"));
@@ -247,9 +254,9 @@
         .join("");
       moneyPanel.innerHTML = `
         <div class="cf-kpis">
-          ${kpi("עסקאות שנסגרו", fmtMoney(s.won))}
-          ${kpi("נגבה", fmtMoney(s.collected))}
-          ${kpi("יתרה לגבייה", fmtMoney(s.balance))}
+          ${kpi("עסקאות שנסגרו", fmtMoney(s.won), `${fmtMoney(s.wonGross)} כולל מע״מ`)}
+          ${kpi("נגבה", fmtMoney(s.collected), `${fmtMoney(s.collectedGross)} כולל מע״מ`)}
+          ${kpi("יתרה לגבייה", fmtMoney(s.balance), `${fmtMoney(s.balanceGross)} כולל מע״מ`)}
         </div>
         ${section(
           "עסקאות",
@@ -257,7 +264,7 @@
             <thead><tr><th>עסקה</th><th>סטטוס</th><th>שווי</th><th>נגבה</th><th>יתרה</th></tr></thead>
             <tbody>${rows}</tbody>
           </table></div>
-          <p class="cf-muted cf-small">הסכומים לפני מע״מ. לחיצה על עסקה פותחת אותה ב-GROWTH, שם רושמים תשלומים.</p>`,
+          <p class="cf-muted cf-small">הסכומים בטבלה לפני מע״מ. לחיצה על עסקה פותחת אותה ב-GROWTH, שם רושמים תשלומים.</p>`,
           add,
         )}`;
     }

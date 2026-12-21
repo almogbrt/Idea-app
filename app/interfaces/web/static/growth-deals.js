@@ -31,19 +31,27 @@
     return Object.fromEntries(clients.map((c) => [c.id, c.name]));
   }
 
-  function totalsGrid(t) {
-    const cell = (label, value, extra) =>
-      `<div class="growth-kpi${extra ? ` ${extra}` : ""}"><span>${esc(label)}</span><strong>${esc(fmtMoney(value))}</strong></div>`;
+  // Amounts are stored and counted before VAT; the gross figure is shown
+  // under them because that is what the client actually pays.
+  const gross = (net, vatRate) => Number(net) * (1 + Number(vatRate || 0));
+  const grossLine = (value) =>
+    `<small class="growth-kpi-gross">${esc(fmtMoney(value))} כולל מע״מ</small>`;
+
+  function totalsGrid(t, vatRate) {
+    const cell = (label, value, extra, withVat) =>
+      `<div class="growth-kpi${extra ? ` ${extra}` : ""}"><span>${esc(label)}</span><strong>${esc(fmtMoney(value))}</strong>${
+        withVat ? grossLine(gross(value, vatRate)) : ""
+      }</div>`;
     return `<div class="growth-kpis">
-      ${cell("מחיר", t.price_net)}
-      ${Number(t.credited_net) ? cell("זיכויים", t.credited_net) : ""}
-      ${cell("שווי עסקה", t.value_net)}
-      ${cell("נגבה", t.collected_net, "growth-kpi--good")}
-      ${cell("יתרת גבייה", t.balance_net, Number(t.balance_net) > 0 ? "growth-kpi--warn" : "")}
+      ${cell("מחיר", t.price_net, "", true)}
+      ${Number(t.credited_net) ? cell("זיכויים", t.credited_net, "", true) : ""}
+      ${cell("שווי עסקה", t.value_net, "", true)}
+      ${cell("נגבה", t.collected_net, "growth-kpi--good", true)}
+      ${cell("יתרת גבייה", t.balance_net, Number(t.balance_net) > 0 ? "growth-kpi--warn" : "", true)}
       ${t.costs_net != null ? cell("עלויות ביצוע", t.costs_net) : ""}
       ${t.profit_net != null ? cell("רווח עסקה", t.profit_net) : ""}
     </div>
-    <p class="growth-muted growth-small">כל הסכומים לפני מע״מ. גבייה נספרת רק מתשלומים שנרשמו בפועל.</p>`;
+    <p class="growth-muted growth-small">הסכום הגדול לפני מע״מ, ומתחתיו הסכום כולל מע״מ. גבייה נספרת רק מתשלומים שנרשמו בפועל.</p>`;
   }
 
   function dealRow(item, names) {
@@ -55,7 +63,9 @@
       <span class="growth-chip growth-deal--${esc(d.status)}">${esc(DEAL_STATUS_LABELS[d.status])}</span>
       <span class="growth-lead-meta">שווי: ${esc(fmtMoney(t.value_net))}</span>
       <span class="growth-lead-meta">נגבה: ${esc(fmtMoney(t.collected_net))}</span>
-      <span class="growth-lead-meta${Number(t.balance_net) > 0 ? " growth-due" : ""}">יתרה: ${esc(fmtMoney(t.balance_net))}</span>
+      <span class="growth-lead-meta${Number(t.balance_net) > 0 ? " growth-due" : ""}">יתרה: ${esc(fmtMoney(t.balance_net))}${
+        Number(t.balance_net) > 0 ? ` (${esc(fmtMoney(gross(t.balance_net, d.vat_rate)))} כולל מע״מ)` : ""
+      }</span>
       <span class="growth-lead-meta">${d.closed_at ? `נסגרה ${esc(fmtDate(d.closed_at))}` : d.expected_close_date ? `צפי ${esc(fmtDate(d.expected_close_date))}` : ""}</span>
     </button>`;
   }
@@ -116,13 +126,17 @@
     const program = k.currentProgram();
     const query = program ? `?program_id=${encodeURIComponent(program.id)}` : "";
     const [balances, names] = await Promise.all([call(`/collections${query}`), clientNames()]);
+    // Each deal has its own VAT rate, so the gross totals are summed per deal.
+    const grossSum = (key) =>
+      balances.items.reduce((sum, { deal, totals }) => sum + gross(totals[key], deal.vat_rate), 0);
     body.innerHTML = `
       <h3 class="growth-section-title">יתרות פתוחות (עסקאות שנסגרו)</h3>
       <div class="growth-kpis">
-        <div class="growth-kpi"><span>שווי</span><strong>${esc(fmtMoney(balances.total_value_net))}</strong></div>
-        <div class="growth-kpi growth-kpi--good"><span>נגבה</span><strong>${esc(fmtMoney(balances.total_collected_net))}</strong></div>
-        <div class="growth-kpi growth-kpi--warn"><span>יתרה לגבייה</span><strong>${esc(fmtMoney(balances.total_balance_net))}</strong></div>
+        <div class="growth-kpi"><span>שווי</span><strong>${esc(fmtMoney(balances.total_value_net))}</strong>${grossLine(grossSum("value_net"))}</div>
+        <div class="growth-kpi growth-kpi--good"><span>נגבה</span><strong>${esc(fmtMoney(balances.total_collected_net))}</strong>${grossLine(grossSum("collected_net"))}</div>
+        <div class="growth-kpi growth-kpi--warn"><span>יתרה לגבייה</span><strong>${esc(fmtMoney(balances.total_balance_net))}</strong>${grossLine(grossSum("balance_net"))}</div>
       </div>
+      <p class="growth-muted growth-small">הסכום הגדול לפני מע״מ, ומתחתיו הסכום כולל מע״מ.</p>
       <div class="growth-leads" id="gcl-list">${
         balances.items.length
           ? balances.items.map((item) => dealRow(item, names)).join("")
@@ -245,7 +259,7 @@
           <button type="button" class="btn btn--ghost btn--small" data-close>סגירה</button>
         </div>
       </div>
-      ${totalsGrid(detail.totals)}
+      ${totalsGrid(detail.totals, d.vat_rate)}
       <div class="growth-detail-grid">
         <div class="growth-detail-col">
           <dl class="growth-dl">
