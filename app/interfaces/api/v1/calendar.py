@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from app.core.container import RequestScopedServices
 from app.domain.entities import CalendarEvent, User
@@ -27,6 +27,7 @@ def _event_view(event: CalendarEvent) -> CalendarEventView:
         description=event.description,
         html_link=event.html_link,
         color_id=event.color_id,
+        attendees=event.attendees,
     )
 
 
@@ -45,6 +46,20 @@ async def list_events(
         time_min = start_of_day.isoformat()
         time_max = (start_of_day + timedelta(days=1)).isoformat()
     events = await scope.manage_calendar.list_between(user.id, time_min, time_max)
+    return [_event_view(e) for e in events]
+
+
+@router.get("/events/with-attendee", response_model=list[CalendarEventView])
+async def list_events_with_attendee(
+    email: str = Query(..., min_length=3, max_length=320),
+    time_min: str = Query(...),
+    time_max: str = Query(...),
+    user: User = Depends(get_current_user),
+    scope: RequestScopedServices = Depends(get_request_scope),
+) -> list[CalendarEventView]:
+    """The client file's meetings tab: events in the range that this email
+    (the client's) is invited to."""
+    events = await scope.manage_calendar.list_with_attendee(user.id, email, time_min, time_max)
     return [_event_view(e) for e in events]
 
 

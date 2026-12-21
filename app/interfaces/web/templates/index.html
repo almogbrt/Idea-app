@@ -692,12 +692,23 @@
       </div>
       <div class="client-tabs" role="tablist" aria-label="תיק לקוח">
         <button type="button" class="client-tab" role="tab" id="client-tab-overview" aria-controls="client-panel-overview" aria-selected="true" data-client-tab="overview">סקירה</button>
-        <button type="button" class="client-tab" role="tab" id="client-tab-tasks" aria-controls="client-panel-tasks" aria-selected="false" tabindex="-1" data-client-tab="tasks">משימות ופגישות</button>
+        <button type="button" class="client-tab" role="tab" id="client-tab-tasks" aria-controls="client-panel-tasks" aria-selected="false" tabindex="-1" data-client-tab="tasks">משימות</button>
+        <button type="button" class="client-tab" role="tab" id="client-tab-meetings" aria-controls="client-panel-meetings" aria-selected="false" tabindex="-1" data-client-tab="meetings">פגישות</button>
         {% if growth_enabled %}<button type="button" class="client-tab" role="tab" id="client-tab-money" aria-controls="client-panel-money" aria-selected="false" tabindex="-1" data-client-tab="money">כסף</button>{% endif %}
         <button type="button" class="client-tab" role="tab" id="client-tab-files" aria-controls="client-panel-files" aria-selected="false" tabindex="-1" data-client-tab="files">מסמכים</button>
         <button type="button" class="client-tab" role="tab" id="client-tab-details" aria-controls="client-panel-details" aria-selected="false" tabindex="-1" data-client-tab="details">פרטים</button>
       </div>
       <div class="client-panel client-file-panel" role="tabpanel" id="client-panel-overview" aria-labelledby="client-tab-overview"></div>
+      <div class="client-panel client-file-panel" role="tabpanel" id="client-panel-meetings" aria-labelledby="client-tab-meetings" hidden>
+        <div class="cf-section-head">
+          <h4>פגישות עם הלקוח</h4>
+          <button id="client-modal-new-meeting-btn" class="btn btn--ghost btn--small">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            פגישה חדשה
+          </button>
+        </div>
+        <div id="client-meetings-body"></div>
+      </div>
       {% if growth_enabled %}<div class="client-panel client-file-panel" role="tabpanel" id="client-panel-money" aria-labelledby="client-tab-money" hidden></div>{% endif %}
       <div class="client-modal-fields client-panel" role="tabpanel" id="client-panel-details" aria-labelledby="client-tab-details" hidden>
         <label>שם
@@ -745,10 +756,6 @@
       <div class="client-modal-history client-panel" role="tabpanel" id="client-panel-tasks" aria-labelledby="client-tab-tasks" hidden>
         <div class="client-modal-section-heading">
           <h4>משימות מטרלו</h4>
-          <button id="client-modal-new-meeting-btn" class="btn btn--ghost btn--small">
-            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-            פגישה חדשה
-          </button>
         </div>
         <label class="client-trello-link">כרטיס בטרלו
           <select id="client-modal-trello-select"></select>

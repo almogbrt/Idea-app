@@ -305,7 +305,7 @@
   });
 })();
 
-// Client file tabs: overview / tasks and meetings / money / documents /
+// Client file tabs: overview / tasks / meetings / money / documents /
 // details. Every field and control stays where app.js expects it; the tabs
 // only show one group at a time, and the file opens on the overview each time.
 (function () {

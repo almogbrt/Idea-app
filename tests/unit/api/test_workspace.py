@@ -115,7 +115,7 @@ class _FakeCalendar(CalendarPort):
         self.events: dict[str, CalendarEvent] = {}
 
     async def list_between(
-        self, user_id: uuid.UUID, time_min: str, time_max: str
+        self, user_id: uuid.UUID, time_min: str, time_max: str, query: str | None = None
     ) -> list[CalendarEvent]:
         return list(self.events.values())
 
@@ -1022,3 +1022,33 @@ def test_client_status_rejects_unknown_value(client: TestClient) -> None:
 
     response = client.patch(f"/api/v1/clients/{created['id']}", json={"status": "lead"})
     assert response.status_code == 422
+
+
+def test_calendar_events_with_attendee_match_the_email_exactly(client: TestClient) -> None:
+    resources = _install_scope(client)
+    calendar_port: _FakeCalendar = resources["calendar_port"]  # type: ignore[assignment]
+    for event_id, summary, attendees in [
+        ("e1", "פגישת הקמה", ["almog@idea.co.il", "baron@example.com"]),
+        ("e2", "ארוחה", ["almog@idea.co.il"]),
+        ("e3", "שיחה על baron@example.com", []),
+    ]:
+        calendar_port.events[event_id] = CalendarEvent(
+            id=event_id,
+            summary=summary,
+            start="2026-12-22T09:00:00Z",
+            end="2026-12-22T10:00:00Z",
+            attendees=attendees,
+        )
+
+    response = client.get(
+        "/api/v1/calendar/events/with-attendee",
+        params={
+            "email": " Baron@Example.com ",
+            "time_min": "2026-12-01T00:00:00Z",
+            "time_max": "2027-01-31T00:00:00Z",
+        },
+    )
+
+    assert response.status_code == 200
+    assert [e["id"] for e in response.json()] == ["e1"]
+    assert response.json()[0]["attendees"] == ["almog@idea.co.il", "baron@example.com"]

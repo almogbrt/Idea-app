@@ -81,7 +81,7 @@ class _NullEmailSender(EmailSenderPort):
 
 class _NullCalendar(CalendarPort):
     async def list_between(
-        self, user_id: uuid.UUID, time_min: str, time_max: str
+        self, user_id: uuid.UUID, time_min: str, time_max: str, query: str | None = None
     ) -> list[CalendarEvent]:
         return []
 

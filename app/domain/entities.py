@@ -370,6 +370,9 @@ class CalendarEvent:
     html_link: str | None = None
     color_id: str | None = None
     """Google's event colorId ("1"–"11"); None means the calendar's own colour."""
+    attendees: list[str] = field(default_factory=list)
+    """Invited guests' email addresses, lower-cased (the client file matches
+    a client's meetings by their email)."""
 
 
 @dataclass(slots=True)

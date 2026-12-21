@@ -5,6 +5,8 @@
 //     app.js fires from openClientModal (GET /clients/{id});
 //   - open tasks come from the client's linked Trello card or list (the same
 //     board app.js already caches);
+//   - meetings are the Google Calendar events the client's email is invited
+//     to (GET /calendar/events/with-attendee), 6 months back to 3 ahead;
 //   - deals, collected and open balance come from GROWTH
 //     (GET /growth/deals?client_id=...). Editing stays in GROWTH: a deal row
 //     opens the deal there.
@@ -14,6 +16,7 @@
   const overview = document.getElementById("client-panel-overview");
   if (!modal || !overview) return;
   const moneyPanel = document.getElementById("client-panel-money");
+  const meetingsBody = document.getElementById("client-meetings-body");
 
   const DEAL_STATUS_LABELS = { open: "פתוחה", won: "נסגרה", lost: "אבדה", cancelled: "בוטלה" };
   const ils = new Intl.NumberFormat("he-IL", {
@@ -23,6 +26,14 @@
   });
   const fmtMoney = (v) => ils.format(Number(v) || 0);
   const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString("he-IL") : "");
+  // All-day events come as a bare date; timed ones also show the hour.
+  const fmtWhen = (iso) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    const day = d.toLocaleDateString("he-IL", { weekday: "short", day: "numeric", month: "numeric", year: "numeric" });
+    return iso.length <= 10 ? day : `${day} · ${d.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}`;
+  };
+  const DAY_MS = 24 * 60 * 60 * 1000;
   const esc = (v) => escapeHtml(v == null ? "" : String(v));
 
   // Ignores late answers from a client file that is no longer open.
@@ -57,6 +68,34 @@
       .filter((c) => !c.due_complete)
       .map((c) => ({ name: c.name, due: c.due, url: c.url }))
       .sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"));
+  }
+
+  // null = the client has no email, so meetings can't be matched.
+  async function loadMeetings(email) {
+    if (!email) return null;
+    const now = Date.now();
+    const params = new URLSearchParams({
+      email,
+      time_min: new Date(now - 182 * DAY_MS).toISOString(),
+      time_max: new Date(now + 92 * DAY_MS).toISOString(),
+    });
+    return apiFetch(`/calendar/events/with-attendee?${params}`);
+  }
+
+  function splitMeetings(events) {
+    // Google returns local offsets (+02:00), so compare times, not strings.
+    const now = Date.now();
+    const ended = (e) => new Date(e.end || e.start).getTime() < now;
+    const upcoming = events.filter((e) => !ended(e));
+    const past = events.filter(ended).reverse();
+    return { upcoming, past };
+  }
+
+  function meetingItem(e) {
+    const title = e.html_link
+      ? `<a href="${esc(e.html_link)}" target="_blank" rel="noopener">${esc(e.summary)}</a>`
+      : esc(e.summary);
+    return `<li>${title}<span class="cf-muted"> · ${esc(fmtWhen(e.start))}</span></li>`;
   }
 
   async function loadDeals(clientId) {
@@ -94,7 +133,7 @@
     return `<p class="client-modal-list-empty">${esc(text)}</p>`;
   }
 
-  function renderOverview(detail, tasks, deals) {
+  function renderOverview(detail, tasks, deals, meetings) {
     const { client, projects } = detail;
     const kpis = [];
     if (deals) {
@@ -121,7 +160,7 @@
       : empty("אין פרויקטים משויכים ללקוח.");
 
     let tasksHtml;
-    if (!tasks) tasksHtml = empty("הלקוח עוד לא מחובר לכרטיס בטרלו. אפשר לחבר בלשונית משימות ופגישות.");
+    if (!tasks) tasksHtml = empty("הלקוח עוד לא מחובר לכרטיס בטרלו. אפשר לחבר בלשונית משימות.");
     else if (!tasks.length) tasksHtml = empty("אין משימות פתוחות.");
     else
       tasksHtml = `<ul class="cf-list">${tasks
@@ -138,16 +177,47 @@
         ? `<button type="button" class="home-card-link" data-cf-tab="tasks">לכל ${tasks.length} המשימות</button>`
         : "";
 
+    let nextHtml;
+    if (meetings === null) nextHtml = empty("כדי לראות פגישות, צריך מייל ללקוח בלשונית פרטים.");
+    else if (meetings === undefined) nextHtml = empty("לא הצלחתי לטעון את היומן כרגע.");
+    else {
+      const { upcoming, past } = splitMeetings(meetings);
+      nextHtml = upcoming.length
+        ? `<ul class="cf-list">${meetingItem(upcoming[0])}</ul>`
+        : empty(past.length ? `אין פגישה קבועה. הפגישה האחרונה: ${fmtDate(past[0].start)}.` : "אין פגישות ביומן עם הלקוח.");
+    }
+
     const notesHtml = client.notes
       ? `<p class="cf-notes">${esc(client.notes)}</p>`
       : empty("אין פתקים. אפשר להוסיף בלשונית פרטים.");
 
     overview.innerHTML = `
       <div class="cf-kpis">${kpis.join("")}</div>
+      ${section("הפגישה הבאה", nextHtml)}
       ${section("המשימות הקרובות", tasksHtml, allTasks)}
       ${section("פרויקטים", projectsHtml)}
       ${section("פתקים", notesHtml)}
     `;
+  }
+
+  function renderMeetings(meetings) {
+    if (!meetingsBody) return;
+    if (meetings === null) {
+      meetingsBody.innerHTML = empty(
+        "ללקוח אין מייל. אחרי שתוסיף אותו בלשונית פרטים, יופיעו כאן הפגישות ביומן שהלקוח מוזמן אליהן.",
+      );
+      return;
+    }
+    if (meetings === undefined) {
+      meetingsBody.innerHTML = empty("לא הצלחתי לטעון את היומן כרגע.");
+      return;
+    }
+    const { upcoming, past } = splitMeetings(meetings);
+    const list = (items, none) => (items.length ? `<ul class="cf-list">${items.map(meetingItem).join("")}</ul>` : empty(none));
+    meetingsBody.innerHTML = `
+      ${section("הבאות", list(upcoming, "אין פגישות קרובות."))}
+      ${section("קודמות", list(past.slice(0, 10), "אין פגישות בחצי השנה האחרונה."))}
+      <p class="cf-muted cf-small">מוצגות פגישות ביומן שהמייל של הלקוח מוזמן אליהן. פגישה שהלקוח לא הוזמן אליה לא תופיע כאן.</p>`;
   }
 
   function renderMoney(clientId, deals) {
@@ -219,14 +289,18 @@
     const seq = ++openSeq;
     overview.innerHTML = empty("טוען…");
     if (moneyPanel) moneyPanel.innerHTML = empty("טוען…");
+    if (meetingsBody) meetingsBody.innerHTML = empty("טוען…");
 
-    const [board, deals] = await Promise.all([
+    const [board, deals, meetings] = await Promise.all([
       detail.client.trello_ref ? loadBoard() : Promise.resolve(null),
       growth() ? loadDeals(detail.client.id).catch(() => null) : Promise.resolve(null),
+      // undefined = the calendar failed; null = no email to match on.
+      loadMeetings(detail.client.email).catch(() => undefined),
     ]);
     if (seq !== openSeq) return;
     const tasks = board ? openTrelloTasks(board, detail.client.trello_ref) : null;
-    renderOverview(detail, tasks, deals);
+    renderOverview(detail, tasks, deals, meetings);
+    renderMeetings(meetings);
     renderMoney(detail.client.id, deals);
   });
 })();

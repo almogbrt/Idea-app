@@ -37,9 +37,12 @@ class CalendarClient:
         return cast(list[dict[str, Any]], response.get("items", []))
 
     async def list_events_between(
-        self, user_id: uuid.UUID, time_min: str, time_max: str
+        self, user_id: uuid.UUID, time_min: str, time_max: str, query: str | None = None
     ) -> list[dict[str, Any]]:
+        """`query` is Google's free-text search (title, description, guests'
+        names and emails), so callers matching on one field filter again."""
         service = await self._google_clients.calendar(user_id)
+        extra: dict[str, Any] = {"q": query} if query else {}
         response = await call_google_api(
             lambda: service.events()
             .list(
@@ -49,6 +52,7 @@ class CalendarClient:
                 singleEvents=True,
                 orderBy="startTime",
                 fields=_EVENT_FIELDS,
+                **extra,
             )
             .execute(),
             action="calendar.events.list",

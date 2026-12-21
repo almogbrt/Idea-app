@@ -13,11 +13,12 @@ class CalendarPort(ABC):
 
     @abstractmethod
     async def list_between(
-        self, user_id: uuid.UUID, time_min: str, time_max: str
+        self, user_id: uuid.UUID, time_min: str, time_max: str, query: str | None = None
     ) -> list[CalendarEvent]:
         """Events starting within [time_min, time_max) — both ISO 8601. Used
         both for the dashboard's "today" card and the full month view, just
-        with a different range."""
+        with a different range. `query` narrows to events whose text or
+        guests match it (Google's free-text search)."""
         raise NotImplementedError
 
     @abstractmethod
