@@ -85,19 +85,26 @@ class SqlAlchemyGrowthRepository(GrowthRepositoryPort):
 
     async def delete_program_if_empty(self, user_id: uuid.UUID, program_id: uuid.UUID) -> None:
         row = await self._owned_or_raise(GrowthProgramModel, user_id, program_id, "Program")
-        # Expenses can't exist without a program (and would vanish from the
-        # budget), so they block. Archived ones count too.
+        # Active expenses can't exist without a program (and would vanish from
+        # the budget), so they block. Archived ones were already taken out of
+        # the budget, so they go with the program.
         expenses = await self._session.scalar(
             select(func.count())
             .select_from(MarketingExpenseModel)
-            .where(MarketingExpenseModel.program_id == program_id)
+            .where(
+                MarketingExpenseModel.program_id == program_id,
+                MarketingExpenseModel.archived_at.is_(None),
+            )
         )
         if expenses:
             raise ConflictError(
-                f"אי אפשר למחוק את התוכנית, כי רשומות בה {expenses} הוצאות (כולל בארכיון). "
-                "אפשר לסמן אותה כסגורה.",
+                f"אי אפשר למחוק את התוכנית, כי רשומות בה {expenses} הוצאות פעילות. "
+                "אפשר להעביר אותן לארכיון ואז למחוק, או לסמן את התוכנית כסגורה.",
                 details={"program_id": str(program_id)},
             )
+        await self._session.execute(
+            delete(MarketingExpenseModel).where(MarketingExpenseModel.program_id == program_id)
+        )
         # Leads and deals are business records: they stay, just without a
         # program (and without the program's campaigns).
         campaign_ids = select(CampaignModel.id).where(CampaignModel.program_id == program_id)
