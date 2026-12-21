@@ -106,6 +106,12 @@ class Settings(BaseSettings):
     # screen and API without a code change (e.g. as a quick rollback).
     growth_enabled: bool = True
 
+    # Task/event reminder emails + the daily review email. Off by default
+    # (owner request 2026-12-21): internal dashboard notifications still
+    # fire; only the email mirror is silenced. REMINDER_EMAILS_ENABLED=true
+    # re-enables without a code change.
+    reminder_emails_enabled: bool = False
+
     @field_validator("google_oauth_scopes")
     @classmethod
     def _normalize_scopes(cls, v: str) -> str:
