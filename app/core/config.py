@@ -71,6 +71,20 @@ class Settings(BaseSettings):
     # substitutes for a session JWT.
     scheduler_shared_secret: str = ""
 
+    # Service-to-service token for the IDEA Sites agency hub backend.
+    # Empty (the default) disables service authentication entirely — it
+    # never falls open. In production this is injected from Secret Manager
+    # (idea-os-sites-service-token); the same value is configured only in
+    # the Sites backend, never in browser/client code. Rotate by adding a
+    # new secret version and updating both sides.
+    sites_service_token: str = ""
+
+    # Ed25519 public key (base64, raw 32 bytes) of the marketing-plan
+    # pusher that syncs scheduled publications from the IDEA content
+    # space. Public by design — the private key stays with the pusher.
+    # Empty disables the sync endpoint (fails closed).
+    marketing_sync_public_key: str = "064NUiY/OxBYG5ywD04QaE23OOtRQYN8cJN4xnlYMHY="
+
     # WhatsApp Business Platform (Meta Cloud API). Empty by default — the
     # webhook/agent simply don't do anything until these are configured.
     whatsapp_access_token: str = ""
