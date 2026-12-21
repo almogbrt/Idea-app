@@ -78,7 +78,7 @@ def create_app() -> FastAPI:
     app.add_middleware(RequestContextMiddleware)
     register_exception_handlers(app)
 
-    app.include_router(sites_bridge_router.router, prefix="/api/v1")
+    app.include_router(sites_bridge_router.router)
     app.include_router(health_router.router, prefix="/api/v1")
     app.include_router(auth_router.router, prefix="/api/v1")
     app.include_router(chat_router.router, prefix="/api/v1")
