@@ -2,10 +2,13 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from app.domain.entities import (
+    ClientEngagement,
+    ClientStatus,
     NotificationKind,
     ProjectType,
     TaskCategory,
@@ -24,6 +27,8 @@ class ClientView(BaseModel):
     notes: str | None = None
     has_logo: bool = False
     trello_ref: str | None = None
+    status: ClientStatus = ClientStatus.ACTIVE
+    engagement: ClientEngagement | None = None
 
 
 class ClientAttachmentView(BaseModel):
@@ -46,6 +51,9 @@ class UpdateClientRequest(BaseModel):
     trello_ref: str | None = Field(
         default=None, max_length=128, pattern=r"^$|^(card|list):[0-9a-f]{24}$"
     )
+    status: ClientStatus | None = None
+    # "mentoring" / "project"; "" clears it.
+    engagement: Literal["mentoring", "project", ""] | None = None
 
 
 class ProjectView(BaseModel):

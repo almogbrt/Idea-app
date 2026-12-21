@@ -143,6 +143,8 @@ class ClientModel(Base):
     notes: Mapped[str | None] = mapped_column(nullable=True)
     logo_file_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     trello_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), server_default="active")
+    engagement: Mapped[str | None] = mapped_column(String(16), nullable=True)
 
 
 class ClientAttachmentModel(Base):

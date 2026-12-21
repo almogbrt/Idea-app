@@ -4077,3 +4077,71 @@ body[data-app-mode="focus"] .page-tabs {
   background: var(--bg-secondary);
   outline: none;
 }
+
+/* --- Client status (stage 2) ------------------------------------------- */
+.client-status-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 2px 0 var(--space-xs);
+}
+
+.client-status-chip {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.client-status-chip--active {
+  background: #E3F0E6;
+  color: #1F5E3A;
+}
+
+.client-status-chip--paused {
+  background: #FBEFD9;
+  color: #6E4A00;
+}
+
+.client-status-chip--done {
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  border-color: var(--border-color);
+}
+
+.client-status-chip--engagement {
+  background: var(--purple-bg);
+  color: var(--purple);
+}
+
+.clients-filter {
+  display: flex;
+  gap: var(--space-xs);
+  margin-inline-start: auto;
+  margin-inline-end: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.clients-filter-btn {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.clients-filter-btn[aria-pressed="true"] {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: #fff;
+}
+
+.client-card-wrap[hidden] {
+  display: none !important;
+}
