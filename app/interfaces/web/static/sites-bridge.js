@@ -23,9 +23,11 @@
     ["PATCH", new RegExp(`^/clients/${UUID}$`)],
     ["PATCH", new RegExp(`^/projects/${UUID}/(?:type|client)$`)],
   ];
+  WRITES.push(["UPLOAD", new RegExp(`^/clients/${UUID}/attachments$`)]);
+  WRITES.push(["DOWNLOAD", new RegExp(`^/clients/${UUID}/attachments/${UUID}$`)]);
   WRITES.push(["PATCH", new RegExp(`^/trello/cards/${ID}$`)]);
   WRITES.push(["PATCH", new RegExp(`^/trello/cards/${ID}/items/${ID}$`)]);
-  const QUERY = new Set(["time_min", "time_max", "limit", "today", "program_id", "status"]);
+  const QUERY = new Set(["time_min", "time_max", "limit", "today", "program_id", "status", "max_results"]);
   let ready = false;
   let disconnected = false;
   let session = "";
@@ -40,7 +42,7 @@
     if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) {
       return false;
     }
-    if (path.includes("%") || path.includes("\\") || path.includes("#")) return false;
+    if (path.split("?", 1)[0].includes("%") || path.includes("\\") || path.includes("#")) return false;
     const url = new URL(path, window.location.origin);
     if (url.origin !== window.location.origin) return false;
     if ([...url.searchParams.keys()].some((key) => !QUERY.has(key))) return false;
@@ -100,33 +102,44 @@
       reply(peer, { id, ok: false, status: 409, error: "יש להמתין לסיום הפעולה הקודמת." });
       return;
     }
+    if (method === "UPLOAD" && (!(body?.file instanceof Blob)
+        || body.file.size > 20 * 1024 * 1024)) {
+      reply(peer, { id, ok: false, status: 413, error: "יש לבחור קובץ עד 20MB." });
+      return;
+    }
     let encoded;
-    try { encoded = body === undefined ? undefined : JSON.stringify(body); }
+    try { encoded = body === undefined ? undefined : (method === "UPLOAD" ? undefined : JSON.stringify(body)); }
     catch { return; }
     if (encoded && new TextEncoder().encode(encoded).length > MAX_BYTES) {
       reply(peer, { id, ok: false, status: 413, error: "הבקשה גדולה מדי." });
       return;
     }
     const pending = { id, ok: false, status: 409, error: "פעולה זו כבר נשלחה; אין לשלוח שוב." };
-    receipts.set(id, pending); // Before fetch: an uncertain write is never blindly replayed.
-    if (method !== "GET") writing = true;
+    if (method !== "GET" && method !== "DOWNLOAD") receipts.set(id, pending); // Before fetch: an uncertain write is never blindly replayed.
+    if (method !== "GET" && method !== "DOWNLOAD") writing = true;
     try {
+      let payload = encoded;
+      if (method === "UPLOAD") {
+        payload = new FormData();
+        payload.append("file", body.file, body.file.name || "attachment");
+      }
       const response = await fetch(`/api/v1${path}`, {
-        method, credentials: "same-origin", cache: "no-store", redirect: "error",
-        headers: { "Content-Type": "application/json" },
-        body: method === "GET" ? undefined : encoded,
+        method: method === "UPLOAD" ? "POST" : method === "DOWNLOAD" ? "GET" : method, credentials: "same-origin", cache: "no-store", redirect: "error",
+        headers: method === "UPLOAD" ? {} : { "Content-Type": "application/json" },
+        body: method === "GET" || method === "DOWNLOAD" ? undefined : payload,
       });
-      const content = response.status === 204 ? null : await response.json();
+      const content = response.status === 204 ? null
+        : method === "DOWNLOAD" && response.ok ? await response.blob() : await response.json();
       const result = response.ok
         ? { id, ok: true, status: response.status, data: content }
         : { id, ok: false, status: response.status, error: "הפעולה לא הושלמה במערכת המקור." };
       if (response.status === 401) { ready = false; signin.hidden = false; }
-      receipts.set(id, result);
+      if (method !== "GET" && method !== "DOWNLOAD") receipts.set(id, result);
       reply(peer, result);
     } catch {
       const result = { id, ok: false, status: 502,
         error: "לא ניתן לאמת אם הפעולה הושלמה. בדוק את מערכת המקור לפני ניסיון נוסף." };
-      receipts.set(id, result);
+      if (method !== "GET" && method !== "DOWNLOAD") receipts.set(id, result);
       reply(peer, result);
     } finally { writing = false; }
   });
