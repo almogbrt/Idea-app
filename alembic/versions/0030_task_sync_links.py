@@ -1,7 +1,7 @@
 """task_sync_links table for signed tasks-sync endpoint.
 
-Revision ID: 0030_task_sync_links
-Revises: 0029_marketing_plan_snapshots
+Revision ID: 0030
+Revises: 0029
 """
 
 from collections.abc import Sequence
@@ -10,8 +10,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision: str = "0030_task_sync_links"
-down_revision: str | None = "0029_marketing_plan_snapshots"
+revision: str = "0030"
+down_revision: str | None = "0029"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
