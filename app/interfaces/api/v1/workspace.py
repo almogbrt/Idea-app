@@ -523,7 +523,7 @@ async def delete_task(
 ) -> None:
     existing = await scope.manage_tasks.get_or_raise(task_id)
     _ensure_task_owned_by(existing, user)
-    await scope.manage_tasks.delete(task_id)
+    await scope.manage_tasks.delete(task_id); await _delete_linked_trello_card(scope, existing)
 
 
 def _thought_view(thought: Thought) -> ThoughtView:
@@ -604,3 +604,18 @@ async def mark_all_notifications_read(
     scope: RequestScopedServices = Depends(get_request_scope),
 ) -> None:
     await scope.manage_notifications.mark_all_read(user.id)
+
+
+async def _delete_linked_trello_card(scope: RequestScopedServices, task: Task) -> None:
+    """Best-effort: delete the task's linked Trello card, if any.
+
+    Never raises — a Trello failure must not block deleting the task
+    itself (the failure is logged inside delete_linked_card).
+    """
+    trello_tasks = getattr(scope, "trello_tasks", None)
+    if trello_tasks is None:
+        return
+    try:
+        await trello_tasks.delete_linked_card(task)
+    except Exception:
+        pass
