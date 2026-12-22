@@ -63,3 +63,19 @@ class TrelloTasksUseCase:
         except ExternalServiceError:
             logger.warning("trello.complete_card_failed", task_id=str(task.id))
             return False
+
+    async def delete_linked_card(self, task: Task) -> bool:
+        if not task.trello_card_id:
+            return False
+        try:
+            if await self._trello.delete_card(task.trello_card_id):
+                return True
+        except Exception as exc:
+            if "(404)" in str(exc):
+                return True
+            logger.warning("trello.delete_card_failed", task_id=str(task.id), error=str(exc))
+        try:
+            return await self._trello.archive_card(task.trello_card_id)
+        except Exception as exc:
+            logger.warning("trello.archive_card_fallback_failed", task_id=str(task.id), error=str(exc))
+            return False
