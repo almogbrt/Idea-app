@@ -2878,7 +2878,7 @@ body[data-app-mode="focus"] .page-tabs {
   color: var(--text-secondary);
 }
 
-.home-day-row {
+#home-today-tasks-body .home-day-row{grid-template-columns:44px minmax(0,1fr) auto} #home-today-tasks-body .home-day-text{min-width:0;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere} .home-day-task-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end} .home-day-task-btn{min-height:40px;padding:8px 12px;border-radius:999px;border:1px solid var(--border);background:#fff;color:var(--text);font:inherit;font-size:13px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer} .home-day-task-btn:disabled{opacity:.55;cursor:default} .home-day-task-done{background:var(--status-success);border-color:var(--status-success);color:#fff} .home-day-task-delete{color:var(--status-danger);border-color:var(--status-danger)} @media(max-width:640px){#home-today-tasks-body .home-day-row{grid-template-columns:44px minmax(0,1fr)} #home-today-tasks-body .home-day-task-actions{grid-column:2;justify-content:flex-start}} .home-day-row {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -3669,7 +3669,7 @@ body[data-app-mode="focus"] .page-tabs {
   gap: 0;
 }
 
-.home-day-row {
+#home-today-tasks-body .home-day-row{grid-template-columns:44px minmax(0,1fr) auto} #home-today-tasks-body .home-day-text{min-width:0;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere} .home-day-task-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end} .home-day-task-btn{min-height:40px;padding:8px 12px;border-radius:999px;border:1px solid var(--border);background:#fff;color:var(--text);font:inherit;font-size:13px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer} .home-day-task-btn:disabled{opacity:.55;cursor:default} .home-day-task-done{background:var(--status-success);border-color:var(--status-success);color:#fff} .home-day-task-delete{color:var(--status-danger);border-color:var(--status-danger)} @media(max-width:640px){#home-today-tasks-body .home-day-row{grid-template-columns:44px minmax(0,1fr)} #home-today-tasks-body .home-day-task-actions{grid-column:2;justify-content:flex-start}} .home-day-row {
   padding: 10px 0;
 }
 
