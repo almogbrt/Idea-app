@@ -82,9 +82,9 @@ def _setup(app_env, monkeypatch):
             await conn.run_sync(lambda c: Base.metadata.create_all(c, tables=tables))
         maker = async_sessionmaker(engine, expire_on_commit=False)
         async with maker() as session:
-            session.add(UserModel(id=uuid.uuid4(), email=OWNER, name="Owner"))
+            session.add(UserModel(id=uuid.uuid4(), google_sub="owner-sub", email=OWNER, name="Owner"))
             session.add(
-                UserModel(id=uuid.uuid4(), email="other@example.com", name="Other")
+                UserModel(id=uuid.uuid4(), google_sub="other-sub", email="other@example.com", name="Other")
             )
             await session.commit()
         return maker
