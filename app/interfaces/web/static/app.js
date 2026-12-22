@@ -2693,7 +2693,7 @@ async function loadGoals() {
 }
 
 function renderGoalsList() {
-  els.myDayGoalsList.innerHTML = "";
+  if (!els.myDayGoalsList) return;
   for (const goal of myDayGoalsCache) {
     const row = document.createElement("div");
     row.className = "my-day-goal-row";
@@ -2718,7 +2718,7 @@ function renderGoalsList() {
   }
 }
 
-els.myDayGoalAdd.addEventListener("click", async () => {
+els.myDayGoalAdd?.addEventListener("click", async () => {
   const name = els.myDayGoalInput.value.trim();
   if (!name) return;
   try {
@@ -2883,29 +2883,8 @@ async function saveDailyTaskSelection() {
   });
 }
 
-els.myDayLockBtn.addEventListener("click", async () => {
-  try {
-    await saveDailyTaskSelection();
-    const locked = await apiFetch("/my-day/plan/today/lock", { method: "POST" });
-    await loadTasks(); // picks were just saved server-side — refresh the stale local cache
-    renderMyDayPlanView(locked);
-  } catch (err) {
-    alert(err.message);
-  }
-});
 
-function renderMyDayPlanView(plan) {
-  myDayPlanCache = plan;
-  if (plan.is_locked) {
-    els.myDayPickerSection.hidden = true;
-    els.myDayLockedSection.hidden = false;
-    renderLockedTasks(plan);
-  } else {
-    els.myDayPickerSection.hidden = false;
-    els.myDayLockedSection.hidden = true;
-    renderDailyTaskPicker(plan);
-  }
-}
+function renderMyDayPlanView(plan) { myDayPlanCache = plan; els.myDayPickerSection.hidden = false; renderDailyTaskPicker(plan); }
 
 function renderLockedTasks(plan) {
   els.myDayLockedTasks.innerHTML = "";
