@@ -181,7 +181,14 @@ async def quick_capture_task(
     user: User = Depends(get_current_user),
     scope: RequestScopedServices = Depends(get_request_scope),
 ) -> TaskView:
-    task = await scope.manage_tasks.quick_capture(user.id, body.title)
+    task = None
+    try:
+        # Quick-add lands on the Trello board so it shows there and in the picker.
+        task = await scope.trello_tasks.create_card_task(user.id, body.title)
+    except Exception:  # noqa: BLE001 - fall back to an internal task
+        task = None
+    if task is None:
+        task = await scope.manage_tasks.quick_capture(user.id, body.title)
     return _task_view(task)
 
 

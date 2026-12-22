@@ -124,7 +124,7 @@
     const tasks = (state.myDay && state.myDay.tasks) || [];
     const byId = new Map(tasks.map((task) => [task.id, task]));
     const picks = [{ id: plan.main_task_id, label: "מרכזית" }]
-      .concat((plan.secondary_task_ids || []).map((id) => ({ id, label: "נוספת" })))
+      .concat([plan.secondary_task_id_1, plan.secondary_task_id_2].filter(Boolean).map((id) => ({ id, label: "נוספת" })))
       .filter((pick) => pick.id && byId.has(pick.id));
     body.replaceChildren();
     if (!picks.length) {

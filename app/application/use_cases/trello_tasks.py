@@ -24,6 +24,22 @@ class TrelloTasksUseCase:
         self._tasks = task_repository
         self._trello = trello
 
+    async def create_card_task(self, user_id: uuid.UUID, title: str, due_at=None) -> Task | None:
+        """Quick-add: create the card on the board (TO-DO list when present)
+        so it shows on the board and in the My Day picker, linked to a task."""
+        board = await self._trello.get_board()
+        if board is None or not board.lists:
+            return None
+        target = next(
+            (lst for lst in board.lists if lst.name.strip().lower() in {"to-do", "todo", "to do"}),
+            board.lists[0],
+        )
+        card = await self._trello.create_card(target.id, title)
+        task = await self.ensure_task_for_card(user_id, card.id)
+        if due_at is not None and task.due_at != due_at:
+            task = await self._tasks.sync_from_trello(task.id, card.name, due_at)
+        return task
+
     async def ensure_task_for_card(self, user_id: uuid.UUID, card_id: str) -> Task:
         card = await self._trello.get_card(card_id)
         if card is None:
