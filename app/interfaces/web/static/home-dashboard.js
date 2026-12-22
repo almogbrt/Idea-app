@@ -128,7 +128,7 @@
       .filter((pick) => { const task = pick.id && byId.get(pick.id); return task && task.status !== "done"; });
     body.replaceChildren();
     tasks.forEach((task) => { if (task && task.status !== "done" && !task.start_at && !task.due_at && !picks.some((pick) => pick.id === task.id)) picks.push({ id: task.id, label: "מהירה" }); }); const jerusalemDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }); const todayKey = jerusalemDay.format(new Date()); tasks.filter((task) => task && task.status !== "done" && task.due_at && !picks.some((pick) => pick.id === task.id)).map((task) => { const rawDue = String(task.due_at).trim(); const due = /^\d{4}-\d{2}-\d{2}$/.test(rawDue) ? null : new Date(rawDue); return { task, dueKey: due === null ? rawDue : (Number.isNaN(due.getTime()) ? "" : jerusalemDay.format(due)) }; }).filter(({ dueKey }) => dueKey && dueKey <= todayKey).sort((a, b) => a.dueKey.localeCompare(b.dueKey)).forEach(({ task, dueKey }) => { if (!picks.some((pick) => pick.id === task.id)) picks.push({ id: task.id, label: dueKey < todayKey ? `באיחור ${dueKey.slice(8, 10)}.${dueKey.slice(5, 7)}` : "להיום" }); }); if (!picks.length) {
-      body.append(empty("אין משימות להיום — בחרו בהיום שלי"));
+      body.append(empty("אין משימות להיום"));
       return;
     }
     picks.forEach((pick) => {
@@ -140,10 +140,8 @@
     });
   }
 
-  document.addEventListener("idea:my-day", (e) => {
-    state.myDay = e.detail;
-    renderTodayTasks();
-  });
+  function renderUpcomingTasks() { const body = document.getElementById("home-today-tasks-body"); if (!body || !state.myDay) return; const plan = state.myDay.plan || {}; const picked = new Set([plan.main_task_id, plan.secondary_task_id_1, plan.secondary_task_id_2].filter(Boolean)); const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }); const todayKey = fmt.format(new Date()); const limitDate = new Date(todayKey + "T12:00:00Z"); limitDate.setUTCDate(limitDate.getUTCDate() + 4); const limitKey = limitDate.toISOString().slice(0, 10); const upcoming = (state.myDay.tasks || []).filter((task) => { if (!task || task.status === "done" || !task.due_at || picked.has(task.id)) return false; const dueKey = fmt.format(new Date(task.due_at)); task._dueKey = dueKey; return dueKey > todayKey && dueKey <= limitKey; }).sort((a, b) => (a._dueKey < b._dueKey ? -1 : a._dueKey > b._dueKey ? 1 : 0)); if (!upcoming.length) return; if (body.textContent.includes("אין משימות להיום")) body.replaceChildren(); const heading = el("div", "home-card-sub", "בקרוב"); body.append(heading); upcoming.forEach((task) => { const row = el("div", "home-day-row home-day-upcoming-row"); const parts = task._dueKey.split("-"); row.append(el("span", "home-day-time", parts[2] + "." + parts[1])); row.append(el("span", "home-day-text", task.title || "משימה ללא שם")); const doneBtn = el("button", "home-day-task-btn home-day-task-done", "✓ בוצע"); doneBtn.type = "button"; doneBtn.addEventListener("click", async () => { doneBtn.disabled = true; try { await homeTaskRequest(task, "PATCH"); row.remove(); if (!body.querySelector(".home-day-upcoming-row")) heading.remove(); } catch (err) { doneBtn.disabled = false; } }); const delBtn = el("button", "home-day-task-btn home-day-task-delete", "מחיקה"); delBtn.type = "button"; delBtn.addEventListener("click", async () => { delBtn.disabled = true; try { await homeTaskRequest(task, "DELETE"); row.remove(); if (!body.querySelector(".home-day-upcoming-row")) heading.remove(); } catch (err) { delBtn.disabled = false; } }); row.append(doneBtn, delBtn); body.append(row); }); } document.addEventListener("idea:my-day", (e) => {
+    document.addEventListener("idea:my-day", (e) => { state.myDay = e.detail; renderTodayTasks(); renderUpcomingTasks(); });
   document.addEventListener("idea:daily", (e) => {
     state.daily = e.detail;
     renderFinance();
