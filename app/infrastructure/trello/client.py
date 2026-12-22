@@ -367,3 +367,12 @@ class TrelloClient(TrelloPort):
             )
             raise ExternalServiceError(f"Trello API error ({response.status_code})")
         return response.json()
+    async def delete_card(self, card_id: str) -> bool:
+        await self._ensure_credentials()
+        if not self.configured:
+            return False
+        async with httpx.AsyncClient(base_url=self._base_url, timeout=_TIMEOUT_SECONDS) as http:
+            await self._request(http, "DELETE", f"/cards/{card_id}", {})
+            return True
+
+    
