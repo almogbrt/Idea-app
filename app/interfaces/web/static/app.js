@@ -2902,7 +2902,7 @@ async function saveDailyTaskSelection() {
 }
 
 
-function renderMyDayPlanView(plan) { myDayPlanCache = plan; els.myDayPickerSection.hidden = false; renderDailyTaskPicker(plan); }
+function renderMyDayPlanView(plan) { myDayPlanCache = plan; }
 
 function renderLockedTasks(plan) {
   els.myDayLockedTasks.innerHTML = "";
@@ -3174,7 +3174,7 @@ async function autoStartLockedMainTaskOnLoad() {
   }
 }
 
-els.myDaySummaryBtn.addEventListener("click", async () => {
+els.myDaySummaryBtn?.addEventListener("click", async () => {
   try {
     const summary = await apiFetch("/my-day/plan/today/summary");
     renderMyDaySummary(summary);
