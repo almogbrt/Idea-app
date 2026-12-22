@@ -185,7 +185,7 @@
   }
 
   function renderUrgent() {
-    const body = $("home-urgent-body");
+    const body = $("home-urgent-body"); if (!body) return;
     if (!state.board) {
       body.replaceChildren(empty("טרלו לא מחובר או לא זמין כרגע."));
       return;
