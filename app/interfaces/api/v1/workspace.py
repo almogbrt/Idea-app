@@ -23,7 +23,8 @@ from app.domain.entities import (
     Notification,
     Project,
     ProjectSummary,
-    Task,
+Task,
+    TaskStatus,
     Thought,
     User,
 )
@@ -453,6 +454,8 @@ async def update_task_status(
     existing = await scope.manage_tasks.get_or_raise(task_id)
     _ensure_task_owned_by(existing, user)
     updated = await scope.manage_tasks.update_status(task_id, body.status)
+    if existing.status != TaskStatus.DONE and updated.status == TaskStatus.DONE:
+        await _complete_linked_trello_card(scope, updated)
     return _task_view(updated)
 
 
@@ -604,6 +607,22 @@ async def mark_all_notifications_read(
     scope: RequestScopedServices = Depends(get_request_scope),
 ) -> None:
     await scope.manage_notifications.mark_all_read(user.id)
+
+
+async def _complete_linked_trello_card(scope: RequestScopedServices, task: Task) -> None:
+    """Best-effort: mark the task's linked Trello card complete, if any.
+
+    Never raises -- a Trello failure must not block marking the task done
+    itself (the failure is logged inside complete_linked_card). Unlinked
+    tasks are a no-op inside complete_linked_card.
+    """
+    trello_tasks = getattr(scope, "trello_tasks", None)
+    if trello_tasks is None:
+        return
+    try:
+        await trello_tasks.complete_linked_card(task)
+    except Exception:
+        pass
 
 
 async def _delete_linked_trello_card(scope: RequestScopedServices, task: Task) -> None:
