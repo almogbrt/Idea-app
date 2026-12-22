@@ -75,3 +75,8 @@ class TrelloPort(ABC):
     ) -> bool:
         """Update an existing item; never delete it."""
         return False
+
+    async def delete_card(self, card_id: str) -> bool:
+        """Permanently deletes the card. Returns False when Trello isn't
+        configured or deletion is unsupported (caller may archive instead)."""
+        return False
