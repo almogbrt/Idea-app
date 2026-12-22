@@ -146,10 +146,10 @@ async def _apply_status(trello, manage, owner_id, task, status):
     new_status = TaskStatus(status)
     if new_status == TaskStatus.DONE and task.trello_card_id:
         try:
-            await trello.complete_linked_card(owner_id, task.id)
+            await trello.complete_linked_card(task)
         except Exception:
             logger.exception("tasks-sync: Trello complete failed")
-    return await manage.update_status(owner_id, task.id, new_status)
+    return await manage.update_status(task.id, new_status)
 
 
 @router.get("")
@@ -223,7 +223,9 @@ async def _resolve(repo, session, owner_id, item):
     idea_id = item.idea_os_id or (link.idea_os_id if link else None)
     if idea_id is None:
         return None, link
-    task = await repo.get_by_id_for_user(idea_id, owner_id)
+    task = await repo.get(idea_id)
+    if task is not None and task.user_id != owner_id:
+        task = None
     return task, link
 
 
@@ -233,10 +235,10 @@ async def _apply_one(session, repo, manage, trello, owner_id, item):
         if task is not None:
             if task.trello_card_id:
                 try:
-                    await trello.delete_linked_card(owner_id, task.id)
+                    await trello.delete_linked_card(task)
                 except Exception:
                     logger.exception("tasks-sync: Trello delete failed")
-            await manage.delete(owner_id, task.id)
+            await manage.delete(task.id)
             await _upsert_link(session, task, item.space_task_id, deleted=True)
             idea_id = str(task.id)
         elif link is not None:
@@ -270,7 +272,6 @@ async def _apply_one(session, repo, manage, trello, owner_id, item):
             task = await manage.quick_capture(owner_id, item.title.strip())
     fields = item.model_fields_set
     task = await manage.update_details(
-        owner_id,
         task.id,
         title=item.title.strip() if item.title else task.title,
         due_at=item.due_at if "due_at" in fields else task.due_at,
@@ -282,7 +283,7 @@ async def _apply_one(session, repo, manage, trello, owner_id, item):
     )
     await _set_importance(session, task.id, item.importance)
     task = await _apply_status(trello, manage, owner_id, task, item.status)
-    task = await repo.get_by_id_for_user(task.id, owner_id) or task
+    task = await repo.get(task.id) or task
     await _upsert_link(session, task, item.space_task_id)
     return {
         "space_task_id": item.space_task_id,
