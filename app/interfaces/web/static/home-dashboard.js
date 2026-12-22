@@ -117,7 +117,7 @@
     if (!kpis.length) message.textContent = "גיליון התזרים לא מוגדר או לא זמין כרגע.";
   }
 
-  function renderTodayTasks() {
+  async function homeTaskRequest(task, method) {     const headers = { "Content-Type": "application/json" };     const token = sessionStorage.getItem("idea_api_token");     if (token) headers["X-Idea-Api-Token"] = token;     const path = method === "DELETE" ? `/tasks/${encodeURIComponent(task.id)}` : `/tasks/${encodeURIComponent(task.id)}/status`;     const response = await fetch(path, {       method,       headers,       body: method === "DELETE" ? undefined : JSON.stringify({ status: "done" }),     });     if (!response.ok) throw new Error("home task request failed");   }    function setHomeTaskButtonsDisabled(buttons, disabled) {     buttons.forEach((button) => { button.disabled = disabled; });   }    async function completeHomeTask(task, buttons) {     setHomeTaskButtonsDisabled(buttons, true);     try {       await homeTaskRequest(task, "PATCH");       task.status = "done";       renderTodayTasks();     } catch (error) {       setHomeTaskButtonsDisabled(buttons, false);       window.alert("לא הצלחנו לסמן את המשימה כבוצעה. נסו שוב.");     }   }    async function deleteHomeTask(task, buttons) {     if (!window.confirm(`למחוק את המשימה "${task.title || "משימה ללא שם"}"?`)) return;     setHomeTaskButtonsDisabled(buttons, true);     try {       await homeTaskRequest(task, "DELETE");       if (state.myDay) {         state.myDay.tasks = (state.myDay.tasks || []).filter((item) => item.id !== task.id);         const plan = state.myDay.plan || {};         ["main_task_id", "secondary_task_id_1", "secondary_task_id_2"].forEach((key) => {           if (plan[key] === task.id) plan[key] = null;         });       }       renderTodayTasks();     } catch (error) {       setHomeTaskButtonsDisabled(buttons, false);       window.alert("לא הצלחנו למחוק את המשימה. נסו שוב.");     }   }    function renderTodayTasks() {
     const body = document.getElementById("home-today-tasks-body");
     if (!body || state.myDay === undefined) return;
     const plan = (state.myDay && state.myDay.plan) || {};
@@ -135,7 +135,7 @@
       const task = byId.get(pick.id);
       const row = el("div", "home-day-row");
       row.append(el("span", "home-day-time", task.status === "done" ? "✓" : pick.label));
-      row.append(el("span", "home-day-text", task.title || "משימה ללא שם"));
+      row.append(el("span", "home-day-text", task.title || "משימה ללא שם")); const actions = el("div", "home-day-task-actions"); const doneBtn = el("button", "home-day-task-btn home-day-task-done", "✓ בוצע"); doneBtn.type = "button"; doneBtn.disabled = task.status === "done"; doneBtn.setAttribute("aria-label", `סמן כבוצע: ${task.title || "משימה ללא שם"}`); const deleteBtn = el("button", "home-day-task-btn home-day-task-delete", "מחיקה"); deleteBtn.type = "button"; deleteBtn.setAttribute("aria-label", `מחק משימה: ${task.title || "משימה ללא שם"}`); const buttons = [doneBtn, deleteBtn]; doneBtn.addEventListener("click", () => completeHomeTask(task, buttons)); deleteBtn.addEventListener("click", () => deleteHomeTask(task, buttons)); actions.append(doneBtn, deleteBtn); row.append(actions);
       body.append(row);
     });
   }
