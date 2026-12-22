@@ -125,9 +125,9 @@
     const byId = new Map(tasks.map((task) => [task.id, task]));
     const picks = [{ id: plan.main_task_id, label: "מרכזית" }]
       .concat([plan.secondary_task_id_1, plan.secondary_task_id_2].filter(Boolean).map((id) => ({ id, label: "נוספת" })))
-      .filter((pick) => pick.id && byId.has(pick.id));
+      .filter((pick) => { const task = pick.id && byId.get(pick.id); return task && task.status !== "done"; });
     body.replaceChildren();
-    tasks.forEach((task) => { if (task && task.status !== "done" && !task.start_at && !task.due_at && !picks.some((pick) => pick.id === task.id)) picks.push({ id: task.id, label: "מהירה" }); }); if (!picks.length) {
+    tasks.forEach((task) => { if (task && task.status !== "done" && !task.start_at && !task.due_at && !picks.some((pick) => pick.id === task.id)) picks.push({ id: task.id, label: "מהירה" }); }); const jerusalemDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }); const todayKey = jerusalemDay.format(new Date()); tasks.filter((task) => task && task.status !== "done" && task.due_at && !picks.some((pick) => pick.id === task.id)).map((task) => { const rawDue = String(task.due_at).trim(); const due = /^\d{4}-\d{2}-\d{2}$/.test(rawDue) ? null : new Date(rawDue); return { task, dueKey: due === null ? rawDue : (Number.isNaN(due.getTime()) ? "" : jerusalemDay.format(due)) }; }).filter(({ dueKey }) => dueKey && dueKey <= todayKey).sort((a, b) => a.dueKey.localeCompare(b.dueKey)).forEach(({ task, dueKey }) => { if (!picks.some((pick) => pick.id === task.id)) picks.push({ id: task.id, label: dueKey < todayKey ? `באיחור ${dueKey.slice(8, 10)}.${dueKey.slice(5, 7)}` : "להיום" }); }); if (!picks.length) {
       body.append(empty("אין משימות להיום — בחרו בהיום שלי"));
       return;
     }
