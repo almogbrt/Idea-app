@@ -1184,6 +1184,24 @@ function buildTaskCard(task, clientNameById) {
     loadDashboardSummary();
   });
   top.appendChild(deleteBtn);
+  const doneBtn = document.createElement("button");
+  doneBtn.type = "button";
+  doneBtn.className = "btn btn--ghost btn--small task-done-btn";
+  doneBtn.style.marginInlineStart = "auto";
+  doneBtn.textContent = task.status === "done" ? "↩ פתח מחדש" : "✓ בוצע";
+  doneBtn.title = task.status === "done" ? "פתיחה מחדש של המשימה" : "סימון המשימה כבוצעה";
+  doneBtn.addEventListener("click", async (event) => {
+    event.stopPropagation();
+    await apiFetch(`/tasks/${task.id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: task.status === "done" ? "open" : "done" }),
+    });
+    loadTasks();
+    loadDashboardSummary();
+  });
+  deleteBtn.textContent = "הסרה";
+  deleteBtn.className = "btn btn--ghost btn--small task-remove-btn";
+  top.insertBefore(doneBtn, deleteBtn);
   card.appendChild(top);
 
   const title = document.createElement("span");
