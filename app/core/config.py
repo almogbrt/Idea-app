@@ -83,6 +83,9 @@ class Settings(BaseSettings):
     # pusher that syncs scheduled publications from the IDEA content
     # space. Public by design — the private key stays with the pusher.
     # Empty disables the sync endpoint (fails closed).
+    # Separate Ed25519 keypair for tasks-sync (TASKS_SYNC_PUBLIC_KEY).
+    # Empty disables /internal/tasks-sync (fails closed).
+    tasks_sync_public_key: str = ""
     marketing_sync_public_key: str = "064NUiY/OxBYG5ywD04QaE23OOtRQYN8cJN4xnlYMHY="
 
     # WhatsApp Business Platform (Meta Cloud API). Empty by default — the
