@@ -734,6 +734,31 @@ class MarketingPlanSnapshotModel(Base):
     )
 
 
+class TaskSyncLinkModel(Base):
+    """Link between an IDEA OS task and a business-space task.
+
+    idea_os_id is a plain UUID (no FK) so a tombstone row (deleted_at set)
+    survives deletion of the task itself.
+    """
+
+    __tablename__ = "task_sync_links"
+    __table_args__ = (
+        Index("ix_task_sync_links_idea_os_id", "idea_os_id"),
+        Index("uq_task_sync_links_space_task_id", "space_task_id", unique=True),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    idea_os_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    space_task_id: Mapped[str] = mapped_column(String(255), nullable=False)
+    trello_card_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    last_synced_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(_TIMESTAMPTZ, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(_TIMESTAMPTZ, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        _TIMESTAMPTZ, server_default=func.now(), onupdate=func.now()
+    )
+
+
 class SitesRequestNonceModel(Base):
     __tablename__ = "sites_request_nonces"
     __table_args__ = (Index("ix_sites_request_nonces_expires_at", "expires_at"),)
