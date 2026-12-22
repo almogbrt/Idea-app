@@ -17,7 +17,7 @@ import json
 import logging
 import uuid
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -74,8 +74,8 @@ def _verify(request: Request, body: bytes) -> None:
     settings = get_settings()
     verify_signature(
         settings.tasks_sync_public_key,
-        request.headers.get("x-sync-timestamp"),
-        request.headers.get("x-sync-signature"),
+        request.headers.get("x-sync-timestamp", ""),
+        request.headers.get("x-sync-signature", ""),
         body,
     )
 
@@ -91,7 +91,7 @@ async def _owner_id(session: AsyncSession) -> uuid.UUID:
     return matches[0].id
 
 
-def _task_dict(task: Task, space_task_id: str | None) -> dict:
+def _task_dict(task: Task, space_task_id: str | None) -> dict[str, Any]:
     return {
         "id": str(task.id),
         "title": task.title,
@@ -99,26 +99,26 @@ def _task_dict(task: Task, space_task_id: str | None) -> dict:
         "due_at": task.due_at.isoformat() if task.due_at else None,
         "start_at": task.start_at.isoformat() if task.start_at else None,
         "client_id": str(task.client_id) if task.client_id else None,
-        "importance": task.importance.value,
+        "importance": task.importance.value if task.importance else None,
         "trello_card_id": task.trello_card_id,
         "updated_at": task.updated_at.isoformat() if task.updated_at else None,
         "space_task_id": space_task_id,
     }
 
 
-def _hash(payload: dict) -> str:
+def _hash(payload: dict[str, Any]) -> str:
     raw = json.dumps(payload, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
-async def _link(session: AsyncSession, space_task_id: str):
+async def _link(session: AsyncSession, space_task_id: str) -> TaskSyncLinkModel | None:
     stmt = select(TaskSyncLinkModel).where(
         TaskSyncLinkModel.space_task_id == space_task_id
     )
     return (await session.execute(stmt)).scalar_one_or_none()
 
 
-async def _upsert_link(session, task, space_task_id, deleted=False):
+async def _upsert_link(session: AsyncSession, task: Task, space_task_id: str, deleted: bool = False) -> TaskSyncLinkModel:
     link = await _link(session, space_task_id)
     if link is None:
         link = TaskSyncLinkModel(space_task_id=space_task_id)
@@ -131,7 +131,7 @@ async def _upsert_link(session, task, space_task_id, deleted=False):
     return link
 
 
-async def _set_importance(session, task_id, importance):
+async def _set_importance(session: AsyncSession, task_id: uuid.UUID, importance: str | None) -> None:
     if not importance:
         return
     model = await session.get(TaskModel, task_id)
@@ -140,7 +140,7 @@ async def _set_importance(session, task_id, importance):
         await session.flush()
 
 
-async def _apply_status(trello, manage, owner_id, task, status):
+async def _apply_status(trello: TrelloTasksUseCase, manage: ManageTasksUseCase, _owner_id: uuid.UUID, task: Task, status: str | None) -> Task:
     if status is None or TaskStatus(status) == task.status:
         return task
     new_status = TaskStatus(status)
@@ -156,7 +156,7 @@ async def _apply_status(trello, manage, owner_id, task, status):
 async def snapshot(
     request: Request,
     session: AsyncSession = Depends(get_db_session),
-):
+) -> dict[str, Any]:
     _verify(request, await request.body())
     owner_id = await _owner_id(session)
     manage = ManageTasksUseCase(SqlAlchemyTaskRepository(session))
@@ -192,7 +192,7 @@ async def apply_actions(
     request: Request,
     session: AsyncSession = Depends(get_db_session),
     trello: TrelloTasksUseCase = Depends(get_trello_tasks),
-):
+) -> dict[str, Any]:
     body = await request.body()
     _verify(request, body)
     payload = ApplyRequest.model_validate_json(body)
@@ -218,7 +218,7 @@ async def apply_actions(
     return {"results": results}
 
 
-async def _resolve(repo, session, owner_id, item):
+async def _resolve(repo: SqlAlchemyTaskRepository, session: AsyncSession, owner_id: uuid.UUID, item: SyncAction) -> tuple[Task | None, TaskSyncLinkModel | None]:
     link = await _link(session, item.space_task_id)
     idea_id = item.idea_os_id or (link.idea_os_id if link else None)
     if idea_id is None:
@@ -229,7 +229,7 @@ async def _resolve(repo, session, owner_id, item):
     return task, link
 
 
-async def _apply_one(session, repo, manage, trello, owner_id, item):
+async def _apply_one(session: AsyncSession, repo: SqlAlchemyTaskRepository, manage: ManageTasksUseCase, trello: TrelloTasksUseCase, owner_id: uuid.UUID, item: SyncAction) -> dict[str, Any]:
     task, link = await _resolve(repo, session, owner_id, item)
     if item.action == "delete":
         if task is not None:
