@@ -127,7 +127,7 @@
       .concat([plan.secondary_task_id_1, plan.secondary_task_id_2].filter(Boolean).map((id) => ({ id, label: "נוספת" })))
       .filter((pick) => pick.id && byId.has(pick.id));
     body.replaceChildren();
-    (data.tasks || []).forEach((task) => { if (task && task.status !== "done" && !task.start_at && !task.due_at && !picks.some((pick) => pick.id === task.id)) picks.push({ id: task.id, label: "מהירה" }); }); if (!picks.length) {
+    tasks.forEach((task) => { if (task && task.status !== "done" && !task.start_at && !task.due_at && !picks.some((pick) => pick.id === task.id)) picks.push({ id: task.id, label: "מהירה" }); }); if (!picks.length) {
       body.append(empty("אין משימות להיום — בחרו בהיום שלי"));
       return;
     }
