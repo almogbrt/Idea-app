@@ -223,7 +223,15 @@
           </div>
           <div id="home-day-body" class="home-card-body"><p class="home-card-empty">טוען…</p></div>
         </section>
-      {% if growth_enabled %}
+      <section id="home-today-tasks" class="home-card home-card--third" aria-labelledby="home-today-tasks-title">
+          <div class="home-card-head">
+            <svg class="home-card-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1.5 1.5L7 5"/><path d="m3 12 1.5 1.5L7 11"/><path d="m3 18 1.5 1.5L7 17"/></svg>
+            <h2 id="home-today-tasks-title">משימות היום</h2>
+            <button type="button" class="home-card-link" data-goto="my-day">להיום שלי</button>
+          </div>
+          <div id="home-today-tasks-body" class="home-card-body"><p class="home-card-empty">טוען…</p></div>
+        </section>
+        {% if growth_enabled %}
       <section id="growth-home" class="cash-panel home-card home-card--third" aria-live="polite" hidden>
         <div class="cash-panel-header home-card-head">
           <svg class="home-card-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>

@@ -3007,6 +3007,7 @@ els.urgentSwapSave.addEventListener("click", async () => {
     pendingUrgentTaskId = null;
     await loadTasks();
     renderMyDayPlanView(plan);
+    emitHome("my-day", { plan, tasks: currentTasks });
   } catch (err) {
     alert(err.message);
   }
@@ -3018,6 +3019,7 @@ async function refreshMyDay() {
   try {
     const plan = await apiFetch("/my-day/plan/today");
     renderMyDayPlanView(plan);
+    emitHome("my-day", { plan, tasks: currentTasks });
   } catch (err) {
     alert(err.message);
   }
@@ -3296,6 +3298,7 @@ try {
   setNavActive("home");
   await checkAuth();
   refreshWorkspace();
+  refreshMyDay();
   setInterval(tickTaskTimers, 1000);
   const resumedActiveSession = await checkForActiveFocusSessionOnLoad();
   if (!resumedActiveSession) {

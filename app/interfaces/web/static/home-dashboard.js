@@ -7,7 +7,7 @@
   const grid = $("home-grid");
   if (!grid) return;
 
-  const state = { daily: undefined, forecast: undefined, events: null, conflicts: [], keys: null, board: undefined };
+  const state = { daily: undefined, forecast: undefined, events: null, conflicts: [], keys: null, board: undefined, myDay: undefined };
   const HEALTH_ORDER = { red: 0, yellow: 1, green: 2 };
   const HEALTH_LABEL = { red: "באיחור", yellow: "יעד קרוב", green: "בשליטה" };
   const MAX_PROJECTS = 6;
@@ -117,6 +117,33 @@
     if (!kpis.length) message.textContent = "גיליון התזרים לא מוגדר או לא זמין כרגע.";
   }
 
+  function renderTodayTasks() {
+    const body = document.getElementById("home-today-tasks-body");
+    if (!body || state.myDay === undefined) return;
+    const plan = (state.myDay && state.myDay.plan) || {};
+    const tasks = (state.myDay && state.myDay.tasks) || [];
+    const byId = new Map(tasks.map((task) => [task.id, task]));
+    const picks = [{ id: plan.main_task_id, label: "מרכזית" }]
+      .concat((plan.secondary_task_ids || []).map((id) => ({ id, label: "נוספת" })))
+      .filter((pick) => pick.id && byId.has(pick.id));
+    body.replaceChildren();
+    if (!picks.length) {
+      body.append(empty("אין משימות להיום — בחרו בהיום שלי"));
+      return;
+    }
+    picks.forEach((pick) => {
+      const task = byId.get(pick.id);
+      const row = el("div", "home-day-row");
+      row.append(el("span", "home-day-time", task.status === "done" ? "✓" : pick.label));
+      row.append(el("span", "home-day-text", task.title || "משימה ללא שם"));
+      body.append(row);
+    });
+  }
+
+  document.addEventListener("idea:my-day", (e) => {
+    state.myDay = e.detail;
+    renderTodayTasks();
+  });
   document.addEventListener("idea:daily", (e) => {
     state.daily = e.detail;
     renderFinance();
