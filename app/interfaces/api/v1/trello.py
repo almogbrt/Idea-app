@@ -8,9 +8,9 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.core.container import Container
+from app.core.container import Container, RequestScopedServices
 from app.domain.entities import TrelloBoard, TrelloCard, User
-from app.interfaces.api.dependencies import get_container, get_current_user
+from app.interfaces.api.dependencies import get_container, get_current_user, get_request_scope
 from app.interfaces.api.schemas.trello import (
     TrelloBoardView,
     TrelloCardUpdateRequest,
@@ -86,7 +86,7 @@ async def get_status(
 
 @router.post("/tasks", status_code=201)
 async def add_task(
-    body: TrelloTaskRequest,
+    body: TrelloTaskRequest, scope: RequestScopedServices = Depends(get_request_scope),
     _user: User = Depends(get_current_user),
     container: Container = Depends(get_container),
 ) -> dict[str, str]:
@@ -96,12 +96,12 @@ async def add_task(
     name = body.name.strip()
     trello = container.trello_client
     if kind == "card":
-        ok = await trello.add_checklist_item(target_id, name)
+        ok = await trello.add_checklist_item(target_id, f"{name} · {body.due_date[8:10]}.{body.due_date[5:7]}.{body.due_date[:4]}" if body.due_date else name)
     else:
         ok = await trello.create_card(target_id, name) is not None
     if not ok:
         raise HTTPException(status_code=503, detail="Trello is not configured")
-    return {"status": "created"}
+    await _create_dated_local_task(scope, _user, body, name) if body.due_date else None; return {"status": "created"}
 
 
 async def _editable_card(container: Container, card_id: str) -> TrelloCard:
@@ -164,3 +164,11 @@ async def update_item(
     if not ok:
         raise HTTPException(status_code=503, detail="Trello update did not complete")
     return {"status": "updated"}
+
+async def _create_dated_local_task(scope, user, body, name):
+    from datetime import datetime, time
+    from zoneinfo import ZoneInfo
+
+    due = datetime.combine(datetime.fromisoformat(body.due_date).date(), time(9, 0), tzinfo=ZoneInfo("Asia/Jerusalem"))
+    title = f"{body.client_name}: {name}" if body.client_name else name
+    return await scope.trello_tasks.create_card_task(user.id, title, due)
