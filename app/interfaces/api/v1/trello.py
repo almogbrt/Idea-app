@@ -171,4 +171,11 @@ async def _create_dated_local_task(container, user, body, name):
 
     due = datetime.combine(datetime.fromisoformat(body.due_date).date(), time(9, 0), tzinfo=ZoneInfo("Asia/Jerusalem"))
     title = f"{body.client_name}: {name}" if body.client_name else name
-    async with container.session_factory() as session: scope = container.build_request_scope(session); result = await scope.trello_tasks.create_card_task(user.id, title, due); await session.commit(); return result
+    return await container.trello_tasks.create_card_task(user.id, title, due) if hasattr(container, "trello_tasks") else await _create_with_session(container, user, title, due)
+
+async def _create_with_session(container, user, title, due):
+    async with container.session_factory() as session:
+        scope = container.build_request_scope(session)
+        result = await scope.trello_tasks.create_card_task(user.id, title, due)
+        await session.commit()
+        return result
