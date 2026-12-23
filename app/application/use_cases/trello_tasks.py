@@ -118,9 +118,9 @@ class TrelloTasksUseCase:
                         continue
                     for card in getattr(trello_list, "cards", []) or []:
                         card = card if getattr(card, "checklists", None) else (await self._trello.get_card(card.id) or card); checklists = getattr(card, "checklists", []) or []; checklists = checklists
-                            for item in [i for c in checklists for i in (getattr(c, "items", []) or [])]:
-                                if item.name == item_name and getattr(item, "state", "") != "complete":
-                                    await self._trello.complete_checklist_item(card.id, item.id)
-                                    return
-            except Exception as exc:
+                        for item in [i for c in checklists for i in (getattr(c, "items", []) or [])]:
+                            if item.name == item_name and getattr(item, "state", "") != "complete":
+                                await self._trello.complete_checklist_item(card.id, item.id)
+                                return
+        except Exception as exc:
                 logger.warning("trello.checklist_sync_failed", task_id=str(getattr(task, "id", "")), error=str(exc))
