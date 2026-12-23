@@ -31,7 +31,7 @@ class FakeTrello:
         self.deleted = []
 
     async def get_board(self):
-        todo = SimpleNamespace(id="list-todo", name="TO-DO")
+        todo = SimpleNamespace(id="list-todo", name="TO-DO", cards=[SimpleNamespace(id="card-1")])
         return SimpleNamespace(lists=[todo])
 
     async def create_card(self, list_id, title):
@@ -163,3 +163,62 @@ def test_snapshot_and_apply_create_delete(app_env, monkeypatch):
     links = snapshot.json()["links"]
     assert len(links) == 1
     assert links[0]["deleted_at"] is not None
+
+
+class _GuardFakeTrello:
+    def __init__(self, list_name, fail=False):
+        self.list_name = list_name
+        self.fail = fail
+        self.completed = []
+        self.deleted = []
+        self.archived = []
+
+    async def get_board(self):
+        if self.fail:
+            raise RuntimeError("trello down")
+        lst = SimpleNamespace(id="l1", name=self.list_name, cards=[SimpleNamespace(id="card-x")])
+        return SimpleNamespace(id="b1", lists=[lst])
+
+    async def complete_card(self, card_id):
+        self.completed.append(card_id)
+        return True
+
+    async def delete_card(self, card_id):
+        self.deleted.append(card_id)
+        return True
+
+    async def archive_card(self, card_id):
+        self.archived.append(card_id)
+        return True
+
+
+def _guard_run(list_name, fail=False):
+    import asyncio
+
+    from app.application.use_cases.trello_tasks import TrelloTasksUseCase
+
+    fake = _GuardFakeTrello(list_name, fail=fail)
+    use_case = TrelloTasksUseCase(None, fake)
+    task = SimpleNamespace(trello_card_id="card-x")
+    completed = asyncio.run(use_case.complete_linked_card(task))
+    deleted = asyncio.run(use_case.delete_linked_card(task))
+    return fake, completed, deleted
+
+
+def test_todo_card_completes_and_deletes():
+    fake, completed, deleted = _guard_run("TO-DO")
+    assert completed is True and deleted is True
+    assert fake.completed == ["card-x"]
+    assert fake.deleted == ["card-x"]
+
+
+def test_client_card_is_never_touched():
+    fake, completed, deleted = _guard_run("לקוחות פעילים")
+    assert completed is False and deleted is False
+    assert fake.completed == [] and fake.deleted == [] and fake.archived == []
+
+
+def test_list_check_failure_never_deletes():
+    fake, completed, deleted = _guard_run("TO-DO", fail=True)
+    assert completed is False and deleted is False
+    assert fake.completed == [] and fake.deleted == [] and fake.archived == []
