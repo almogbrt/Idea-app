@@ -18,6 +18,8 @@ from app.domain.entities import Task
 
 logger = get_logger(__name__)
 
+_TASK_LIST_NAMES = {"TO-DO", "TODO", "TO DO"}
+
 
 class TrelloTasksUseCase:
     def __init__(self, task_repository: TaskRepositoryPort, trello: TrelloPort) -> None:
@@ -25,8 +27,6 @@ class TrelloTasksUseCase:
         self._trello = trello
 
     async def create_card_task(self, user_id: uuid.UUID, title: str, due_at=None) -> Task | None:
-        """Quick-add: create the card on the board (TO-DO list when present)
-        so it shows on the board and in the My Day picker, linked to a task."""
         board = await self._trello.get_board()
         if board is None or not board.lists:
             return None
@@ -34,93 +34,86 @@ class TrelloTasksUseCase:
             (lst for lst in board.lists if lst.name.strip().lower() in {"to-do", "todo", "to do"}),
             board.lists[0],
         )
-        card = await self._trello.create_card(target.id, title)
-        task = await self.ensure_task_for_card(user_id, card.id)
-        if due_at is not None and task.due_at != due_at:
-            task = await self._tasks.sync_from_trello(task.id, card.name, due_at)
-        return task
-
-    async def ensure_task_for_card(self, user_id: uuid.UUID, card_id: str) -> Task:
-        card = await self._trello.get_card(card_id)
+        card = await self._trello.create_card(target.id, title, due_at)
         if card is None:
-            raise NotFoundError("Trello card not found", details={"card_id": card_id})
+            return None
+        return await self.pick_card(user_id, card.id, title, due_at)
 
-        existing = await self._tasks.get_by_trello_card_id(user_id, card.id)
-        if existing is not None:
-            if existing.title != card.name or existing.due_at != card.due:
-                return await self._tasks.sync_from_trello(existing.id, card.name, card.due)
-            return existing
-
-        return await self._tasks.create(user_id, card.name, due_at=card.due, trello_card_id=card.id)
+    async def pick_card(self, user_id: uuid.UUID, card_id: str, title: str, due_at=None) -> Task:
+        task = await self._tasks.get_by_trello_card_id(user_id, card_id)
+        if task is None:
+            task = Task(user_id=user_id, title=title, trello_card_id=card_id, due_at=due_at)
+        else:
+            task.title = title
+            if due_at is not None:
+                task.due_at = due_at
+        return await self._tasks.save(task)
 
     async def complete_linked_card(self, task: Task) -> bool:
-        """Best-effort: the task is already done locally, so a Trello hiccup
-        (or a read-only token) must not fail the user's "done" click."""
         if not task.trello_card_id:
             return False
         try:
-            return await self._complete_all(task) if await self._is_task_card(task.trello_card_id) else False
+            if not await self._is_task_card(task.trello_card_id):
+                return False
+            ok = await self._trello.complete_card(task.trello_card_id)
         except ExternalServiceError:
             logger.warning("trello.complete_card_failed", task_id=str(task.id))
             return False
+        await self._complete_matching_checklist_item(task)
+        return ok
 
     async def delete_linked_card(self, task: Task) -> bool:
         if not task.trello_card_id:
             return False
         try:
-            if await self._is_task_card(task.trello_card_id) and await self._trello.delete_card(task.trello_card_id):
+            if not await self._is_task_card(task.trello_card_id):
+                return False
+            if await self._trello.delete_card(task.trello_card_id):
                 return True
-        except Exception as exc:
-            if "(404)" in str(exc):
-                return True
-            logger.warning("trello.delete_card_failed", task_id=str(task.id), error=str(exc))
-        try:
-            return await self._trello.archive_card(task.trello_card_id) if await self._is_task_card(task.trello_card_id) else False
-        except Exception as exc:
-            logger.warning("trello.archive_card_fallback_failed", task_id=str(task.id), error=str(exc))
+            return await self._trello.archive_card(task.trello_card_id)
+        except ExternalServiceError:
+            logger.warning("trello.delete_card_failed", task_id=str(task.id))
             return False
+
     async def _is_task_card(self, card_id: str) -> bool:
-        # True only for a card currently in the TO-DO list. A linked
-        # card may be a client/project card; completing or deleting it
-        # would destroy that card. Any doubt means False.
         try:
             board = await self._trello.get_board()
-        except Exception as exc:
-            logger.warning("trello.card_list_check_failed", card_id=card_id, error=str(exc))
+        except ExternalServiceError:
+            logger.warning("trello.card_list_check_failed", card_id=card_id)
             return False
         if board is None:
             return False
         for trello_list in board.lists:
-            if trello_list.name.strip().lower() not in {"to-do", "todo", "to do"}:
-                continue
-            if any(card.id == card_id for card in getattr(trello_list, "cards", []) or []):
-                return True
-            logger.info("trello.linked_card_not_a_task_card", card_id=card_id)
-            return False
-        async def _complete_all(self, task):
-            ok = await self._trello.complete_card(task.trello_card_id)
-            await self._complete_matching_checklist_item(task)
-            return ok
+            if any(card.id == card_id for card in trello_list.cards):
+                is_task = trello_list.name.strip().upper() in _TASK_LIST_NAMES
+                if not is_task:
+                    logger.info("trello.linked_card_not_a_task_card", card_id=card_id, list_name=trello_list.name)
+                return is_task
+        logger.info("trello.linked_card_not_a_task_card", card_id=card_id, list_name=None)
+        return False
 
-        async def _complete_matching_checklist_item(self, task):
-            # Dated client task: title is "<client>: <name>" and the client
-            # card checklist item is "<name> · DD.MM.YYYY". Mark only that
-            # item done; never touch the client card itself.
-            try:
-                if ": " not in (getattr(task, "title", "") or "") or getattr(task, "due_at", None) is None:
-                    return
-                item_name = task.title.split(": ", 1)[1] + task.due_at.strftime(" · %d.%m.%Y")
-                board = await self._trello.get_board()
-                if board is None:
-                    return
-                for trello_list in board.lists:
-                    if trello_list.name.strip().lower() in {"to-do", "todo", "to do"}:
+    async def _complete_matching_checklist_item(self, task) -> None:
+        try:
+            title = getattr(task, "title", "") or ""
+            name = title.split(": ", 1)[1] if ": " in title else ""
+            due_at = getattr(task, "due_at", None)
+            if not name or due_at is None:
+                return
+            item_name = name + due_at.strftime(" · %d.%m.%Y")
+            board = await self._trello.get_board()
+            if board is None:
+                return
+            for trello_list in board.lists:
+                if trello_list.name.strip().upper() in _TASK_LIST_NAMES:
+                    continue
+                for card in trello_list.cards:
+                    full = card if getattr(card, "checklists", None) else await self._trello.get_card(card.id)
+                    if full is None:
                         continue
-                    for card in getattr(trello_list, "cards", []) or []:
-                        card = card if getattr(card, "checklists", None) else (await self._trello.get_card(card.id) or card); checklists = getattr(card, "checklists", []) or []; checklists = checklists
-                        for item in [i for c in checklists for i in (getattr(c, "items", []) or [])]:
+                    for checklist in getattr(full, "checklists", []) or []:
+                        for item in getattr(checklist, "items", []) or []:
                             if item.name == item_name and getattr(item, "state", "") != "complete":
-                                await self._trello.complete_checklist_item(card.id, item.id)
+                                await self._trello.complete_checklist_item(full.id, item.id)
                                 return
-                except Exception as exc:
-                    logger.warning("trello.checklist_sync_failed", task_id=str(getattr(task, "id", "")), error=str(exc))
+        except Exception:
+            logger.warning("trello.checklist_sync_failed", task_id=str(getattr(task, "id", "")))
