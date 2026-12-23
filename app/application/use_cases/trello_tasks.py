@@ -40,7 +40,7 @@ class TrelloTasksUseCase:
         todo_list_id = await self._trello.get_todo_list_id()
         if todo_list_id is None:
             raise ExternalServiceError("Trello TO-DO list not found")
-        card = await self._trello.create_card(todo_list_id, title, due_at)
+        card = await self._trello.create_card(todo_list_id, title)
         if card is None:
             raise ExternalServiceError("Trello card creation failed")
         return await self._tasks.create(user_id, title, due_at=due_at, trello_card_id=card.id)
