@@ -117,8 +117,8 @@ class TrelloTasksUseCase:
                 if trello_list.name.strip().lower() in {"to-do", "todo", "to do"}:
                     continue
                 for card in getattr(trello_list, "cards", []) or []:
-                    for checklist in getattr(card, "checklists", []) or []:
-                        for item in getattr(checklist, "items", []) or []:
+                    card = card if getattr(card, "checklists", None) else (await self._trello.get_card(card.id) or card); checklists = getattr(card, "checklists", []) or []; checklists = checklists
+                        for item in [i for c in checklists for i in (getattr(c, "items", []) or [])]:
                             if item.name == item_name and getattr(item, "state", "") != "complete":
                                 await self._trello.complete_checklist_item(card.id, item.id)
                                 return
