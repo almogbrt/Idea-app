@@ -222,3 +222,50 @@ def test_list_check_failure_never_deletes():
     fake, completed, deleted = _guard_run("TO-DO", fail=True)
     assert completed is False and deleted is False
     assert fake.completed == [] and fake.deleted == [] and fake.archived == []
+
+
+def test_dated_client_task_creates_local_task():
+    import asyncio
+
+    from app.interfaces.api.v1.trello import _create_dated_local_task
+
+    created = []
+
+    class _TT:
+        async def create_card_task(self, user_id, title, due):
+            created.append((user_id, title, due))
+            return object()
+
+    scope = SimpleNamespace(trello_tasks=_TT())
+    user = SimpleNamespace(id="u1")
+    body = SimpleNamespace(due_date="2026-12-23", client_name="עבד")
+    asyncio.run(_create_dated_local_task(scope, user, body, "להתקשר"))
+    assert created[0][1] == "עבד: להתקשר"
+    assert created[0][2].strftime("%Y-%m-%d") == "2026-12-23"
+
+
+def test_done_marks_matching_checklist_item():
+    import asyncio
+    from datetime import datetime
+
+    from app.application.use_cases.trello_tasks import TrelloTasksUseCase
+
+    marked = []
+    item = SimpleNamespace(id="i1", name="להתקשר · 23.12.2026", state="incomplete")
+    client_card = SimpleNamespace(id="client-1", checklists=[SimpleNamespace(items=[item])])
+    todo = SimpleNamespace(id="l1", name="TO-DO", cards=[SimpleNamespace(id="card-x")])
+    clients = SimpleNamespace(id="l2", name="לקוחות פעילים", cards=[client_card])
+
+    class _Fake(_GuardFakeTrello):
+        async def get_board(self):
+            return SimpleNamespace(id="b1", lists=[todo, clients])
+
+        async def complete_checklist_item(self, card_id, item_id):
+            marked.append((card_id, item_id))
+            return True
+
+    fake = _Fake("TO-DO")
+    task = SimpleNamespace(id="t1", title="עבד: להתקשר", trello_card_id="card-x", due_at=datetime(2026, 12, 23, 9, 0))
+    assert asyncio.run(TrelloTasksUseCase(None, fake).complete_linked_card(task)) is True
+    assert marked == [("client-1", "i1")]
+    assert fake.deleted == []
