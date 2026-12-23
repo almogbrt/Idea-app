@@ -97,30 +97,30 @@ class TrelloTasksUseCase:
                 return True
         logger.info("trello.linked_card_not_a_task_card", card_id=card_id)
         return False
-    async def _complete_all(self, task):
-        ok = await self._trello.complete_card(task.trello_card_id)
-        await self._complete_matching_checklist_item(task)
-        return ok
+        async def _complete_all(self, task):
+            ok = await self._trello.complete_card(task.trello_card_id)
+            await self._complete_matching_checklist_item(task)
+            return ok
 
-    async def _complete_matching_checklist_item(self, task):
-        # Dated client task: title is "<client>: <name>" and the client
-        # card checklist item is "<name> · DD.MM.YYYY". Mark only that
-        # item done; never touch the client card itself.
-        try:
-            if ": " not in (getattr(task, "title", "") or "") or getattr(task, "due_at", None) is None:
-                return
-            item_name = task.title.split(": ", 1)[1] + task.due_at.strftime(" · %d.%m.%Y")
-            board = await self._trello.get_board()
-            if board is None:
-                return
-            for trello_list in board.lists:
-                if trello_list.name.strip().lower() in {"to-do", "todo", "to do"}:
-                    continue
-                for card in getattr(trello_list, "cards", []) or []:
-                    card = card if getattr(card, "checklists", None) else (await self._trello.get_card(card.id) or card); checklists = getattr(card, "checklists", []) or []; checklists = checklists
-                        for item in [i for c in checklists for i in (getattr(c, "items", []) or [])]:
-                            if item.name == item_name and getattr(item, "state", "") != "complete":
-                                await self._trello.complete_checklist_item(card.id, item.id)
-                                return
-        except Exception as exc:
-            logger.warning("trello.checklist_sync_failed", task_id=str(getattr(task, "id", "")), error=str(exc))
+        async def _complete_matching_checklist_item(self, task):
+            # Dated client task: title is "<client>: <name>" and the client
+            # card checklist item is "<name> · DD.MM.YYYY". Mark only that
+            # item done; never touch the client card itself.
+            try:
+                if ": " not in (getattr(task, "title", "") or "") or getattr(task, "due_at", None) is None:
+                    return
+                item_name = task.title.split(": ", 1)[1] + task.due_at.strftime(" · %d.%m.%Y")
+                board = await self._trello.get_board()
+                if board is None:
+                    return
+                for trello_list in board.lists:
+                    if trello_list.name.strip().lower() in {"to-do", "todo", "to do"}:
+                        continue
+                    for card in getattr(trello_list, "cards", []) or []:
+                        card = card if getattr(card, "checklists", None) else (await self._trello.get_card(card.id) or card); checklists = getattr(card, "checklists", []) or []; checklists = checklists
+                            for item in [i for c in checklists for i in (getattr(c, "items", []) or [])]:
+                                if item.name == item_name and getattr(item, "state", "") != "complete":
+                                    await self._trello.complete_checklist_item(card.id, item.id)
+                                    return
+            except Exception as exc:
+                logger.warning("trello.checklist_sync_failed", task_id=str(getattr(task, "id", "")), error=str(exc))
