@@ -9,6 +9,7 @@ Finishing that task marks the card complete back in Trello.
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
 from app.application.ports.task_repository import TaskRepositoryPort
 from app.application.ports.trello_port import TrelloPort
@@ -26,38 +27,38 @@ class TrelloTasksUseCase:
         self._tasks = task_repository
         self._trello = trello
 
-    async def create_card_task(self, user_id: uuid.UUID, title: str, due_at=None) -> Task | None:
-        board = await self._trello.get_board()
-        if board is None or not board.lists:
-            return None
-        target = next(
-            (lst for lst in board.lists if lst.name.strip().lower() in {"to-do", "todo", "to do"}),
-            board.lists[0],
-        )
-        card = await self._trello.create_card(target.id, title, due_at)
+    async def ensure_task_for_card(self, user_id: uuid.UUID, card_id: str) -> Task:
+        card = await self._trello.get_card(card_id)
         if card is None:
-            return None
-        return await self.pick_card(user_id, card.id, title, due_at)
-
-    async def pick_card(self, user_id: uuid.UUID, card_id: str, title: str, due_at=None) -> Task:
+            raise NotFoundError("Trello card not found")
         task = await self._tasks.get_by_trello_card_id(user_id, card_id)
         if task is None:
-            task = Task(user_id=user_id, title=title, trello_card_id=card_id, due_at=due_at)
+            task = Task(user_id=user_id, title=card.name, trello_card_id=card_id, due_at=card.due)
         else:
-            task.title = title
-            if due_at is not None:
-                task.due_at = due_at
+            task.title = card.name
+            task.due_at = card.due
+            task.updated_at = datetime.now(task.updated_at.tzinfo)
+        return await self._tasks.save(task)
+
+    async def create_card_task(self, user_id: uuid.UUID, title: str, due_at: datetime | None = None) -> Task:
+        todo_list_id = await self._trello.get_todo_list_id()
+        if todo_list_id is None:
+            raise ExternalServiceError("Trello TO-DO list not found")
+        card = await self._trello.create_card(todo_list_id, title, due_at)
+        if card is None:
+            raise ExternalServiceError("Trello card creation failed")
+        task = Task(user_id=user_id, title=title, trello_card_id=card.id, due_at=due_at)
         return await self._tasks.save(task)
 
     async def complete_linked_card(self, task: Task) -> bool:
         if not task.trello_card_id:
             return False
+        if not await self._is_task_card(task.trello_card_id):
+            return False
         try:
-            if not await self._is_task_card(task.trello_card_id):
-                return False
             ok = await self._trello.complete_card(task.trello_card_id)
-        except ExternalServiceError:
-            logger.warning("trello.complete_card_failed", task_id=str(task.id))
+        except Exception:
+            logger.warning("trello.complete_card_failed", card_id=task.trello_card_id)
             return False
         await self._complete_matching_checklist_item(task)
         return ok
@@ -65,30 +66,29 @@ class TrelloTasksUseCase:
     async def delete_linked_card(self, task: Task) -> bool:
         if not task.trello_card_id:
             return False
+        if not await self._is_task_card(task.trello_card_id):
+            return False
         try:
-            if not await self._is_task_card(task.trello_card_id):
-                return False
-            if await self._trello.delete_card(task.trello_card_id):
-                return True
-            return await self._trello.archive_card(task.trello_card_id)
-        except ExternalServiceError:
-            logger.warning("trello.delete_card_failed", task_id=str(task.id))
+            return await self._trello.delete_card(task.trello_card_id)
+        except Exception:
+            logger.warning("trello.delete_card_failed", card_id=task.trello_card_id)
             return False
 
     async def _is_task_card(self, card_id: str) -> bool:
         try:
             board = await self._trello.get_board()
-        except ExternalServiceError:
+        except Exception:
             logger.warning("trello.card_list_check_failed", card_id=card_id)
             return False
         if board is None:
+            logger.warning("trello.card_list_check_failed", card_id=card_id)
             return False
         for trello_list in board.lists:
             if any(card.id == card_id for card in trello_list.cards):
-                is_task = trello_list.name.strip().upper() in _TASK_LIST_NAMES
-                if not is_task:
-                    logger.info("trello.linked_card_not_a_task_card", card_id=card_id, list_name=trello_list.name)
-                return is_task
+                if trello_list.name.strip().upper() in _TASK_LIST_NAMES:
+                    return True
+                logger.info("trello.linked_card_not_a_task_card", card_id=card_id, list_name=trello_list.name)
+                return False
         logger.info("trello.linked_card_not_a_task_card", card_id=card_id, list_name=None)
         return False
 
