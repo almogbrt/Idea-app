@@ -9,13 +9,13 @@ Finishing that task marks the card complete back in Trello.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 
 from app.application.ports.task_repository import TaskRepositoryPort
 from app.application.ports.trello_port import TrelloPort
 from app.core.exceptions import ExternalServiceError, NotFoundError
 from app.core.logging import get_logger
-from app.domain.entities import Task
+from app.domain.entities import Task, TaskStatus
 
 logger = get_logger(__name__)
 
@@ -37,7 +37,7 @@ class TrelloTasksUseCase:
             existing.due_at = card.due
             existing.updated_at = datetime.now(existing.updated_at.tzinfo)
             return await self._tasks.save(existing)
-        task = Task.create(user_id, card.name, due_at=card.due, trello_card_id=card_id)
+        now = datetime.now(timezone.utc); task = Task(id=uuid.uuid4(), user_id=user_id, project_id=None, title=card.name, status=TaskStatus.OPEN, created_at=now, updated_at=now, due_at=card.due, trello_card_id=card_id)
         return await self._tasks.save(task)
 
     async def create_card_task(self, user_id: uuid.UUID, title: str, due_at: datetime | None = None) -> Task:
@@ -47,7 +47,7 @@ class TrelloTasksUseCase:
         card = await self._trello.create_card(todo_list_id, title, due_at)
         if card is None:
             raise ExternalServiceError("Trello card creation failed")
-        task = Task.create(user_id, title, due_at=due_at, trello_card_id=card.id)
+        now = datetime.now(timezone.utc); task = Task(id=uuid.uuid4(), user_id=user_id, project_id=None, title=title, status=TaskStatus.OPEN, created_at=now, updated_at=now, due_at=due_at, trello_card_id=card.id)
         return await self._tasks.save(task)
 
     async def complete_linked_card(self, task: Task) -> bool:
