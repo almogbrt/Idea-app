@@ -2413,7 +2413,7 @@ els.clientModalTrelloTaskAdd.addEventListener("click", async () => {
   }
   els.clientModalTrelloTaskAdd.disabled = true;
   try {
-    await apiFetch("/trello/tasks", { method: "POST", body: JSON.stringify({ ref, name }) });
+    await apiFetch("/trello/tasks", { method: "POST", body: JSON.stringify({ ref, name, due_date: document.getElementById("client-modal-trello-task-date")?.value || null, client_name: els.clientModalName?.textContent?.trim() || null }) });
     els.clientModalTrelloTask.value = "";
     trelloBoardCache = null;
     await loadTrelloBoard();
