@@ -95,8 +95,8 @@ class TrelloTasksUseCase:
                 continue
             if any(card.id == card_id for card in getattr(trello_list, "cards", []) or []):
                 return True
-        logger.info("trello.linked_card_not_a_task_card", card_id=card_id)
-        return False
+            logger.info("trello.linked_card_not_a_task_card", card_id=card_id)
+            return False
         async def _complete_all(self, task):
             ok = await self._trello.complete_card(task.trello_card_id)
             await self._complete_matching_checklist_item(task)
@@ -122,5 +122,5 @@ class TrelloTasksUseCase:
                             if item.name == item_name and getattr(item, "state", "") != "complete":
                                 await self._trello.complete_checklist_item(card.id, item.id)
                                 return
-        except Exception as exc:
-                logger.warning("trello.checklist_sync_failed", task_id=str(getattr(task, "id", "")), error=str(exc))
+                except Exception as exc:
+                    logger.warning("trello.checklist_sync_failed", task_id=str(getattr(task, "id", "")), error=str(exc))
