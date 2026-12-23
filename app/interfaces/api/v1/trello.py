@@ -86,7 +86,7 @@ async def get_status(
 
 @router.post("/tasks", status_code=201)
 async def add_task(
-    body: TrelloTaskRequest, scope: RequestScopedServices = Depends(get_request_scope),
+    body: TrelloTaskRequest,
     _user: User = Depends(get_current_user),
     container: Container = Depends(get_container),
 ) -> dict[str, str]:
@@ -101,7 +101,7 @@ async def add_task(
         ok = await trello.create_card(target_id, name) is not None
     if not ok:
         raise HTTPException(status_code=503, detail="Trello is not configured")
-    await _create_dated_local_task(scope, _user, body, name) if body.due_date else None; return {"status": "created"}
+    await _create_dated_local_task(container, _user, body, name) if body.due_date else None; return {"status": "created"}
 
 
 async def _editable_card(container: Container, card_id: str) -> TrelloCard:
@@ -165,10 +165,10 @@ async def update_item(
         raise HTTPException(status_code=503, detail="Trello update did not complete")
     return {"status": "updated"}
 
-async def _create_dated_local_task(scope, user, body, name):
+async def _create_dated_local_task(container, user, body, name):
     from datetime import datetime, time
     from zoneinfo import ZoneInfo
 
     due = datetime.combine(datetime.fromisoformat(body.due_date).date(), time(9, 0), tzinfo=ZoneInfo("Asia/Jerusalem"))
     title = f"{body.client_name}: {name}" if body.client_name else name
-    return await scope.trello_tasks.create_card_task(user.id, title, due)
+    async with container.session_factory() as session: scope = container.build_request_scope(session); result = await scope.trello_tasks.create_card_task(user.id, title, due); await session.commit(); return result
