@@ -107,7 +107,7 @@ class TrelloTasksUseCase:
         # card checklist item is "<name> · DD.MM.YYYY". Mark only that
         # item done; never touch the client card itself.
         try:
-            if ": " not in task.title or task.due_at is None:
+            if ": " not in (getattr(task, "title", "") or "") or getattr(task, "due_at", None) is None:
                 return
             item_name = task.title.split(": ", 1)[1] + task.due_at.strftime(" · %d.%m.%Y")
             board = await self._trello.get_board()
@@ -123,4 +123,4 @@ class TrelloTasksUseCase:
                                 await self._trello.complete_checklist_item(card.id, item.id)
                                 return
         except Exception as exc:
-            logger.warning("trello.checklist_sync_failed", task_id=str(task.id), error=str(exc))
+            logger.warning("trello.checklist_sync_failed", task_id=str(getattr(task, "id", "")), error=str(exc))
