@@ -43,7 +43,7 @@ class TrelloBoardView(BaseModel):
 
 class TrelloTaskRequest(BaseModel):
     ref: str = Field(..., pattern=r"^(card|list):[0-9a-f]{24}$")
-    name: str = Field(..., min_length=1, max_length=500)
+    name: str = Field(..., min_length=1, max_length=500); due_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$"); client_name: str | None = Field(default=None, max_length=200)
 
 
 class TrelloCardUpdateRequest(BaseModel):
