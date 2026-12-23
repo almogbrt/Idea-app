@@ -42,7 +42,7 @@ def _install_scope(client: TestClient) -> dict[str, object]:
     sessions_repo = FakeFocusSessionRepository()
     tasks_repo = FakeTaskRepository()
     trello = FakeTrelloPort()
-    trello.cards["card1"] = make_trello_card()
+    trello.cards["card1"] = make_trello_card(); trello.get_board = __import__("unittest.mock", fromlist=["AsyncMock"]).AsyncMock(return_value=__import__("types").SimpleNamespace(lists=[__import__("types").SimpleNamespace(name="TO-DO", cards=list(trello.cards.values()))]))
 
     scope = RequestScopedServices(
         orchestrator=None,  # type: ignore[arg-type]
