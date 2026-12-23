@@ -59,7 +59,7 @@ class TrelloTasksUseCase:
         if not task.trello_card_id:
             return False
         try:
-            return await self._trello.complete_card(task.trello_card_id)
+            return await self._trello.complete_card(task.trello_card_id) if await self._is_task_card(task.trello_card_id) else False
         except ExternalServiceError:
             logger.warning("trello.complete_card_failed", task_id=str(task.id))
             return False
@@ -68,14 +68,32 @@ class TrelloTasksUseCase:
         if not task.trello_card_id:
             return False
         try:
-            if await self._trello.delete_card(task.trello_card_id):
+            if await self._is_task_card(task.trello_card_id) and await self._trello.delete_card(task.trello_card_id):
                 return True
         except Exception as exc:
             if "(404)" in str(exc):
                 return True
             logger.warning("trello.delete_card_failed", task_id=str(task.id), error=str(exc))
         try:
-            return await self._trello.archive_card(task.trello_card_id)
+            return await self._trello.archive_card(task.trello_card_id) if await self._is_task_card(task.trello_card_id) else False
         except Exception as exc:
             logger.warning("trello.archive_card_fallback_failed", task_id=str(task.id), error=str(exc))
+            return False
+        async def _is_task_card(self, card_id: str) -> bool:
+            # True only for a card currently in the TO-DO list. A linked
+            # card may be a client/project card; completing or deleting it
+            # would destroy that card. Any doubt means False.
+            try:
+                board = await self._trello.get_board()
+            except Exception as exc:
+                logger.warning("trello.card_list_check_failed", card_id=card_id, error=str(exc))
+                return False
+            if board is None:
+                return False
+            for trello_list in board.lists:
+                if trello_list.name.strip().lower() not in {"to-do", "todo", "to do"}:
+                    continue
+                if any(card.id == card_id for card in getattr(trello_list, "cards", []) or []):
+                    return True
+            logger.info("trello.linked_card_not_a_task_card", card_id=card_id)
             return False
