@@ -37,7 +37,7 @@ class TrelloTasksUseCase:
         return await self._tasks.create(user_id, card.name, due_at=card.due, trello_card_id=card_id)
 
     async def create_card_task(self, user_id: uuid.UUID, title: str, due_at: datetime | None = None) -> Task:
-        todo_list_id = await self._trello.get_todo_list_id()
+        board = await self._trello.get_board(); todo_list_id = next((lst.id for lst in (board.lists if board else []) if lst.name.strip().upper() in _TASK_LIST_NAMES), None)
         if todo_list_id is None:
             raise ExternalServiceError("Trello TO-DO list not found")
         card = await self._trello.create_card(todo_list_id, title)
