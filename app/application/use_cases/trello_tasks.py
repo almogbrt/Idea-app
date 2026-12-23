@@ -36,9 +36,9 @@ class TrelloTasksUseCase:
             existing.title = card.name
             existing.due_at = card.due
             existing.updated_at = datetime.now(existing.updated_at.tzinfo)
-            return await self._tasks.save(existing)
+            return await self._tasks.update(existing)
         now = datetime.now(timezone.utc); task = Task(id=uuid.uuid4(), user_id=user_id, project_id=None, title=card.name, status=TaskStatus.OPEN, created_at=now, updated_at=now, due_at=card.due, trello_card_id=card_id)
-        return await self._tasks.save(task)
+        return await self._tasks.add(task)
 
     async def create_card_task(self, user_id: uuid.UUID, title: str, due_at: datetime | None = None) -> Task:
         todo_list_id = await self._trello.get_todo_list_id()
@@ -48,7 +48,7 @@ class TrelloTasksUseCase:
         if card is None:
             raise ExternalServiceError("Trello card creation failed")
         now = datetime.now(timezone.utc); task = Task(id=uuid.uuid4(), user_id=user_id, project_id=None, title=title, status=TaskStatus.OPEN, created_at=now, updated_at=now, due_at=due_at, trello_card_id=card.id)
-        return await self._tasks.save(task)
+        return await self._tasks.add(task)
 
     async def complete_linked_card(self, task: Task) -> bool:
         if not task.trello_card_id:
