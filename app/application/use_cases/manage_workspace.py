@@ -298,7 +298,9 @@ class ManageTasksUseCase:
             user_id, title, project_id, due_at, client_id, start_at, category, urgency
         )
 
-    async def quick_capture(self, user_id: uuid.UUID, title: str) -> Task:
+    async def quick_capture(
+        self, user_id: uuid.UUID, title: str, due_at: datetime | None = None
+    ) -> Task:
         """Fast Inbox capture: title only, no schedule required — unlike
         `create`, which enforces the normal dashboard flow's start/end time
         requirement. Calls the repository directly, which never had that
@@ -306,7 +308,7 @@ class ManageTasksUseCase:
         stripped = title.strip()
         if not stripped:
             raise ValidationError("A task needs a title.")
-        return await self._tasks.create(user_id, stripped)
+        return await self._tasks.create(user_id, stripped, due_at=due_at)
 
     async def list_all(self, user_id: uuid.UUID) -> list[Task]:
         return await self._tasks.list_by_user(user_id)

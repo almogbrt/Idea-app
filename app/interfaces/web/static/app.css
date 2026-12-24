@@ -2009,6 +2009,8 @@ input {
   font-size: 14px;
 }
 
+.my-day-due-label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+.my-day-due-label input[type="date"] { padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-secondary); color: inherit; font: inherit; font-size: 14px; }
 .my-day-urgent-check {
   display: flex;
   align-items: center;

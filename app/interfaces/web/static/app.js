@@ -148,6 +148,7 @@ const els = {
   myDayView: document.getElementById("my-day-view"),
   focusView: document.getElementById("focus-view"),
   myDayInboxInput: document.getElementById("my-day-inbox-input"),
+  myDayInboxDue: document.getElementById("my-day-inbox-due"),
   myDayInboxUrgent: document.getElementById("my-day-inbox-urgent"),
   myDayInboxAdd: document.getElementById("my-day-inbox-add"),
   myDayGoalInput: document.getElementById("my-day-goal-input"),
@@ -2950,9 +2951,10 @@ els.myDayInboxAdd.addEventListener("click", async () => {
   try {
     const task = await apiFetch("/my-day/inbox", {
       method: "POST",
-      body: JSON.stringify({ title }),
+      body: JSON.stringify({ title, due_date: els.myDayInboxDue?.value || null }),
     });
     els.myDayInboxInput.value = "";
+    if (els.myDayInboxDue) els.myDayInboxDue.value = "";
     const isUrgent = els.myDayInboxUrgent.checked;
     els.myDayInboxUrgent.checked = false;
     await loadTasks();

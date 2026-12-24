@@ -361,6 +361,22 @@ def test_set_task_next_step_rejects_other_users_task(client: TestClient) -> None
     assert response.status_code == 403
 
 
+
+
+def test_quick_capture_with_due_date(client):
+    _install_scope(client)
+    resp = client.post("/api/v1/my-day/inbox", json={"title": "dated", "due_date": "2026-12-25"})
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["due_at"].startswith("2026-12-25")
+
+
+def test_quick_capture_without_due_date(client):
+    _install_scope(client)
+    resp = client.post("/api/v1/my-day/inbox", json={"title": "undated"})
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["due_at"] is None
+
+
 def test_my_day_endpoints_require_authentication(client: TestClient) -> None:
     response = client.get("/api/v1/my-day/plan/today")
     assert response.status_code == 401

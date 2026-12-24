@@ -56,6 +56,7 @@ class DailyPlanView(BaseModel):
 
 class QuickCaptureTaskRequest(BaseModel):
     title: str = Field(..., min_length=1, max_length=500)
+    due_date: date | None = None
 
 
 class SetNextStepRequest(BaseModel):

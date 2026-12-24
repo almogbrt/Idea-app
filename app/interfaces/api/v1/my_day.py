@@ -6,7 +6,8 @@ cases, bypassing the LLM tool-call loop — same reasoning as `workspace.py`.
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Path
 
@@ -181,14 +182,19 @@ async def quick_capture_task(
     user: User = Depends(get_current_user),
     scope: RequestScopedServices = Depends(get_request_scope),
 ) -> TaskView:
+    due_at = (
+        datetime.combine(body.due_date, time(9, 0), tzinfo=ZoneInfo("Asia/Jerusalem"))
+        if body.due_date
+        else None
+    )
     task = None
     try:
         # Quick-add lands on the Trello board so it shows there and in the picker.
-        task = await scope.trello_tasks.create_card_task(user.id, body.title)
+        task = await scope.trello_tasks.create_card_task(user.id, body.title, due_at)
     except Exception:  # noqa: BLE001 - fall back to an internal task
         task = None
     if task is None:
-        task = await scope.manage_tasks.quick_capture(user.id, body.title)
+        task = await scope.manage_tasks.quick_capture(user.id, body.title, due_at)
     return _task_view(task)
 
 

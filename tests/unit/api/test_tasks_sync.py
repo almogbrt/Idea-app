@@ -28,14 +28,16 @@ URL = "/api/v1/internal/tasks-sync"
 class FakeTrello:
     def __init__(self):
         self.created = []
+        self.created_due = []
         self.deleted = []
 
     async def get_board(self):
         todo = SimpleNamespace(id="list-todo", name="TO-DO", cards=[SimpleNamespace(id="card-1")])
         return SimpleNamespace(lists=[todo])
 
-    async def create_card(self, list_id, title):
+    async def create_card(self, list_id, title, due=None):
         self.created.append((list_id, title))
+        self.created_due.append(due)
         return SimpleNamespace(id="card-1", name=title, due=None)
 
     async def get_card(self, card_id):
